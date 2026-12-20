@@ -26,7 +26,7 @@ RECORDING = (0xEF, 0x44, 0x44, 255)
 
 
 def rasterize(svg):
-    png = resvg_py.svg_to_bytes(svg_string=svg.read_text(), width=1024, height=1024)
+    png = resvg_py.svg_to_bytes(svg_string=svg.read_text(encoding="utf-8"), width=1024, height=1024)
     return Image.open(io.BytesIO(bytes(png))).convert("RGBA")
 
 

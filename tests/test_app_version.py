@@ -103,12 +103,11 @@ def test_all_version_files_in_lockstep():
     import json
 
     canonical = json.loads((root / "package.json").read_text(encoding="utf-8"))["version"]
-    mirrors = {
-        "pyproject.toml": _toml_version(root / "pyproject.toml"),
-        "core/version.py": _named_literal(root / "backend/core/version.py", "_FALLBACK_VERSION"),
-    }
-    drifted = {k: v for k, v in mirrors.items() if Version(v) != Version(canonical)}
-    assert not drifted, f"version mirrors drifted from package.json={canonical!r}: {drifted}"
+    python_version = _toml_version(root / "pyproject.toml")
+    fallback = _named_literal(root / "backend/core/version.py", "_FALLBACK_VERSION")
+    assert Version(python_version) == Version(canonical)
+    # The backend uses literal equality when deciding if a run can be resumed.
+    assert fallback == python_version, f"Python version strings differ: {fallback} vs {python_version}"
 
 
 def test_release_policy_requires_owner_approved_manual_bumps():
