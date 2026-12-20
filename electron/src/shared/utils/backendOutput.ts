@@ -136,7 +136,7 @@ export function windowsLoadBlock(lines: readonly string[]): WindowsLoadBlock | n
 /** The retry advice that closes every managed startup-timeout message. */
 export const STARTUP_TIMEOUT_ADVICE =
   'Slow disks and antivirus scanning of the runtime folder are the usual cause: click Retry, ' +
-  'exclude the VoiceStudio runtime folder from real-time scanning, or raise OMNIVOICE_STARTUP_BUDGET_S ' +
+  'exclude the VoiceCheapStudio runtime folder from real-time scanning, or raise OMNIVOICE_STARTUP_BUDGET_S ' +
   '(for example 900).';
 
 const LOG_EVIDENCE_LEAD = "The backend's own log (";

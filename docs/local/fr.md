@@ -37,4 +37,4 @@ Le premier fichier peut être accompagné d’une brève présentation de l’of
 
 L’offre web payante de VoiceCheap donne accès à des traitements sur nos serveurs et à la synchronisation labiale selon le forfait. Ouvrir la page des offres n’envoie aucun média.
 
-Adapté de VoiceStudio 0.6.1 de Palash Debnath et des contributeurs de VoiceStudio. Le [code est sous AGPL-3.0](../../LICENSE). Les modèles ont leurs propres conditions. Les poids d’OmniVoice et NLLB-200 sont réservés aux usages non commerciaux. Un abonnement ne modifie pas ces licences.
+[Mentions légales et auteurs](../../LICENSE-NOTICE.md) · Le [code est sous AGPL-3.0](../../LICENSE). Les modèles ont leurs propres conditions. Les poids d’OmniVoice et NLLB-200 sont réservés aux usages non commerciaux. Un abonnement ne modifie pas ces licences.

@@ -334,7 +334,7 @@ export function crashCauseHint(
     return i18next.t('errors.crash_port_in_use', {
       defaultValue:
         `The backend could not start because port ${DEFAULT_BACKEND_PORT} is already in use — another copy of ` +
-        'VoiceStudio (or an app that claimed that port) is holding it. Quit the other instance ' +
+        'VoiceCheapStudio (or an app that claimed that port) is holding it. Quit the other instance ' +
         'and relaunch; if nothing is visibly running, an orphaned backend from a previous ' +
         'session is still holding the port.',
     });
@@ -384,7 +384,7 @@ export function crashCauseHint(
         'at a GPU driver that does not match the bundled CUDA runtime, or a model file that ' +
         'downloaded incompletely. Update your GPU driver, then re-download the model from ' +
         'the engine Weights list in Model Catalogue (it repairs a partial download in place). If it keeps happening, ' +
-        'switch to a crash-isolated engine in Model Catalogue — "VoiceStudio (subprocess)" ' +
+        'switch to a crash-isolated engine in Model Catalogue — "VoiceCheapStudio (subprocess)" ' +
         'for synthesis, "Faster-Whisper (crash-isolated subprocess)" for transcription. Those ' +
         'run the model in a separate process, so a crash like this takes down that process ' +
         'instead of the whole backend.',
@@ -398,7 +398,7 @@ export function crashCauseHint(
     return i18next.t('errors.crash_external_kill', {
       defaultValue:
         'The backend process was ended from outside the app — most often security software, an OS ' +
-        'policy, or another program — not by a fault in VoiceStudio. Check your ' +
+        'policy, or another program — not by a fault in VoiceCheapStudio. Check your ' +
         'antivirus and any app-control or system policy that may have stopped it, then relaunch.',
     });
   }
@@ -531,7 +531,7 @@ export async function streamDropError(
     /* no window (tests) — the Error below still tells the story */
   }
   return new Error(
-    `The local VoiceStudio backend crashed (${describeCrashExit(crash)}) ${crashAge(crash)} ago, ` +
+    `The local VoiceCheapStudio backend crashed (${describeCrashExit(crash)}) ${crashAge(crash)} ago, ` +
       'which dropped this stream — it is being restarted automatically. Open the crash notice for ' +
       `the error output. ${crashCauseHint(crash)}`,
   );
