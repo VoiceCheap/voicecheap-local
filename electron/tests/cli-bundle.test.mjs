@@ -23,9 +23,12 @@ test('builds the CLI package with an embedded interpreter and package data', () 
   const args = cliBuildArguments('/fixture');
   assert(args.includes('--onedir'));
   assert(args.includes('--console'));
-  assert(args.includes('--copy-metadata'));
-  assert(args.includes('voicestudio-cli'));
-  assert(args.includes('voicestudio_cli'));
+  assert.equal(args[args.indexOf('--name') + 1], 'voicecheap');
+  assert.equal(args[args.indexOf('--copy-metadata') + 1], 'voicecheap-local-cli');
+  assert.equal(args[args.indexOf('--collect-data') + 1], 'voicestudio_cli');
+  const project = readFileSync(new URL('../../cli/pyproject.toml', import.meta.url), 'utf8');
+  assert.match(project, /^name = "voicecheap-local-cli"$/m);
+  assert.match(project, /^voicecheap = "voicestudio_cli\.__main__:main"$/m);
   assert(cliBuildArguments('/fixture', 'win32').includes('cpython-3.11-windows-x86_64-none'));
 });
 
@@ -37,7 +40,7 @@ for (const platform of ['linux', 'darwin', 'mas', 'win32']) {
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const appOutDir = join(root, 'installed app');
     const resources = macos
-      ? join(appOutDir, 'VoiceStudio.app/Contents/Resources')
+      ? join(appOutDir, 'VoiceCheap Local.app/Contents/Resources')
       : join(appOutDir, 'resources');
     mkdirSync(resources, { recursive: true });
     const bundle = join(root, 'bundle');
@@ -50,19 +53,19 @@ for (const platform of ['linux', 'darwin', 'mas', 'win32']) {
     const linked = process.platform !== 'win32';
     if (linked)
       symlinkSync('Python.framework/Versions/3.11/Python', join(bundle, '_internal/Python'));
-    const cliName = platform === 'win32' ? 'voicestudio.exe' : 'voicestudio';
+    const cliName = platform === 'win32' ? 'voicecheap.exe' : 'voicecheap';
     writeFileSync(join(bundle, cliName), '#!/bin/sh\nprintf "CLI:%s\\n" "$*"\n', { mode: 0o755 });
     const desktop = macos
-      ? join(appOutDir, 'VoiceStudio.app/Contents/MacOS/VoiceStudio')
-      : join(appOutDir, platform === 'win32' ? 'VoiceStudio.exe' : 'voicestudio');
+      ? join(appOutDir, 'VoiceCheap Local.app/Contents/MacOS/VoiceCheap Local')
+      : join(appOutDir, platform === 'win32' ? 'VoiceCheap Local.exe' : 'voicecheap');
     mkdirSync(join(desktop, '..'), { recursive: true });
     writeFileSync(desktop, 'original desktop');
     const context = {
       appOutDir,
       electronPlatformName: platform,
       packager: {
-        executableName: 'voicestudio',
-        appInfo: { productFilename: 'VoiceStudio', version: '9.8.7' },
+        executableName: 'voicecheap',
+        appInfo: { productFilename: 'VoiceCheap Local', version: '9.8.7' },
         getResourcesDir: () => resources,
       },
     };
@@ -70,6 +73,11 @@ for (const platform of ['linux', 'darwin', 'mas', 'win32']) {
     // packageCli deletes the build folder; the shipped copy must not point into it.
     rmSync(bundle, { recursive: true, force: true });
     assert.equal(cli, join(resources, 'cli', cliName));
+    assert(existsSync(cli));
+    for (const name of ['voicestudio', 'voicestudio.exe', 'voicestudio-electron']) {
+      assert(!existsSync(join(resources, 'cli', name)));
+      assert(!existsSync(join(appOutDir, name)));
+    }
     if (linked) {
       const link = join(resources, 'cli/_internal/Python');
       assert.equal(readlinkSync(link), 'Python.framework/Versions/3.11/Python');
@@ -78,12 +86,13 @@ for (const platform of ['linux', 'darwin', 'mas', 'win32']) {
     }
     assert(existsSync(join(resources, 'cli/_internal/contracts.json')));
     const manifest = JSON.parse(readFileSync(join(resources, 'cli/desktop.json')));
+    assert.equal(manifest.version, '9.8.7');
+    assert.equal(manifest.distribution, 'direct');
+    assert.equal(manifest.appGroup, undefined);
     if (platform === 'linux') {
-      assert.equal(manifest.executable.replaceAll('\\', '/'), '../../voicestudio-desktop');
-      assert.equal(
-        readFileSync(join(appOutDir, 'voicestudio-desktop'), 'utf8'),
-        'original desktop',
-      );
+      assert.match(readFileSync(desktop, 'utf8'), /resources\/cli\/voicecheap" "\$@"/);
+      assert.equal(manifest.executable.replaceAll('\\', '/'), '../../voicecheap-desktop');
+      assert.equal(readFileSync(join(appOutDir, 'voicecheap-desktop'), 'utf8'), 'original desktop');
       if (process.platform === 'linux') {
         const result = spawnSync(desktop, ['voices', '--help'], { encoding: 'utf8' });
         assert.equal(result.status, 0, result.stderr);
@@ -93,7 +102,7 @@ for (const platform of ['linux', 'darwin', 'mas', 'win32']) {
       assert.equal(readFileSync(desktop, 'utf8'), 'original desktop');
       assert.equal(
         manifest.executable.replaceAll('\\', '/'),
-        macos ? '../../MacOS/VoiceStudio' : '../../VoiceStudio.exe',
+        macos ? '../../MacOS/VoiceCheap Local' : '../../VoiceCheap Local.exe',
       );
     }
   });
@@ -131,24 +140,25 @@ test('packaging hooks treat the Mac App Store platform as macOS', () => {
   );
 });
 
-test('the Mac App Store command records the shared group container in its manifest', (t) => {
+test('a Local command cannot inherit the upstream group container', (t) => {
+  assert.equal(MAS_APP_GROUP, '');
   for (const [distribution, expected] of [
-    ['mac-app-store', MAS_APP_GROUP],
+    ['mac-app-store', undefined],
     ['direct', undefined],
   ]) {
     const root = mkdtempSync(join(tmpdir(), 'vs-cli-group-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const appOutDir = join(root, 'out');
-    const resources = join(appOutDir, 'VoiceStudio.app/Contents/Resources');
+    const resources = join(appOutDir, 'VoiceCheap Local.app/Contents/Resources');
     const bundle = join(root, 'bundle');
     mkdirSync(resources, { recursive: true });
     mkdirSync(bundle, { recursive: true });
-    writeFileSync(join(bundle, 'voicestudio'), '');
+    writeFileSync(join(bundle, 'voicecheap'), '');
     const context = {
       appOutDir,
       electronPlatformName: 'mas',
       packager: {
-        appInfo: { productFilename: 'VoiceStudio', version: '9.8.7' },
+        appInfo: { productFilename: 'VoiceCheap Local', version: '9.8.7' },
         config: { extraMetadata: { voicestudioDistribution: distribution } },
         getResourcesDir: () => resources,
       },

@@ -1,6 +1,6 @@
 {
-  "name": "omnivoice-studio-monorepo",
-  "version": "0.6.1",
+  "name": "voicecheap-local",
+  "version": "0.1.0-beta.1",
   "license": "AGPL-3.0-only",
   "private": true,
   "packageManager": "bun@1.4.2",
@@ -18,7 +18,7 @@
     "predesktop": "node electron/scripts/node-version.mjs && bun install",
     "desktop": "bun run --cwd electron dev",
     "build": "bun run --cwd electron build",
-    "check:electron": "node scripts/validate_store_foundation.mjs && bun run --cwd electron typecheck && bun run --cwd electron test && bun run --cwd electron build && bun run --cwd electron build:web && node electron/tests/packaging-contract.mjs",
+    "check:electron": "node scripts/validate_local_distribution.mjs && bun run --cwd electron typecheck && bun run --cwd electron test && bun run --cwd electron build && bun run --cwd electron build:web && node electron/tests/packaging-contract.mjs",
     "start": "bun run --cwd electron start",
     "test:frontend": "node --test tests/frontend/*.test.mjs",
     "smoke-test": "node scripts/electron-smoke-test.mjs",

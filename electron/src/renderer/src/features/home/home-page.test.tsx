@@ -42,10 +42,6 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 import { HomePage } from './home-page';
-import { SPONSORS } from '@shared/config/sponsors';
-import { DISCORD_URL, EMAIL, REPO_URL } from '@shared/utils/contactLinks';
-import { homeContributors } from './home-contributors-data';
-import { HOME_CONTRIBUTOR_SLOTS } from './home-contributors';
 import en from '@/i18n/locales/en.json';
 import { blankLongformDraft, longformSession } from '@/features/longform/longform-session';
 import {
@@ -66,104 +62,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('opens the running version’s notes from the home banner', async () => {
+it('shows model settings and credits and a separate, optional cloud page', () => {
   render(<HomePage />);
-  const trigger = screen.getByRole('button', { name: /update\.whats_new/ });
-  expect(trigger).toHaveTextContent('app.version');
-  fireEvent.click(trigger);
-  expect(await screen.findByRole('dialog', { name: 'updates.notes_for' })).toBeInTheDocument();
-  const releases = await screen.findByRole('link', { name: 'updates.open_releases' });
-  expect(releases).toHaveAttribute('href', 'https://github.com/debpalash/VoiceStudio/releases');
-  expect(files.openExternal).not.toHaveBeenCalled();
-});
-
-it('links the Home community panel to Support, each current sponsor and the project contacts', () => {
-  render(<HomePage />);
-  for (const [name, url] of [
-    ['donate.hero_title', '/settings/support'],
-    ['support.sourceCode', REPO_URL],
-    ['support.join_discord', DISCORD_URL],
-    ['contact.email', 'mailto:' + EMAIL],
-    ...SPONSORS.map(({ name, url }) => [name, url]),
-  ]) {
-    expect(screen.getByRole('link', { name })).toHaveAttribute('href', url);
-  }
-});
-
-it('marks each project contact with its own icon', () => {
-  render(<HomePage />);
-  for (const name of ['support.sourceCode', 'support.join_discord', 'contact.email']) {
-    const link = screen.getByRole('link', { name });
-    // The brand or mail mark says where it goes; no generic external arrow beside it.
-    expect(link.querySelectorAll('svg')).toHaveLength(1);
-    expect(link.querySelector('svg')).toHaveAttribute('data-slot', 'contact-icon');
-  }
-});
-
-it('offers to hide the hero after three different profiles, until the next version', () => {
-  const { unmount } = render(<HomePage />);
-  const others = homeContributors.filter(
-    ({ login }) => login !== 'debpalash' && login !== 'velixio',
-  );
-  const open = (login: string) =>
-    fireEvent.click(screen.getByRole('link', { name: `GitHub · @${login}` }));
-  open(others[0].login);
-  open(others[0].login);
-  open(others[1].login);
-  fireEvent.click(screen.getByRole('link', { name: 'homeUi.allContributors' }));
-  expect(screen.queryByRole('button', { name: /homeUi\.hideUntilUpdate/ })).toBeNull();
-  open(others[2].login);
-  fireEvent.click(screen.getByRole('button', { name: /homeUi\.hideUntilUpdate/ }));
-  expect(screen.queryByText('homeUi.subtitle')).toBeNull();
-  expect(screen.getByRole('heading', { name: 'homeUi.title' })).toHaveClass('sr-only');
-  unmount();
-
-  render(<HomePage />);
-  expect(screen.queryByText('homeUi.subtitle')).toBeNull();
-  cleanup();
-  localStorage.setItem('voicestudio.home.heroHiddenFor', '0.0.0-older');
-  render(<HomePage />);
-  expect(screen.getByText('homeUi.subtitle')).toBeVisible();
-  expect(screen.queryByRole('button', { name: /homeUi\.hideUntilUpdate/ })).toBeNull();
-});
-
-it('adds snow in winter and Santa only in Christmas week', () => {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2027, 0, 10));
-  const { unmount } = render(<HomePage />);
-  expect(screen.getByTestId('home-snow')).toBeInTheDocument();
-  expect(screen.queryByTestId('home-christmas')).toBeNull();
-  unmount();
-  vi.setSystemTime(new Date(2026, 11, 24));
-  render(<HomePage />);
-  expect(screen.getByTestId('home-christmas')).toHaveTextContent('homeUi.hoHoHo');
-  cleanup();
-  vi.setSystemTime(new Date(2026, 6, 1));
-  render(<HomePage />);
-  expect(screen.queryByTestId('home-snow')).toBeNull();
-});
-
-it('keeps the heading and description together beside the contributor artwork', () => {
-  render(<HomePage />);
-  const heading = screen.getByRole('heading', { name: 'homeUi.title' });
-  const description = screen.getByText('homeUi.subtitle');
-  const copy = heading.parentElement!;
-  expect(copy).toContainElement(description);
-  expect(copy.querySelector('.home-contributors')).toBeNull();
-  expect(copy.nextElementSibling).toHaveClass('home-contributors');
-});
-
-it('previews the official website only when the title is clicked', () => {
-  browser.open.mockClear();
-  render(<HomePage />);
-  const title = screen.getByRole('link', { name: 'homeUi.title' });
-  expect(en.homeUi.title).toBe('VoiceStudio.sh Open Source');
-  expect(title).toHaveAttribute('href', 'https://voicestudio.sh');
-  fireEvent.mouseEnter(title);
+  expect(screen.getByRole('link', { name: 'models.pack_title' })).toHaveAttribute('href', '/settings/models');
+  expect(screen.getByRole('link', { name: /AGPL/ })).toHaveAttribute('href', '/settings/about');
+  expect(screen.getByRole('link', { name: /Lip Sync Pro/ })).toHaveAttribute('href', '/pro');
   expect(browser.open).not.toHaveBeenCalled();
-  fireEvent.click(title);
-  expect(browser.open).toHaveBeenCalledWith('https://voicestudio.sh');
+  expect(files.openExternal).not.toHaveBeenCalled();
+  expect(document.querySelector('a[href^="https:"]')).toBeNull();
 });
 
 it('names the feature Dubbing consistently while preserving the existing route', () => {
@@ -173,90 +79,20 @@ it('names the feature Dubbing consistently while preserving the existing route',
   expect(screen.getByRole('link', { name: /dubWorkspace.title/ })).toHaveAttribute('href', '/dub');
 });
 
-it('credits qualifying contributors and opens their GitHub profiles externally', () => {
-  render(<HomePage />);
-  const credits = screen.getAllByRole('listitem');
-  expect(
-    Array.from(document.querySelectorAll('[data-core-maintainer]'), (badge) =>
-      badge.getAttribute('data-core-maintainer'),
-    ),
-  ).toEqual(['debpalash', 'velixio']);
-  const shown = homeContributors.slice(0, 2 + HOME_CONTRIBUTOR_SLOTS - 1);
-  expect(credits).toHaveLength(shown.length + 1);
-  expect(Array.from(document.querySelectorAll('.home-contributors-core li img')).length).toBe(2);
-  expect(document.querySelectorAll('.home-contributors-rest li')).toHaveLength(
-    Math.min(homeContributors.length - 2, HOME_CONTRIBUTOR_SLOTS - 1) + 1,
-  );
-  expect(homeContributors.every((person) => person.commits > 10)).toBe(true);
-  const all = screen.getByRole('link', { name: 'homeUi.allContributors' });
-  expect(all).toHaveAttribute(
-    'href',
-    'https://github.com/debpalash/VoiceStudio/graphs/contributors',
-  );
-  fireEvent.click(all);
-  expect(files.openExternal).toHaveBeenCalledWith(
-    'https://github.com/debpalash/VoiceStudio/graphs/contributors',
-  );
-  for (const { login } of shown) {
-    if (login === 'debpalash' || login === 'velixio') continue;
-    const profile = screen.getByRole('link', { name: `GitHub · @${login}` });
-    expect(profile).toHaveAttribute('href', `https://github.com/${login}`);
-    expect(profile.querySelector('img')?.src).not.toMatch(/^https?:\/\/(avatars|github)/);
-    fireEvent.click(profile);
-    expect(files.openExternal).toHaveBeenCalledWith(`https://github.com/${login}`);
-  }
-});
-
-it('opens both creator profiles from the accessible avatar card', async () => {
-  render(<HomePage />);
-  fireEvent.click(screen.getByRole('button', { name: '@debpalash' }));
-  const github = await screen.findByRole('link', { name: 'GitHub @debpalash' });
-  const x = screen.getByRole('link', { name: 'X @idebpalash' });
-  expect(screen.getByRole('link', { name: 'homeUi.website palash.dev' })).toHaveAttribute(
-    'href',
-    'https://palash.dev',
-  );
-  expect(screen.getByText('homeUi.creatorCoreTeam')).toBeVisible();
-  expect(screen.getByText('homeUi.maintainerPalash')).toBeVisible();
-  expect(screen.getAllByText('homeUi.follow')).toHaveLength(2);
-  expect(github).toHaveAttribute('href', 'https://github.com/debpalash');
-  expect(x).toHaveAttribute('href', 'https://x.com/idebpalash');
-  fireEvent.click(github);
-  expect(files.openExternal).toHaveBeenCalledWith('https://github.com/debpalash');
-  fireEvent.click(x);
-  expect(files.openExternal).toHaveBeenCalledWith('https://x.com/idebpalash');
-});
-
-it('gives velixio the same hover card as the creator', async () => {
-  render(<HomePage />);
-  fireEvent.click(screen.getByRole('button', { name: '@velixio' }));
-  const github = await screen.findByRole('link', { name: 'GitHub @velixio' });
-  expect(github).toHaveAttribute('href', 'https://github.com/velixio');
-  expect(screen.getByText('homeUi.maintainerShimul')).toBeVisible();
-  expect(screen.getByRole('link', { name: 'homeUi.website shimul.me' })).toHaveAttribute(
-    'href',
-    'https://shimul.me',
-  );
-  expect(screen.getByRole('link', { name: 'X @shimuldn' })).toHaveAttribute(
-    'href',
-    'https://x.com/shimuldn',
-  );
-});
-
 it('separates three primary creation actions and describes all nine destinations', () => {
   render(<HomePage />);
   const clone = screen.getByRole('link', { name: /nav.clone/ });
   const primary = clone.parentElement!;
   expect(Array.from(primary.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual([
+    '/dub',
     '/clone',
     '/design',
-    '/dub',
   ]);
   expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(6);
   const icons = document.querySelectorAll('svg.home-feature-svg');
   expect(icons).toHaveLength(9);
   icons.forEach((icon) => expect(icon).toHaveAttribute('aria-hidden', 'true'));
-  for (const key of ['design', 'dub', 'stories', 'audiobook', 'transcribe']) {
+  for (const key of ['stories', 'audiobook', 'transcribe']) {
     expect(screen.getByText('homeUi.' + key)).toBeVisible();
   }
   expect(screen.queryByText('demo.dictation_lede')).not.toBeInTheDocument();
@@ -325,7 +161,7 @@ it('warns before a saved dub replaces staged input and keeps it if canceled', as
 it('puts creation first for an empty library and keeps the credits below the workflows', () => {
   render(<HomePage />);
   const start = screen.getByRole('heading', { name: 'homeUi.startCreating' });
-  const credits = screen.getByRole('heading', { name: 'homeUi.title' });
+  const credits = screen.getByRole('link', { name: /AGPL/ });
   expect(start.compareDocumentPosition(credits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'homeUi.continueWorking' })).toBeNull();
 });

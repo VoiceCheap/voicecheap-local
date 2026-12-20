@@ -39,7 +39,7 @@ export type Step = string | SetupText | false;
 /**
  * Setup for apps configured in a form rather than a file: translated steps,
  * then the values to enter. `clientHeader` lists the client id header (default
- * on). `key` says how the app sends VoiceStudio's API key when the backend
+ * on). `key` says how the app sends VoiceCheap Local's API key when the backend
  * needs one: as an `Authorization` header (default), in a token field, or
  * `none` for a `keyless` shape (never rendered for such a backend). Steps that
  * mention the key must be conditional on `ctx.auth === 'bearer'`.
@@ -92,7 +92,7 @@ function blocksFor(entry: ConnectorEntry, ctx: ConnectorContext): SetupBlock[] |
           language: 'json',
           text: json({
             [shape.root]: {
-              voicestudio: {
+              voicecheap: {
                 ...(shape.type ? { type: shape.type } : {}),
                 [shape.urlKey ?? 'url']: ctx.mcpUrl,
                 headers: headers(ctx, shape.envSyntax),
@@ -103,7 +103,7 @@ function blocksFor(entry: ConnectorEntry, ctx: ConnectorContext): SetupBlock[] |
       ];
     case 'mcpRemote': {
       // mcp-remote refuses plain http to a non-loopback host unless told to.
-      const args = ['-y', 'mcp-remote', ctx.mcpUrl, '--header', `${ctx.clientIdHeader}:${ctx.clientId}`];
+      const args = ['--no-install', 'mcp-remote', ctx.mcpUrl, '--header', `${ctx.clientIdHeader}:${ctx.clientId}`];
       if (ctx.auth === 'insecure') args.push('--allow-http');
       if (ctx.auth === 'bearer') args.push('--header', 'Authorization:Bearer ${AUTH_HEADER_TOKEN}');
       return [
@@ -115,7 +115,7 @@ function blocksFor(entry: ConnectorEntry, ctx: ConnectorContext): SetupBlock[] |
           language: 'json',
           text: json({
             [shape.root ?? 'mcpServers']: {
-              voicestudio: {
+              voicecheap: {
                 command: 'npx',
                 args,
                 ...(ctx.auth === 'bearer'
@@ -156,7 +156,7 @@ function blocksFor(entry: ConnectorEntry, ctx: ConnectorContext): SetupBlock[] |
               ? [`  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`]
               : []),
             '  -H "Content-Type: application/json" \\',
-            '  -d \'{"model":"tts-1","voice":"default","input":"Hello from VoiceStudio.","response_format":"wav"}\' \\',
+            '  -d \'{"model":"tts-1","voice":"default","input":"Hello from VoiceCheap Local.","response_format":"wav"}\' \\',
             '  --output speech.wav',
             '',
           ].join('\n'),

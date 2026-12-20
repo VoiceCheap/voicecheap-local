@@ -104,9 +104,9 @@ function hybrid(file: string, root: string): ConnectorShape {
     file,
     render: (ctx) => {
       if (ctx.auth === "none")
-        return json({ [root]: { voicestudio: { url: ctx.mcpUrl } } });
+        return json({ [root]: { voicecheap: { url: ctx.mcpUrl } } });
       const args = [
-        "-y",
+        "--no-install",
         "mcp-remote",
         ctx.mcpUrl,
         "--header",
@@ -117,7 +117,7 @@ function hybrid(file: string, root: string): ConnectorShape {
         args.push("--header", "Authorization:Bearer ${AUTH_HEADER_TOKEN}");
       return json({
         [root]: {
-          voicestudio: {
+          voicecheap: {
             command: "npx",
             args,
             ...(ctx.auth === "bearer"
@@ -133,14 +133,14 @@ function hybrid(file: string, root: string): ConnectorShape {
 const continueShape: ConnectorShape = {
   kind: "custom",
   language: "yaml",
-  file: ".continue/mcpServers/voicestudio.yaml",
+  file: ".continue/mcpServers/voicecheap.yaml",
   render: (ctx) =>
     [
-      "name: VoiceStudio",
+      "name: VoiceCheap Local",
       "version: 0.0.1",
       "schema: v1",
       "mcpServers:",
-      "  - name: VoiceStudio",
+      "  - name: VoiceCheap Local",
       "    type: streamable-http",
       `    url: ${q(ctx.mcpUrl)}`,
       "    requestOptions:",
@@ -159,8 +159,8 @@ const gooseShape: ConnectorShape = {
   render: (ctx) =>
     [
       "extensions:",
-      "  voicestudio:",
-      "    name: VoiceStudio",
+      "  voicecheap:",
+      "    name: VoiceCheap Local",
       "    type: streamable_http",
       "    enabled: true",
       `    uri: ${q(ctx.mcpUrl)}`,
@@ -181,7 +181,7 @@ const opencodeShape: ConnectorShape = {
     json({
       mcp: {
         servers: {
-          voicestudio: {
+          voicecheap: {
             type: "remote",
             url: ctx.mcpUrl,
             headers: headersFor(ctx, `{env:${ctx.apiKeyEnv}}`),
@@ -198,7 +198,7 @@ const tabnineShape: ConnectorShape = {
   render: (ctx) =>
     json({
       mcpServers: {
-        voicestudio: {
+        voicecheap: {
           url: ctx.mcpUrl,
           requestInit: { headers: headersFor(ctx, dollarBrace(ctx)) },
         },
@@ -213,7 +213,7 @@ const rovoShape: ConnectorShape = {
   render: (ctx) =>
     json({
       mcpServers: {
-        voicestudio: {
+        voicecheap: {
           transport: "http",
           url: ctx.mcpUrl,
           headers: headersFor(ctx, dollarBrace(ctx)),
@@ -229,7 +229,7 @@ const hermesShape: ConnectorShape = {
   render: (ctx) =>
     [
       "mcp_servers:",
-      "  voicestudio:",
+      "  voicecheap:",
       `    url: ${q(ctx.mcpUrl)}`,
       "    headers:",
       ...Object.entries(headersFor(ctx, dollarBrace(ctx))).map(
@@ -242,12 +242,12 @@ const hermesShape: ConnectorShape = {
 const openClawShape: ConnectorShape = {
   kind: "custom",
   language: "json",
-  file: "your OpenClaw config (or: openclaw mcp set voicestudio ...)",
+  file: "your OpenClaw config (or: openclaw mcp set voicecheap ...)",
   render: (ctx) =>
     json({
       mcp: {
         servers: {
-          voicestudio: {
+          voicecheap: {
             url: ctx.mcpUrl,
             transport: "streamable-http",
             headers: headersFor(ctx, dollarBrace(ctx)),
@@ -263,7 +263,7 @@ const grokShape: ConnectorShape = {
   file: "~/.grok/config.toml (or .grok/config.toml)",
   render: (ctx) =>
     [
-      "[mcp_servers.voicestudio]",
+      "[mcp_servers.voicecheap]",
       `url = ${q(ctx.mcpUrl)}`,
       `headers = ${tomlHeaders(headersFor(ctx, dollarBrace(ctx)))}`,
       "",
@@ -276,7 +276,7 @@ const openInterpreterShape: ConnectorShape = {
   file: "~/.openinterpreter/config.toml",
   render: (ctx) =>
     [
-      "[mcp_servers.voicestudio]",
+      "[mcp_servers.voicecheap]",
       `url = ${q(ctx.mcpUrl)}`,
       `http_headers = ${tomlHeaders({ [ctx.clientIdHeader]: ctx.clientId })}`,
       ...(ctx.auth === "bearer"
@@ -293,7 +293,7 @@ const vibeShape: ConnectorShape = {
   render: (ctx) =>
     [
       "[[mcp_servers]]",
-      'name = "voicestudio"',
+      'name = "voicecheap"',
       'transport = "streamable-http"',
       `url = ${q(ctx.mcpUrl)}`,
       `headers = ${tomlHeaders(headersFor(ctx, placeholder(ctx)))}`,
@@ -327,7 +327,7 @@ function copilotIde(file: string): ConnectorShape {
     render: (ctx) =>
       json({
         servers: {
-          voicestudio: {
+          voicecheap: {
             url: ctx.mcpUrl,
             requestInit: { headers: headersFor(ctx, placeholder(ctx)) },
           },
@@ -343,7 +343,7 @@ const devinCliShape: ConnectorShape = {
   render: (ctx) =>
     json({
       mcpServers: {
-        voicestudio: {
+        voicecheap: {
           url: ctx.mcpUrl,
           transport: "http",
           headers: headersFor(ctx, placeholder(ctx)),
@@ -359,7 +359,7 @@ const nanocoderShape: ConnectorShape = {
   render: (ctx) =>
     json({
       mcpServers: {
-        voicestudio: {
+        voicecheap: {
           transport: "http",
           url: ctx.mcpUrl,
           headers: headersFor(ctx, dollarBrace(ctx)),
@@ -377,7 +377,7 @@ const autohandShape: ConnectorShape = {
       mcp: {
         servers: [
           {
-            name: "voicestudio",
+            name: "voicecheap",
             transport: "http",
             url: ctx.mcpUrl,
             headers: headersFor(ctx, placeholder(ctx)),
@@ -394,7 +394,7 @@ const positShape: ConnectorShape = {
   render: (ctx) =>
     json({
       mcpServers: {
-        voicestudio: {
+        voicecheap: {
           type: "remote",
           transport: "http",
           url: ctx.mcpUrl,
@@ -411,7 +411,7 @@ const cecliShape: ConnectorShape = {
   render: (ctx) =>
     json({
       mcpServers: {
-        voicestudio: {
+        voicecheap: {
           transport: "http",
           url: ctx.mcpUrl,
           headers: headersFor(ctx, placeholder(ctx)),
@@ -420,14 +420,14 @@ const cecliShape: ConnectorShape = {
     }),
 };
 
-/** mcp.el only documents stdio and SSE servers, so VoiceStudio is bridged with mcp-remote. */
+/** mcp.el only documents stdio and SSE servers, so VoiceCheap Local is bridged with mcp-remote. */
 const emacsShape: ConnectorShape = {
   kind: "custom",
   language: "text",
   file: "your Emacs init (mcp-hub-servers)",
   render: (ctx) => {
     const args = [
-      "-y",
+      "--no-install",
       "mcp-remote",
       ctx.mcpUrl,
       "--header",
@@ -438,7 +438,7 @@ const emacsShape: ConnectorShape = {
       args.push("--header", "Authorization:Bearer ${AUTH_HEADER_TOKEN}");
     return [
       "(setq mcp-hub-servers",
-      '      \'(("voicestudio"',
+      '      \'(("voicecheap"',
       '         :command "npx"',
       `         :args (${args.map(q).join(" ")})`,
       ...(ctx.auth === "bearer"
@@ -1197,7 +1197,7 @@ export const CODING_CONNECTORS: ConnectorEntry[] = [
           "enabled = true",
           "",
           "[[mcp.servers]]",
-          'name = "voicestudio"',
+          'name = "voicecheap"',
           "enabled = true",
           `url = ${q(ctx.mcpUrl)}`,
           `headers = ${tomlHeaders(headersFor(ctx, placeholder(ctx)))}`,

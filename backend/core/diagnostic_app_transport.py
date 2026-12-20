@@ -1,64 +1,23 @@
-"""Diagnostics-only app intake. Product analytics keeps its existing transport."""
+"""Diagnostic wire format helpers. Local builds have no intake destination."""
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
 import platform
 import queue
 import re
 import threading
 import time
-from urllib.parse import urlsplit
 
-from core.analytics_transport import _HTTPConnection, _HTTPSConnection, valid_url
 
-_ROOT = Path(__file__).resolve().parents[2]
-_GENERATED_CONFIG = _ROOT / 'config' / 'supermetry-app.generated.json'
-_ANALYTICS_CONFIG = _ROOT / 'config' / 'analytics.json'
 _TAGS = ('category', 'source', 'stage', 'error_code', 'engine_id', 'uptime_bucket', 'elapsed_bucket', 'memory_bucket', 'disk_bucket', 'schema_version')
 _DROPS = {'too_old', 'invalid', 'duplicate', 'rate_limited'}
 _MAX_BODY = 16384
 _MAX_EVENTS = 20
 
 
-def _config(path):
-    try:
-        value = json.loads(path.read_text(encoding='utf-8'))
-        return value if isinstance(value, dict) else {}
-    except (OSError, ValueError, TypeError, RecursionError):
-        return {}
-
-
-def _host(value):
-    if not isinstance(value, str):
-        return None
-    value = value.strip().rstrip('/')
-    if not valid_url(value, origin=True):
-        return None
-    parsed = urlsplit(value)
-    return value if parsed.scheme == 'https' or parsed.hostname in {'localhost', '127.0.0.1', '::1'} else None
-
-
 def app_destination():
-    """Explicit invalid overrides are absent, never an older generated grant."""
-    config = _config(_GENERATED_CONFIG)
-    app_id = os.environ.get('SUPERMETRY_APP_ID', config.get('app_id'))
-    key = os.environ.get('SUPERMETRY_INGEST_KEY', config.get('ingest_key'))
-    app_id = app_id.strip() if isinstance(app_id, str) else app_id
-    key = key.strip() if isinstance(key, str) else key
-    if not isinstance(app_id, str) or not re.fullmatch(r'[a-z0-9]{6,32}', app_id):
-        return {}
-    if not isinstance(key, str) or not re.fullmatch(r'smk_[a-z2-7]{39}', key):
-        return {}
-    host = _host(os.environ.get('SUPERMETRY_APP_HOST', config.get('host')))
-    if host is None:
-        host = _host(_config(_ANALYTICS_CONFIG).get('host'))
-    if host is None:
-        return {}
-    diagnostics = config.get('diagnostics')
-    return {'app_id': app_id, 'ingest_key': key, 'host': host,
-            'sessionPings': isinstance(diagnostics, dict) and diagnostics.get('sessionPings') is True}
+    """Neither packaged metadata nor inherited credentials enable delivery."""
+    return {}
 
 
 def normalized_platform(value):
@@ -145,7 +104,6 @@ class AppDiagnosticTransport:
         self._queue = queue.Queue(maxsize=64)
         self._stopped = threading.Event()
         self._lock = threading.Lock()
-        self._connection = None
         self._ids = set()
         self.paused = False
         self._thread = threading.Thread(target=self._run, name='diagnostic-app-intake', daemon=True)
@@ -184,30 +142,7 @@ class AppDiagnosticTransport:
         return self._enqueue(event)
 
     def _send(self, events):
-        parsed = urlsplit(self.destination['host'])
-        factory = _HTTPSConnection if parsed.scheme == 'https' else _HTTPConnection
-        connection = factory(parsed.hostname, parsed.port, timeout=2, cancelled=self._stopped, allowed=self.should_send)
-        with self._lock:
-            if self._stopped.is_set() or self.paused or not self.should_send():
-                return None, None
-            self._connection = connection
-        try:
-            from core.version import APP_VERSION
-            connection.request('POST', '/api/public/v1/app-events', _body(self.destination, events), {
-                'Content-Type': 'application/json', 'X-Supermetry-Key': self.destination['ingest_key'],
-                'User-Agent': f'VoiceStudio/{APP_VERSION} ({normalized_platform(platform.system())}; {normalized_arch(platform.machine())})',
-            })
-            response = connection.getresponse()
-            raw = response.read(_MAX_BODY + 1)
-            try:
-                data = json.loads(raw) if len(raw) <= _MAX_BODY else None
-            except (ValueError, UnicodeError, RecursionError):
-                data = None
-            return response.status, data
-        finally:
-            connection.close()
-            with self._lock:
-                self._connection = None
+        raise PermissionError("Diagnostic delivery is disabled in VoiceCheap Local")
 
     def _finish(self, event, outcome, reason):
         try:
@@ -238,6 +173,8 @@ class AppDiagnosticTransport:
                 status, data = self._send(batch)
                 if status is not None and status != 429 and status < 500:
                     break
+            except PermissionError:
+                break
             except Exception:
                 status, data = None, None
             if attempt == 2 or self._stopped.wait(.5 * 2**attempt):
@@ -292,13 +229,7 @@ class AppDiagnosticTransport:
     def shutdown(self):
         self._stopped.set()
         with self._lock:
-            connection, self._connection = self._connection, None
             self._ids.clear()
-        if connection:
-            try:
-                connection.close()
-            except OSError:
-                pass  # Shutdown remains best effort after the send gate is closed.
         while True:
             try:
                 self._queue.get_nowait()

@@ -181,6 +181,43 @@ describe('UpdateSettings', () => {
     expect(screen.queryByText('settings.updater_desktop')).not.toBeInTheDocument();
   });
 
+  test('Local opens only the fork releases page on demand, even with cached updater preferences', async () => {
+    mocks.state = {
+      ...mocks.state,
+      status: 'unsupported',
+      unsupportedReason: 'no-update-config',
+      autoDownload: false,
+      channel: 'beta',
+      availableVersion: '0.5.3',
+    };
+    renderSettings();
+    const link = await screen.findByRole('link', { name: 'updates.open_releases' });
+    const releases = 'https://github.com/VoiceCheap/voicecheap-local/releases';
+    expect(link).toHaveAttribute('href', releases);
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByText('update.channel')).not.toBeInTheDocument();
+    expect(screen.queryByText('updates.check_now')).not.toBeInTheDocument();
+    expect(screen.queryByText('updates.up_to_date')).not.toBeInTheDocument();
+    expect(mocks.openExternal).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    await waitFor(() => expect(mocks.openExternal).toHaveBeenCalledExactlyOnceWith(releases));
+    for (const action of [mocks.listReleases, mocks.check, mocks.download, mocks.install])
+      expect(action).not.toHaveBeenCalled();
+  });
+
+  test('reports a blocked manual release link without falling back to the updater', async () => {
+    mocks.state = { ...mocks.state, status: 'unsupported', unsupportedReason: 'no-update-config' };
+    mocks.openExternal.mockRejectedValueOnce(new Error('blocked'));
+    renderSettings();
+    fireEvent.click(await screen.findByRole('link', { name: 'updates.open_releases' }));
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith('update.failed'));
+    expect(mocks.openExternal).toHaveBeenCalledExactlyOnceWith(
+      'https://github.com/VoiceCheap/voicecheap-local/releases',
+    );
+    expect(mocks.listReleases).not.toHaveBeenCalled();
+    expect(mocks.check).not.toHaveBeenCalled();
+  });
+
   test('tells the browser UI that updates belong to the desktop app', () => {
     mocks.noBridge = true;
     renderSettings();
@@ -429,8 +466,8 @@ describe('UpdateSettings', () => {
     expect(await screen.findByText(title)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'update.download_manually' }));
     await waitFor(() =>
-      expect(mocks.openExternal).toHaveBeenCalledWith(
-        'https://github.com/debpalash/VoiceStudio/releases/tag/v0.5.3',
+      expect(mocks.openExternal).toHaveBeenCalledExactlyOnceWith(
+        'https://github.com/VoiceCheap/voicecheap-local/releases/tag/v0.5.3',
       ),
     );
   });
@@ -560,8 +597,8 @@ describe('UpdateSettings', () => {
       expect(screen.getByText('updates.load_error')).toBeInTheDocument();
       fireEvent.click(screen.getByText('updates.open_releases'));
       await waitFor(() =>
-        expect(mocks.openExternal).toHaveBeenCalledWith(
-          'https://github.com/debpalash/VoiceStudio/releases',
+        expect(mocks.openExternal).toHaveBeenCalledExactlyOnceWith(
+          'https://github.com/VoiceCheap/voicecheap-local/releases',
         ),
       );
     } finally {

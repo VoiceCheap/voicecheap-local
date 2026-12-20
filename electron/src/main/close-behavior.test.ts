@@ -177,8 +177,8 @@ describe('recovery when the tray icon is missing', () => {
     );
   });
 
-  it('keeps the update install path on the app quit flow', () => {
+  it('never installs a cached upstream update on quit in Local', () => {
     const updater = readFileSync(join(__dirname, 'updater.ts'), 'utf8');
-    expect(updater).toMatch(/autoUpdater\.quitAndInstall\(/);
+    expect(updater).not.toMatch(/quitAndInstall|electron-updater/);
   });
 });

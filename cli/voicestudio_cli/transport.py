@@ -61,7 +61,7 @@ class Client:
         if path != '/health' and not self.identified:
             self.health()
         target = self.url + path + (('?' + urlencode(query, doseq=True)) if query else '')
-        headers = {'Accept': '*/*', 'User-Agent': 'VoiceStudio-CLI'}
+        headers = {'Accept': '*/*', 'User-Agent': 'VoiceCheap-Local-CLI'}
         if self.key:
             headers['Authorization'] = f'Bearer {self.key}'
         body = None
@@ -86,7 +86,7 @@ class Client:
             raise response_error(exc.code, exc.headers, exc.read(64 * 1024), self.key) from None
         except (error.URLError, TimeoutError, socket.timeout, ssl.SSLError) as exc:
             raise CLIError('connection_error',
-                           f'Cannot connect to {self.url}. Open VoiceStudio or configure --url. '
+                           f'Cannot connect to {self.url}. Open VoiceCheap Local or configure --url. '
                            f'{scrub(str(exc), [self.key])}') from None
         except (http.client.HTTPException, ConnectionError) as exc:
             raise CLIError('incomplete_response', f'Backend connection interrupted: {exc}') from None
@@ -114,16 +114,16 @@ class Client:
             try:
                 value = json.loads(response.read(64 * 1024))
             except (ValueError, UnicodeError):
-                raise CLIError('wrong_service', 'The selected endpoint is not a VoiceStudio backend') from None
+                raise CLIError('wrong_service', 'The selected endpoint is not a VoiceCheap Local backend') from None
             if not marker or not isinstance(value, dict) or value.get('status') != 'ok' or not isinstance(value.get('version'), str):
-                raise CLIError('wrong_service', 'The selected endpoint is not a healthy VoiceStudio backend')
+                raise CLIError('wrong_service', 'The selected endpoint is not a healthy VoiceCheap Local backend')
             self.identified = True
             return value
 
 
 def multipart(fields: dict, files: dict):
     """Spool multipart bodies to disk, bounding memory for large videos."""
-    boundary = 'voicestudio-' + secrets.token_hex(16)
+    boundary = 'voicecheap-' + secrets.token_hex(16)
     stream = tempfile.TemporaryFile()
     try:
         for name, value in fields.items():
@@ -153,25 +153,31 @@ def multipart(fields: dict, files: dict):
 
 def download(response, destination: str, *, overwrite: bool = False) -> dict:
     import sys
+    expected = response.headers.get('Content-Length')
+    if expected is not None and (not expected.isascii() or not expected.isdecimal() or len(expected) > 20):
+        raise CLIError('invalid_response', 'Invalid download length')
+
+    def transfer(stream):
+        received = 0
+        while chunk := response.read(CHUNK):
+            stream.write(chunk)
+            received += len(chunk)
+        if not received or (expected is not None and received != int(expected)):
+            raise CLIError('incomplete_response', 'Download was empty or ended before all bytes arrived')
+        return received
+
     if destination == '-':
         if is_terminal(sys.stdout):
             raise CLIError('usage_error', 'Refusing binary output to a terminal; use --output <file>', exit_code=2)
-        while chunk := response.read(CHUNK):
-            sys.stdout.buffer.write(chunk)
+        transfer(sys.stdout.buffer)
         return {'output': '-'}
     path = Path(destination).expanduser()
     if path.exists() and not overwrite:
         raise CLIError('output_exists', f'Output already exists: {path}. Use --overwrite to replace it.')
     fd, name = tempfile.mkstemp(prefix='.' + path.name + '-', suffix='.part', dir=path.parent)
-    received = 0
     try:
         with os.fdopen(fd, 'wb') as stream:
-            while chunk := response.read(CHUNK):
-                stream.write(chunk)
-                received += len(chunk)
-        expected = response.headers.get('Content-Length')
-        if expected is not None and received != int(expected):
-            raise CLIError('incomplete_response', 'Download ended before all bytes arrived')
+            received = transfer(stream)
         if overwrite:
             os.replace(name, path)
         else:

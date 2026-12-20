@@ -136,7 +136,7 @@ it('includes setup diagnostics in a reviewable GitHub report without a working b
   expect(body).toContain('Runtime setup');
   expect(body).toContain('900 second timeout');
   expect(body).toContain("cannot decrypt peer's message");
-  expect(body).toContain('voicestudio-setup.log');
+  expect(body).toContain('voicecheap-setup.log');
   expect(body).not.toContain('private-user');
 });
 it('navigates the reserved browser window after diagnostics resolve', async () => {
@@ -298,7 +298,7 @@ it.each([false, true])(
       expect(body).toContain('NATIVE_ACCESS_VIOLATION');
       expect(body).toContain('Version: 0.5.8');
       expect(body).toContain('Device: cpu');
-      expect(body).toContain('**App:** VoiceStudio');
+      expect(body).toContain('**App:** VoiceCheap Local');
       expect(body.indexOf('_materialize_copy')).toBeLessThan(
         body.indexOf('## Current backend failure'),
       );
@@ -349,7 +349,7 @@ it('names the exact build, not just the version', async () => {
   await submitReport();
   await waitFor(() => expect(mock.open).toHaveBeenCalledTimes(1));
   const body = new URL(mock.open.mock.calls[0]![0]).searchParams.get('body')!;
-  expect(body).toMatch(/\*\*App:\*\* VoiceStudio \S+ \(build [0-9a-f]{9}\)/);
+  expect(body).toMatch(/\*\*App:\*\* VoiceCheap Local \S+ \(build [0-9a-f]{9}\)/);
 });
 it('describes the machine and runtime from the app when the backend never started (#3156)', async () => {
   mock.api.mockRejectedValue(new Error('offline'));

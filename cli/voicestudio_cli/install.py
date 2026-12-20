@@ -26,9 +26,9 @@ def atomic_write(path, content, mode=0o600):
 def install(source, *, replace_launcher=False, update_shell=True, uv='uv'):
     """Install with uv, preserving an explicitly replaced launcher for desktop dispatch."""
     bin_dir = Path(subprocess.check_output([uv, 'tool', 'dir', '--bin'], text=True).strip())
-    target = bin_dir / ('voicestudio.exe' if sys.platform == 'win32' else 'voicestudio')
+    target = bin_dir / ('voicecheap.exe' if sys.platform == 'win32' else 'voicecheap')
     installed = subprocess.check_output([uv, 'tool', 'list'], text=True)
-    owns_command = any(line.startswith('voicestudio-cli v') for line in installed.splitlines())
+    owns_command = any(line.startswith('voicecheap-local-cli v') for line in installed.splitlines())
     manifest = launcher_config()
     previous_manifest = manifest.read_bytes() if manifest.exists() else None
     saved = None
@@ -86,12 +86,12 @@ def install(source, *, replace_launcher=False, update_shell=True, uv='uv'):
     if update_shell:
         result = subprocess.run([uv, 'tool', 'update-shell'])
         if result.returncode:
-            print(f'voicestudio: warning: PATH configuration failed; add {bin_dir} to PATH.', file=sys.stderr)
+            print(f'voicecheap: warning: PATH configuration failed; add {bin_dir} to PATH.', file=sys.stderr)
     print(f'Installed command: {target}')
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='Install the VoiceStudio terminal command using uv.')
+    parser = argparse.ArgumentParser(description='Install the VoiceCheap Local terminal command using uv.')
     parser.add_argument('source', help='CLI package directory, wheel, or explicit package specifier')
     parser.add_argument('--replace-launcher', action='store_true', help='Preserve an existing desktop launcher and replace its public command')
     parser.add_argument('--no-modify-path', action='store_true', help='Skip uv tool update-shell')
@@ -99,7 +99,7 @@ def main(argv=None):
     try:
         install(args.source, replace_launcher=args.replace_launcher, update_shell=not args.no_modify_path)
     except (CLIError, OSError, subprocess.CalledProcessError) as exc:
-        print(f'voicestudio: {exc}', file=sys.stderr)
+        print(f'voicecheap: {exc}', file=sys.stderr)
         return 1
     return 0
 

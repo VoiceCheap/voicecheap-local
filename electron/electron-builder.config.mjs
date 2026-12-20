@@ -9,22 +9,27 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packageNativeHelper } from './native-helper-build.mjs';
 import { packageCli } from './cli-bundle.mjs';
-import { debMaintainerScripts } from './packaging/deb-scripts.mjs';
 import { assertBundleSymlinks } from './packaging/bundle-symlinks.mjs';
 import { finalizeOmnivoiceTts, omnivoiceTtsResources, signMac } from './omnivoice-tts-bundle.mjs';
 import { repairSnapArtifacts } from './snap-template-payload.mjs';
 import { signMasRuntime } from './mas-runtime-bundle.mjs';
 import { APP_ID, PRODUCT_NAME } from '../config/app-config.mjs';
 import { DISTRIBUTION_PROFILE, DISTRIBUTION_TARGET } from '../config/distributions.mjs';
-import { writeSupermetryConfig } from '../config/supermetry-app.mjs';
-
-writeSupermetryConfig();
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { version } = JSON.parse(readFileSync(resolve(here, '../package.json'), 'utf-8'));
 const storeMetadata = JSON.parse(readFileSync(resolve(here, '../store/metadata.json'), 'utf-8'));
 const storeIdentity = storeMetadata.identity;
 const isMacAppStore = DISTRIBUTION_TARGET === 'mac-app-store';
+// The upstream store listing, team and entitlements cannot be reused by this fork.
+if (
+  DISTRIBUTION_TARGET !== 'direct' &&
+  (storeIdentity.productName !== PRODUCT_NAME ||
+    storeIdentity.applicationId !== APP_ID ||
+    (isMacAppStore && storeIdentity.macAppStore.applicationId !== APP_ID))
+) {
+  throw new Error('Configure VoiceCheap Local store identities before packaging store builds.');
+}
 // Intel Macs retain their existing remote-backend UI. Never ship an arm64
 // interpreter in an x64 package (the release matrix always names its target).
 const macRuntimeArch = process.env.VOICESTUDIO_RUST_TARGET?.startsWith('x86_64')
@@ -41,9 +46,7 @@ const bundlesMasRuntime = isMacAppStore && macRuntimeArch === 'arm64';
 // 26.15.6 does upstream. A non-empty filter is kept, and the packaging
 // contract rejects anything other than BCJ.
 if (process.platform === 'win32') process.env.ELECTRON_BUILDER_7Z_FILTER ||= 'BCJ';
-// Direct downloads are `VoiceStudio-<version>-<os>-<arch>.<ext>`; store builds
-// keep a label so they never collide with them. Releases up to v0.5.7-beta.3
-// used `VoiceStudio-Electron-*`; the installers still resolve those names.
+// Keep store and direct artifacts distinct.
 const artifactLabel = {
   'microsoft-store': 'MicrosoftStore',
   'mac-app-store': 'MacAppStore',
@@ -51,25 +54,11 @@ const artifactLabel = {
 const artifactPrefix = [PRODUCT_NAME.replace(/[^A-Za-z0-9]+/g, '-'), artifactLabel]
   .filter(Boolean)
   .join('-');
-// Stable and Beta are the Electron update feeds (Beta = `-beta.N` prereleases,
-// stamped by electron-release.yml). Packaging rehearsals from main are stamped
-// stable; they are review artifacts and are never published.
-const updateChannel =
-  process.env.VOICESTUDIO_UPDATE_CHANNEL || `electron-stable-${process.platform}-${process.arch}`;
-if (
-  !/^electron-(?:(?:microsoft-store-)?stable|beta)-(?:win32|darwin|linux)-(?:x64|arm64)$/.test(
-    updateChannel,
-  )
-) {
-  throw new Error(`Unsupported Electron update channel: ${updateChannel}`);
-}
-const updateUrl = 'https://github.com/debpalash/VoiceStudio/releases/latest/download';
-
 export function distributionPackaging(target = DISTRIBUTION_TARGET) {
   if (target === 'snap-store') {
     return {
       linuxTargets: ['snap'],
-      linuxExecutableName: 'voicestudio',
+      linuxExecutableName: 'voicecheap',
       snapcraft: {
         // Core 22 uses electron-builder's reproducible Electron snap template;
         // strict confinement is explicit so a future default cannot weaken it.
@@ -100,20 +89,13 @@ export function distributionPackaging(target = DISTRIBUTION_TARGET) {
           ],
         },
       },
-      publish: { provider: 'snapStore' },
+      publish: null,
     };
   }
   return {
     linuxTargets: ['AppImage', 'deb'],
-    linuxExecutableName: 'voicestudio',
-    publish: {
-      provider: 'generic',
-      url: updateUrl,
-      channel: updateChannel,
-      // GitHub release downloads reject multi-range requests (HTTP 501), which
-      // turns every patch download into a full one; see updater.ts.
-      useMultipleRangeRequest: false,
-    },
+    linuxExecutableName: 'voicecheap',
+    publish: null,
   };
 }
 
@@ -176,18 +158,15 @@ export function macAppStoreShortVersion(appVersion) {
 
 /** @type {import('electron-builder').Configuration} */
 export default {
-  appId: isMacAppStore ? storeIdentity.macAppStore.applicationId : APP_ID,
+  appId: APP_ID,
   productName: PRODUCT_NAME,
   ...(isMacAppStore && macBuildNumber ? { buildVersion: macBuildNumber } : {}),
   extraMetadata: {
     version,
     productName: PRODUCT_NAME,
-    desktopName: PRODUCT_NAME,
+    desktopName: APP_ID + '.desktop',
     voicestudioDistribution: DISTRIBUTION_TARGET,
     voicestudioUpdateOwner: DISTRIBUTION_PROFILE.applicationUpdates,
-    ...(DISTRIBUTION_TARGET === 'microsoft-store'
-      ? { author: { name: storeIdentity.publisherLegalName, email: 'hi@voicestudio.sh' } }
-      : {}),
   },
   directories: { output: 'release', buildResources: 'build' },
   artifactName: `${artifactPrefix}-\${version}-\${os}-\${arch}.\${ext}`,
@@ -340,14 +319,9 @@ export default {
     category: 'Audio',
   },
   deb: {
+    // The Local package has a project maintainer, no personal contact metadata.
+    maintainer: 'VoiceCheap Local contributors',
     appArmorProfile: 'packaging/cli-apparmor-profile.tpl',
-    // Generated on first read, so importing this config stays side-effect free.
-    get afterInstall() {
-      return debMaintainerScripts().afterInstall;
-    },
-    get afterRemove() {
-      return debMaintainerScripts().afterRemove;
-    },
   },
   ...(packaging.snapcraft ? { snapcraft: packaging.snapcraft } : {}),
   publish: packaging.publish,

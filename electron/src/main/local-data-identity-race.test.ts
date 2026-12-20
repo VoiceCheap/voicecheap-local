@@ -93,7 +93,7 @@ it('records the stage and code, never a path, when the root is missing', async (
 
 it('never follows a symlinked identity file', async (context) => {
   try {
-    await symlink(join(root, 'elsewhere'), join(directory, '.voicestudio-data-identity.json'));
+    await symlink(join(root, 'elsewhere'), join(directory, '.voicecheap-local-data-identity.json'));
   } catch (error) {
     // Windows without the symlink privilege or Developer Mode cannot create
     // a file symlink; a junction would test a directory, not this case.

@@ -7,7 +7,7 @@ summary fields, and nested objects print as indented sections. ``--json`` skips
 all of this and prints the data unchanged.
 
 When stdout is not a terminal, tables print as tab-separated rows without a
-header or truncation, so ``voicestudio voices list | cut -f2`` works.
+header or truncation, so ``voicecheap voices list | cut -f2`` works.
 """
 from datetime import datetime
 import shutil

@@ -149,7 +149,7 @@ def _isolated_engine_hint(streak: int) -> str:
         "ASR engine to 'Faster-Whisper (crash-isolated subprocess)' "
         "(faster-whisper-isolated) in Model Catalogue — it runs "
         "transcription in a separate process that can be force-killed to "
-        "reclaim a hung transcribe and its VRAM. VoiceStudio never switches "
+        "reclaim a hung transcribe and its VRAM. VoiceCheap Local never switches "
         "engines automatically."
     )
 
@@ -429,7 +429,7 @@ def _decode_audio_16k_mono(audio_path: str):
     if not ffmpeg:
         raise MediaToolUnavailableError(
             "Cannot transcribe: ffmpeg is missing or not runnable. Install "
-            "ffmpeg (or let VoiceStudio's bundled binary download), then retry. "
+            "ffmpeg (or let VoiceCheap Local's bundled binary download), then retry. "
             "On Windows a '[WinError 193]' here means the ffmpeg binary is "
             "corrupt or the wrong architecture — reinstall it or clear the "
             "imageio-ffmpeg cache."
@@ -3364,7 +3364,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "whisper-cpp":     "Place whisper-cli in backend/engines/whisper_cpp/bin/ (Vulkan/CUDA/CPU)",
     "nemo-parakeet":   (
         "No safe install path in this app yet — nemo_toolkit's ASR extras pin "
-        "transformers>=4.57,<4.58, which conflicts with VoiceStudio's own "
+        "transformers>=4.57,<4.58, which conflicts with VoiceCheap Local's own "
         "transformers>=5.3 requirement and WILL break the backend "
         "(ImportError on startup) if installed into this shared venv. Do NOT "
         "install nemo_toolkit here. If you want to try Parakeet TDT, set it "
@@ -3382,7 +3382,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "sherpa-onnx-asr": "uv add sherpa-onnx  (ONNX live dictation; CPU, cross-platform)",
     "openai-compat-asr": (
         "No install needed — configure a server endpoint in "
-        "Settings → Models → ASR. Points VoiceStudio at any OpenAI-compatible "
+        "Settings → Models → ASR. Points VoiceCheap Local at any OpenAI-compatible "
         "server (a self-hosted Qwen3-ASR/FunASR/SenseVoice server, OpenAI's "
         "own Whisper API, or similar) — a path to Qwen3-ASR today, without "
         "waiting on a direct transformers integration."
@@ -5023,7 +5023,7 @@ def select_faster_whisper_model(repo_id: str) -> None:
     from services.model_acceptance import ensure_accepted
 
     if prefs.is_env_shadowed("ASR_MODEL_FASTER"):
-        raise ValueError("ASR_MODEL_FASTER is set outside VoiceStudio")
+        raise ValueError("ASR_MODEL_FASTER is set outside VoiceCheap Local")
     # Selecting a gated model asks for acceptance up front; use is still
     # checked at load, so a later revocation applies too (#2689).
     ensure_accepted([_licence_repo(repo_id, faster_whisper=True)])

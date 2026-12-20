@@ -84,7 +84,11 @@ export class DictationOutputClient {
 
   private start(): void {
     this.child = spawn(this.executable, [String(this.ownerPid)], {
-      env: { ...process.env, VOICESTUDIO_DESKTOP_EXE: process.execPath },
+      env: {
+        ...process.env,
+        VOICECHEAP_LOCAL_DESKTOP_EXE: process.env.APPIMAGE || process.execPath,
+        VOICECHEAP_LOCAL_DEV: process.defaultApp ? '1' : '0',
+      },
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
       detached: process.platform !== 'win32',

@@ -59,15 +59,27 @@ test('the app and Applications sit inside the window without a scroll bar', () =
     );
   }
   const svg = readFileSync(resolve(root, 'build/dmg/background.svg'), 'utf8');
-  for (const { x, y } of dmg.contents) {
-    assert.match(svg, new RegExp(`\\(${x}, ${y}\\)`), 'the SVG notes the same icon slots');
+  // The Local SVG paints caption backgrounds instead of documenting the slots
+  // in comments. Verify the actual geometry under each Finder icon.
+  const captions = [...svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)];
+  assert.equal(captions.length, dmg.contents.length);
+  for (const [index, { x, y }] of dmg.contents.entries()) {
+    const [left, top, width, height] = captions[index].slice(1).map(Number);
+    assert.ok(left <= x - half && left + width >= x + half, 'caption spans its icon');
+    assert.ok(Math.abs(top - (y + half)) <= 2, 'caption starts at the lower icon edge');
+    assert.ok(top + height <= y + ICON_CELL_BELOW_CENTRE, 'caption fits the icon cell');
   }
+  const arrow = svg.match(/<path d="M(\d+) (\d+)H(\d+)L/);
+  assert.ok(arrow);
+  assert.equal(Number(arrow[2]), dmg.contents[0].y);
+  assert.ok(Number(arrow[1]) > dmg.contents[0].x + half);
+  assert.ok(Number(arrow[3]) < dmg.contents[1].x - half);
 });
 
 test('the volume title has no architecture and the file name is unchanged', () => {
   assert.equal(dmg.title, '${productName} ${version}');
   assert.doesNotMatch(dmg.title, /\$\{arch\}/);
-  assert.equal(dmg.artifactName, undefined, 'DMGs keep VoiceStudio-<version>-mac-<arch>.dmg');
+  assert.equal(dmg.artifactName, undefined, 'DMGs keep VoiceCheap-Local-<version>-mac-<arch>.dmg');
   assert.equal(config.mac.artifactName, undefined);
   assert.match(config.artifactName, /-\$\{version\}-\$\{os\}-\$\{arch\}\.\$\{ext\}$/);
 });

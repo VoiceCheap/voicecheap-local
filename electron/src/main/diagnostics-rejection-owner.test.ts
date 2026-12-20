@@ -66,7 +66,7 @@ beforeAll(async () => {
     const delivered = new Promise(resolve => process.once(mode === 'timer' ? 'uncaughtException' : 'unhandledRejection', () => setImmediate(resolve)));
     release(); await delivered;
     const pending = reports.status().pending_count;
-    // A separate later action under the current grant is eligible.
+    // A separate later action must also stay local.
     let freshPending = pending;
     if (['off-to-on', 'a-to-b', 'unknown-off-to-on', 'unknown-a-to-b'].includes(control)) {
       const next = new Promise(resolve => process.once('unhandledRejection', () => setImmediate(resolve)));
@@ -198,19 +198,14 @@ it.each(
     'cancel',
     'on-to-off',
   ].flatMap((control) => [control, `${control}:detached`, `${control}:timer`]),
-)('uses the originating operation for actual Node rejection and timer failures: %s', (control) => {
-  const kind = control.split(':')[0];
-  const captured = kind === 'same-grant';
+)('keeps actual Node rejection and timer failures local: %s', (control) => {
   const output = execFileSync(process.execPath, [join(directory, 'probe.mjs'), control], {
     encoding: 'utf8',
     timeout: 15_000,
   });
   expect(JSON.parse(output)).toEqual({
-    pending: captured ? 1 : 0,
-    freshPending:
-      captured || ['off-to-on', 'a-to-b', 'unknown-off-to-on', 'unknown-a-to-b'].includes(kind)
-        ? 1
-        : 0,
+    pending: 0,
+    freshPending: 0,
   });
   expect(output).not.toContain('PRIVATE_');
 });
@@ -241,13 +236,9 @@ it.each(
       [join(directory, 'derived.mjs'), `${transition}:${mode}`],
       { encoding: 'utf8', timeout: 15_000 },
     );
-    const captured =
-      mode.startsWith('fresh') ||
-      mode === 'catch-new' ||
-      (transition === 'same-grant' && !mode.startsWith('unknown') && mode !== 'primitive');
     expect(JSON.parse(output)).toEqual({
-      pending: captured ? 1 : 0,
-      freshPending: captured ? 2 : 1,
+      pending: 0,
+      freshPending: 0,
       unhandled: 2,
       warnings: 0,
       strictFatals: 0,
@@ -295,10 +286,9 @@ it.each(['unknown-then', 'unknown-await', 'fresh-unknown-await'])(
       ['--unhandled-rejections=strict', join(directory, 'derived.mjs'), `off-on:${mode}`],
       { encoding: 'utf8', timeout: 15_000 },
     );
-    const captured = mode.startsWith('fresh');
     expect(JSON.parse(output)).toEqual({
-      pending: captured ? 1 : 0,
-      freshPending: captured ? 2 : 1,
+      pending: 0,
+      freshPending: 0,
       unhandled: 2,
       warnings: 0,
       strictFatals: 2,
@@ -378,7 +368,7 @@ it('preserves an unconsumed rejection after a non-Promise await', () => {
   });
   expect(child.error).toBeUndefined();
   expect(child.status, child.stderr).toBe(0);
-  expect(JSON.parse(child.stdout.trim())).toEqual({ unhandled: 1, warnings: 0, pending: 1, samePromise: true });
+  expect(JSON.parse(child.stdout.trim())).toEqual({ unhandled: 1, warnings: 0, pending: 0, samePromise: true });
 });
 
 it('preserves strict-mode fatal policy for an unconsumed non-Promise await', () => {
@@ -455,7 +445,7 @@ it.each(['off-on', 'a-b', 'same-grant'].flatMap(transition =>
     join(directory, 'caught-inner.mjs'), `${transition}:${mode}`,
   ], { encoding: 'utf8', timeout: 15_000 });
   expect(JSON.parse(output)).toEqual({
-    pending: transition === 'same-grant' || mode === 'successful-data' ? 1 : 0,
+    pending: 0,
     unhandled: 1,
     fatal: strict ? 1 : 0,
     earlyLocal: true,

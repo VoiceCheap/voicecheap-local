@@ -359,11 +359,11 @@ it('explains unsupported Windows proxy bypass rules before retrying setup', () =
   );
   expect(screen.getByText(i18n.t('backend.proxy_bypass_help'))).toBeVisible();
   expect(i18n.t('backend.proxy_bypass_help')).toMatch(
-    /quit VoiceStudio.*launch VoiceStudio from that terminal/,
+    /quit VoiceCheap Local.*launch VoiceCheap Local from that terminal/,
   );
 });
 
-const LATEST_RELEASE_URL = 'https://github.com/debpalash/VoiceStudio/releases/latest';
+const LATEST_RELEASE_URL = 'https://github.com/VoiceCheap/voicecheap-local/releases/latest';
 
 it('sends Apple Silicon users running the Intel build to the arm64 download (#2598)', () => {
   backendStatus.setupIssue = 'wrong_architecture';
@@ -938,25 +938,14 @@ it('offers help links before opening either install option', () => {
   const actions = help.querySelectorAll('a, button');
   expect(actions).toHaveLength(4);
   const footer = screen.getByRole('contentinfo');
-  const discord = within(footer).getByRole('link', { name: i18n.t('setupHelp.discord') });
-  expect(discord.querySelector('img')).toHaveAttribute(
-    'src',
-    expect.stringContaining('social/discord.svg'),
-  );
+  const source = within(footer).getByRole('link', { name: i18n.t('support.star_github') });
+  expect(source).toHaveAttribute('href', 'https://github.com/VoiceCheap/voicecheap-local');
   expect(screen.getByTestId('backend-gate-scroll')).not.toContainElement(footer);
   const header = within(screen.getByRole('banner'));
-  expect(header.getByRole('link', { name: i18n.t('setupHelp.discord_short') })).toHaveAttribute(
-    'href',
-    discord.getAttribute('href'),
+  expect(header.getByRole('link', { name: 'VoiceCheap Cloud' })).toHaveAttribute(
+    'href', expect.stringMatching(/^https:\/\/www\.voicecheap\.ai\//),
   );
-  expect(header.getByRole('link', { name: i18n.t('supportPlans.pro') })).toHaveAttribute(
-    'href',
-    'https://voicestudio.sh/pro',
-  );
-  expect(header.getByRole('link', { name: i18n.t('setupHelp.cloud') })).toHaveAttribute(
-    'href',
-    'https://app.voicestudio.sh',
-  );
+  expect(header.queryByRole('link', { name: /discord/i })).toBeNull();
   for (const action of actions)
     expect(action.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
   expect(help).toHaveTextContent(i18n.t('setup.help_install'));
@@ -1077,7 +1066,7 @@ it('keeps the update in a bottom bar while using other setup controls', async ()
     progress: 0,
   });
   renderGate('setup_required');
-  const install = screen.getByRole('button', { name: i18n.t('modelMaintenance.install') });
+  const install = screen.getByRole('button', { name: i18n.t('backend.setup_required') });
   install.focus();
   await act(async () => bridge.resolveSnapshot());
   const title = i18n.t('update.prompt_available', { version: '0.5.8-beta.2' });
@@ -1181,7 +1170,7 @@ it('shows no hardware line when none was detected', () => {
   expect(screen.queryByTestId('setup-hardware')).not.toBeInTheDocument();
 });
 
-it('shows the install action, region and Python on first launch, and opens remote settings from Install', async () => {
+it('shows the install action, region and Python on first launch, and opens remote settings without starting a download', async () => {
   backendStatus.runtimeInterrupted = false;
   backendStatus.runtimeFreeGib = 120;
   try {
@@ -1189,9 +1178,10 @@ it('shows the install action, region and Python on first launch, and opens remot
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       i18n.t('setup.welcome_title'),
     );
-    const install = screen.getByRole('button', { name: i18n.t('modelMaintenance.install') });
+    const install = screen.getByRole('button', { name: i18n.t('backend.setup_required') });
     expect(install).toBeEnabled();
-    expect(screen.getByTestId('setup-help-links').parentElement).toContainElement(install);
+    expect(screen.getByRole('contentinfo')).toContainElement(install);
+    expect(screen.getByTestId('backend-gate-scroll')).not.toContainElement(install);
     const runtimeSection = screen
       .getByRole('heading', {
         name: i18n.t('settings.python_runtime_title'),
@@ -1209,10 +1199,7 @@ it('shows the install action, region and Python on first launch, and opens remot
     expect(
       screen.queryByRole('textbox', { name: i18n.t('settings.remote_backend_url') }),
     ).toBeNull();
-    fireEvent.click(install);
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: i18n.t('setup.configure_remote') }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('setup.configure_remote') }));
     expect(
       await screen.findByRole('dialog', { name: i18n.t('settings.remote_backend_title') }),
     ).toBeVisible();
@@ -1265,10 +1252,9 @@ it('starts runtime setup from the footer without granting reporting consent', as
     },
   };
   renderGate('setup_required');
-  expect(await screen.findByRole('switch', { name: i18n.t('diagnostics.title') })).toBeChecked();
-  fireEvent.click(screen.getByRole('button', { name: i18n.t('modelMaintenance.install') }));
+  expect(screen.queryByRole('switch', { name: i18n.t('diagnostics.title') })).toBeNull();
   expect(setupRuntime).not.toHaveBeenCalled();
-  fireEvent.click(await screen.findByRole('menuitem', { name: i18n.t('backend.setup_required') }));
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('backend.setup_required') }));
   await waitFor(() => expect(setupRuntime).toHaveBeenCalledOnce());
   expect(setConsent).not.toHaveBeenCalled();
 });
@@ -1286,7 +1272,7 @@ it('offers each help destination once, swapping in the prefilled report after a 
       i18n.t('setup.help_troubleshooting'),
       i18n.t('reportBug.label'),
     ]);
-    expect(screen.getAllByRole('link', { name: i18n.t('setupHelp.discord') })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: i18n.t('support.star_github') })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: i18n.t('setupHelp.download_log') })).toHaveLength(
       1,
     );
@@ -1300,7 +1286,7 @@ it('offers each help destination once, swapping in the prefilled report after a 
     expect(
       screen.getByRole('button', { name: i18n.t('setupHelp.check_connection') }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: i18n.t('setupHelp.discord') })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: i18n.t('support.star_github') })).toHaveLength(1);
   } finally {
     backendStatus.runtimeInterrupted = true;
   }
@@ -1376,7 +1362,7 @@ it('keeps an in-flight interpreter check and its result across closing and reope
   expect(choosePythonRuntime).toHaveBeenCalledOnce();
 });
 
-it('offers independent diagnostic consent before setup and keeps the choice through failures', async () => {
+it('never solicits upstream diagnostic consent, including after a failure', async () => {
   const setConsent = vi.fn(async (enabled: boolean) => ({
     enabled,
     opted_in: enabled,
@@ -1407,25 +1393,13 @@ it('offers independent diagnostic consent before setup and keeps the choice thro
   );
   try {
     const view = render(tree);
-    expect(await screen.findByRole('switch', { name: i18n.t('diagnostics.title') })).toBeEnabled();
-    for (const stage of ['installing', 'crashed'] as const) {
+    for (const stage of ['setup_required', 'installing', 'crashed'] as const) {
       backendStatus.stage = stage;
-      view.rerender(
-        <BackendGate>
-          <div>workspace</div>
-        </BackendGate>,
-      );
-      expect(
-        await screen.findByRole('switch', { name: i18n.t('diagnostics.title') }),
-      ).toBeEnabled();
+      view.rerender(<BackendGate><div>workspace</div></BackendGate>);
+      expect(screen.queryByRole('switch', { name: i18n.t('diagnostics.title') })).toBeNull();
+      expect(screen.queryByText(/Supermetry/)).toBeNull();
     }
     expect(setConsent).not.toHaveBeenCalled();
-    const toggle = screen.getByRole('switch', { name: i18n.t('diagnostics.title') });
-    fireEvent.click(toggle);
-    await waitFor(() => expect(toggle).toBeChecked());
-    fireEvent.click(toggle);
-    await waitFor(() => expect(setConsent).toHaveBeenCalledWith(false));
-    await waitFor(() => expect(toggle).not.toBeChecked());
   } finally {
     localStorage.removeItem('voicestudio.setup.analytics-consent.v1');
   }

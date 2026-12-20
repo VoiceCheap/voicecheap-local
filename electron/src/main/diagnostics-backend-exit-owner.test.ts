@@ -20,7 +20,7 @@ import { DiagnosticStatusObserver } from './diagnostics-capture';
 import { runDiagnosticOperation } from './diagnostic-operation';
 
 it.each(['installing', 'starting'] as const)(
-  'retains the original %s attempt permission through progress, stalls and terminal failure',
+  'keeps %s progress, stalls and terminal failure local through consent changes',
   async (initialStage) => {
     directory = await mkdtemp(join(tmpdir(), 'voice-diagnostic-attempt-owner-'));
     fixture.root = directory;
@@ -69,12 +69,10 @@ it.each(['installing', 'starting'] as const)(
         message: 'Failed to download a package: connection reset; PRIVATE_KEY',
       });
       await reports.flush();
-      expect(send).toHaveBeenCalledTimes(
-        control === 'same-grant' ? (initialStage === 'installing' ? 2 : 1) : 0,
-      );
+      expect(send).not.toHaveBeenCalled();
       owner.setStage('idle');
     }
-    expect(String(send.mock.calls[0][1]?.body)).not.toContain('PRIVATE_KEY');
+    expect(reports.status().pending_count).toBe(0);
   },
 );
 
@@ -90,7 +88,7 @@ afterEach(async () => {
 });
 
 it.each(['off-to-on', 'a-to-b', 'same-grant', 'on-to-off', 'replacement'] as const)(
-  'binds a child exit to its original permission across a held replacement probe: %s',
+  'never sends a child exit across a held replacement probe: %s',
   async (control) => {
     directory = await mkdtemp(join(tmpdir(), 'voice-diagnostic-exit-owner-'));
     fixture.root = directory;
@@ -111,7 +109,7 @@ it.each(['off-to-on', 'a-to-b', 'same-grant', 'on-to-off', 'replacement'] as con
     });
     await reports.initialize();
     if (control !== 'off-to-on') await reports.setConsent(true);
-    const originalEpoch = reports.status().grant_epoch;
+    expect(reports.status().grant_epoch).toBeNull();
     supervisor = new BackendSupervisor();
     const observer = new DiagnosticStatusObserver(reports);
     supervisor.subscribe((status) => observer.observe(status)); // Actual index.ts wiring.
@@ -157,15 +155,7 @@ it.each(['off-to-on', 'a-to-b', 'same-grant', 'on-to-off', 'replacement'] as con
       expect(supervisor.status.failure?.code).toMatch(/^NATIVE_/);
     }
     await reports.flush();
-    expect(send).toHaveBeenCalledTimes(control === 'same-grant' ? 1 : 0);
-    if (control === 'same-grant') {
-      expect(reports.status().grant_epoch).toBe(originalEpoch);
-      expect(JSON.parse(String(send.mock.calls[0][1]?.body)).props).toMatchObject({
-        category: 'backend_crash',
-        reason: 'crashed',
-        signal: 'SIGSEGV',
-      });
-    }
+    expect(send).not.toHaveBeenCalled();
     if (control === 'off-to-on' || control === 'a-to-b') {
       const next = Object.assign(new EventEmitter(), {
         pid: 1234568,
@@ -179,13 +169,13 @@ it.each(['off-to-on', 'a-to-b', 'same-grant', 'on-to-off', 'replacement'] as con
       await vi.advanceTimersByTimeAsync(11_000);
       expect(supervisor.status.stage).toBe('crashed');
       await reports.flush();
-      expect(send).toHaveBeenCalledTimes(1); // Fresh later unit owns its current grant.
+      expect(send).not.toHaveBeenCalled();
     }
   },
 );
 
 it.each(['failed', 'setup_required'] as const)(
-  'keeps immediate %s failures eligible under current consent',
+  'keeps immediate %s failures local despite consent requests',
   async (stage) => {
     directory = await mkdtemp(join(tmpdir(), 'voice-diagnostic-immediate-owner-'));
     fixture.root = directory;
@@ -216,14 +206,13 @@ it.each(['failed', 'setup_required'] as const)(
       message: 'Failed to download a package: connection reset; PRIVATE_USER_KEY',
     });
     await reports.flush();
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(String(send.mock.calls[0][1]?.body)).not.toContain('PRIVATE_USER_KEY');
+    expect(send).not.toHaveBeenCalled();
+    expect(reports.status().pending_count).toBe(0);
   },
 );
 
-
 it.each(['off-to-on', 'a-to-b', 'same-grant'] as const)(
-  'retains restart ownership when its first active status follows shutdown: %s',
+  'keeps restart failures local when the first active status follows shutdown: %s',
   async (control) => {
     directory = await mkdtemp(join(tmpdir(), 'voice-diagnostic-restart-owner-'));
     fixture.root = directory;
@@ -231,33 +220,50 @@ it.each(['off-to-on', 'a-to-b', 'same-grant'] as const)(
     reports = new DiagnosticReports({
       directory: join(directory, 'diagnostics'),
       identity: { app_version: '1.0.0', build_commit: '0000000', platform: 'linux', arch: 'x64' },
-      env: {}, destination: { site: 'fixture', host: 'https://fixture.invalid', appUrl: 'https://fixture.invalid' },
-      send, automatic: false,
+      env: {},
+      destination: {
+        site: 'fixture',
+        host: 'https://fixture.invalid',
+        appUrl: 'https://fixture.invalid',
+      },
+      send,
+      automatic: false,
     });
     await reports.initialize();
     if (control !== 'off-to-on') await reports.setConsent(true);
     supervisor = new BackendSupervisor();
     const observer = new DiagnosticStatusObserver(reports);
     supervisor.subscribe((status) => observer.observe(status));
-    const owner = supervisor as unknown as {killChild(deliberate?: boolean): Promise<void>;probe(): Promise<boolean>};
+    const owner = supervisor as unknown as {
+      killChild(deliberate?: boolean): Promise<void>;
+      probe(): Promise<boolean>;
+    };
     let release!: () => void;
-    const shutdown = new Promise<void>((resolve) => {release = resolve;});
-    vi.spyOn(owner, 'killChild').mockImplementationOnce(() => shutdown).mockResolvedValue(undefined);
+    const shutdown = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(owner, 'killChild')
+      .mockImplementationOnce(() => shutdown)
+      .mockResolvedValue(undefined);
     vi.spyOn(owner, 'probe').mockRejectedValue(new Error('fixture startup failure'));
     vi.spyOn(Date, 'now').mockReturnValue(Date.now()); // Both attaching attempts have zero elapsed time.
     const restarting = runDiagnosticOperation(reports, () => supervisor!.restart());
     expect(supervisor.status.stage).toBe('idle'); // No active status before the held await.
     if (control === 'off-to-on') await reports.setConsent(true);
-    if (control === 'a-to-b') {await reports.setConsent(false);await reports.setConsent(true);}
-    release();await restarting;
+    if (control === 'a-to-b') {
+      await reports.setConsent(false);
+      await reports.setConsent(true);
+    }
+    release();
+    await restarting;
     expect(supervisor.status.stage).toBe('failed');
     await reports.flush();
-    expect(send).toHaveBeenCalledTimes(control === 'same-grant' ? 1 : 0);
+    expect(send).not.toHaveBeenCalled();
     observer.observe(supervisor.status);
     await reports.flush();
-    expect(send).toHaveBeenCalledTimes(control === 'same-grant' ? 1 : 0); // Repeated publication is deduplicated.
+    expect(send).not.toHaveBeenCalled();
     await runDiagnosticOperation(reports, () => supervisor!.restart());
     await reports.flush();
-    expect(send).toHaveBeenCalledTimes(control === 'same-grant' ? 2 : 1); // Fresh zero-elapsed attempt is eligible.
+    expect(send).not.toHaveBeenCalled();
   },
 );

@@ -25,7 +25,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 
 import { localDataIdentity } from './local-data-identity';
 
-const FILE = '.voicestudio-data-identity.json';
+const FILE = '.voicecheap-local-data-identity.json';
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
 let root: string;
 beforeEach(async () => {

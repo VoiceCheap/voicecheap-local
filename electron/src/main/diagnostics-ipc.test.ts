@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { IpcMainInvokeEvent } from 'electron';
@@ -60,7 +60,7 @@ it('exposes exactly the declared diagnostics namespace through the actual preloa
   ]);
 });
 
-it('binds renderer capture atomically to the owner grant across another window OFF then ON', async () => {
+it('cannot create or revive an upload grant from another window', async () => {
   directory = await mkdtemp(join(tmpdir(), 'voice-diagnostic-owner-'));
   const send = vi.fn(async () => new Response('', { status: 202 }));
   reports = new DiagnosticReports({
@@ -77,15 +77,19 @@ it('binds renderer capture atomically to the owner grant across another window O
   });
   await reports.initialize();
   await reports.setConsent(true);
-  const oldEpoch = JSON.parse(await readFile(join(directory, 'consent.json'), 'utf8')).epoch;
+  const oldEpoch = 'a'.repeat(32);
   const trusted = {} as IpcMainInvokeEvent;
-  registerDiagnosticIpc(reports, (event) => {
-    if (event !== trusted) throw new Error('Untrusted');
-  }, Promise.resolve());
+  registerDiagnosticIpc(
+    reports,
+    (event) => {
+      if (event !== trusted) throw new Error('Untrusted');
+    },
+    Promise.resolve(),
+  );
   await reports.setConsent(false);
   await reports.setConsent(true);
-  const currentEpoch = JSON.parse(await readFile(join(directory, 'consent.json'), 'utf8')).epoch;
-  expect(currentEpoch).not.toBe(oldEpoch);
+  const currentEpoch = reports.status().grant_epoch;
+  expect(currentEpoch).toBeNull();
   const capture = bridgeMock.handlers.get(DIAGNOSTIC_CHANNELS.capture)! as (
     ...args: unknown[]
   ) => unknown;
@@ -96,8 +100,8 @@ it('binds renderer capture atomically to the owner grant across another window O
   expect(send).not.toHaveBeenCalled();
   capture(trusted, { category: 'operation_failed', source: 'renderer' }, currentEpoch);
   await reports.flush();
-  expect(send).toHaveBeenCalledOnce();
-  expect(JSON.stringify(send.mock.calls)).not.toContain(currentEpoch);
+  expect(send).not.toHaveBeenCalled();
+  expect(await readdir(directory)).toEqual([]);
 });
 
 it('gates all real handlers before reads/writes and rejects raw/arbitrary transport input', async () => {
@@ -151,7 +155,7 @@ it('gates all real handlers before reads/writes and rejects raw/arbitrary transp
     reports.status().grant_epoch,
   );
   await reports.flush();
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(send).not.toHaveBeenCalled();
   stop();
   expect(bridgeMock.handlers.size).toBe(0);
 });

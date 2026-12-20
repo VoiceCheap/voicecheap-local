@@ -694,7 +694,6 @@
     "electron/src/main/dictation-output.ts",
     "electron/src/main/distribution.ts",
     "electron/src/main/env.d.ts",
-    "electron/src/main/github-asset-provider.ts",
     "electron/src/main/headless.ts",
     "electron/src/main/host-snapshot.ts",
     "electron/src/main/index.ts",

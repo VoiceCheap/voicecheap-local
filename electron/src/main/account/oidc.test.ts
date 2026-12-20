@@ -1,11 +1,19 @@
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { CloudActivity, type FetchImpl } from './cloud-activity';
-import { cloudOrigins, resolveCloudEnvironment } from './cloud-config';
 import { InvalidGrantError, OidcClient, TransientAuthError, base64url, createPkce } from './oidc';
+import type { CloudEnvironment } from './cloud-config';
 
-// The dev environment carries a fixed Zitadel client ID (prod's arrives at build time).
-const env = resolveCloudEnvironment({ packaged: false, requested: 'dev' });
+const env: CloudEnvironment = {
+  name: 'dev',
+  issuer: 'https://id.example.invalid',
+  dashboard: 'https://dashboard.example.invalid',
+  signedInPage: 'https://dashboard.example.invalid/done',
+  accountApi: 'https://api.example.invalid/v1/account',
+  syncApi: 'https://api.example.invalid/v1/sync',
+  clientId: '123456',
+};
+const origins = new Set([env.issuer, env.dashboard, new URL(env.accountApi).origin]);
 const discovery = {
   issuer: env.issuer,
   authorization_endpoint: `${env.issuer}/oauth/v2/authorize`,
@@ -22,7 +30,7 @@ const client = (fetchImpl: FetchImpl, now = () => 0) =>
     env,
     new CloudActivity({
       isAllowed: () => true,
-      origins: cloudOrigins(env),
+      origins,
       fetchImpl,
     }),
     now,

@@ -1,3 +1,4 @@
+import { protectedStorage } from './local-storage';
 import { lstat, readdir, realpath, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
@@ -105,20 +106,6 @@ export function within(path: string, root: string): boolean {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
-async function hasAppSignature(path: string, allowModelCache = false): Promise<boolean> {
-  for (const marker of ['omnivoice.db', 'prefs.json', 'voices', 'outputs', 'engines']) {
-    if (await stat(join(path, marker))) return true;
-  }
-  if (!allowModelCache) return false;
-  const hub = await stat(join(path, 'hub'));
-  if (hub?.isDirectory()) return true;
-  try {
-    return (await readdir(path)).some((name) => name.startsWith('models--'));
-  } catch {
-    return false;
-  }
-}
-
 async function canonical(path: string): Promise<string | null> {
   try {
     return await realpath(path);
@@ -128,13 +115,15 @@ async function canonical(path: string): Promise<string | null> {
 }
 
 const APP_NAMES = new Set([
-  'omnivoice',
-  '.omnivoice',
-  'voicestudio',
-  'com.debpalash.omnivoice-studio',
+  'voicecheap local',
+  'voicecheap local dev',
+  '.voicecheap-local',
+  'voicecheap-local',
 ]);
 const MANAGED_CHILDREN = new Set([
   'data',
+  'models',
+  'hf_cache',
   'logs',
   'runtime',
   'shell',
@@ -146,7 +135,7 @@ const MANAGED_CHILDREN = new Set([
 ]);
 
 // Folders the OS (or the installer) keeps per-app directories in. A bare app-named
-// directory anywhere else, such as ~/Documents/VoiceStudio, is the user's own unless it
+// directory anywhere else, such as ~/Documents/VoiceCheap Local, is the user's own unless it
 // carries the app's signature.
 const APP_PARENTS = new Set([
   'application support',
@@ -189,29 +178,28 @@ function exactManagedLayout(path: string, home: string | null): boolean {
   );
 }
 
-function exactModelLayout(path: string): boolean {
-  const parts = components(path).map((part) => part.toLocaleLowerCase('en-US'));
-  return (
-    (parts.at(-1) === 'huggingface' && parts.at(-2) === '.cache') ||
-    (parts.at(-1) === 'hub' && parts.at(-2) === 'huggingface')
-  );
-}
-
-export async function isValidVoiceStudioRoot(
+export async function isValidLocalRoot(
   path: string,
   home: string | null = homedir(),
   allowModelCache = false,
 ): Promise<boolean> {
-  if (!isAbsolute(path)) return false;
+  if (!isAbsolute(path) || protectedStorage(path)) return false;
   const physical = await canonical(path);
   if (!physical || dirname(physical) === physical || components(physical).length < 2) return false;
+  if (protectedStorage(physical)) return false;
   const physicalHome = await canonical(home ?? homedir());
   if (physicalHome && normalized(physical) === normalized(physicalHome)) return false;
-  return (
-    exactManagedLayout(physical, physicalHome) ||
-    (allowModelCache && exactModelLayout(physical)) ||
-    hasAppSignature(physical, allowModelCache)
-  );
+  if (await stat(join(physical, '.voicestudio-data-identity.json'))) return false;
+  if (exactManagedLayout(physical, physicalHome)) return true;
+  if ((await stat(join(physical, '.voicecheap-local-data-identity.json')))?.isFile()) return true;
+  // A hub directory or models--* entries are shared formats, not ownership.
+  // A nested model cache is eligible only inside our own data tree.
+  if (!allowModelCache) return false;
+  for (let dir = dirname(physical); dir !== dirname(dir); dir = dirname(dir)) {
+    if (basename(dir) === 'data' && exactManagedLayout(dir, physicalHome)) return true;
+    if ((await stat(join(dir, '.voicecheap-local-data-identity.json')))?.isFile()) return true;
+  }
+  return false;
 }
 
 /** Strictly inside, never the same folder: a folder that IS both roles is not owned by either. */
@@ -220,7 +208,7 @@ export function strictlyWithin(path: string, root: string): boolean {
 }
 
 /**
- * The model cache is VoiceStudio's own only when it is a dedicated folder strictly inside
+ * The model cache is VoiceCheap Local's own only when it is a dedicated folder strictly inside
  * a valid app data root. The same folder reached under two roles (data and models pointed
  * at one cache, through a symlink, junction, case or trailing-slash alias) or a cache that
  * contains the data folder stays shared, so deleting it is always an explicit opt-in (#3512).
@@ -228,7 +216,7 @@ export function strictlyWithin(path: string, root: string): boolean {
 export async function modelsAreShared(models: string, data: string): Promise<boolean> {
   const [physicalModels, physicalData] = await Promise.all([canonical(models), canonical(data)]);
   if (!physicalModels || !physicalData) return true;
-  if (!(await isValidVoiceStudioRoot(physicalData))) return true;
+  if (!(await isValidLocalRoot(physicalData))) return true;
   return !strictlyWithin(physicalModels, physicalData);
 }
 
@@ -255,7 +243,7 @@ async function scopeTargets(key: DiskResetScope, roots: ResetRoots): Promise<str
       return [
         join(roots.data, 'gallery_cache'),
         join(roots.data, 'gallery_sources.json'),
-        ...(await prefixedChildren(roots.temp, 'omnivoice')),
+        ...(await prefixedChildren(roots.temp, 'voicecheap-local-')),
       ];
     case 'logs':
       return [
@@ -274,11 +262,11 @@ async function authorizedTarget(
   home: string | null,
 ): Promise<string | null> {
   const physicalTarget = await canonical(path);
-  if (!physicalTarget) return null;
+  if (!physicalTarget || protectedStorage(physicalTarget)) return null;
   if (
     key === 'caches' &&
     normalized(dirname(physicalTarget)) === normalized((await canonical(roots.temp)) ?? '') &&
-    basename(path).toLocaleLowerCase('en-US').startsWith('omnivoice')
+    basename(physicalTarget).toLocaleLowerCase('en-US').startsWith('voicecheap-local-')
   ) {
     return physicalTarget;
   }
@@ -292,7 +280,7 @@ async function authorizedTarget(
   const allowed = Boolean(
     physicalRoot &&
     within(physicalTarget, physicalRoot) &&
-    (await isValidVoiceStudioRoot(physicalRoot, home, key === 'models')),
+    (await isValidLocalRoot(physicalRoot, home, key === 'models')),
   );
   return allowed ? physicalTarget : null;
 }
@@ -310,6 +298,10 @@ function keepsOtherRoles(
   physicalModels: string | null,
   physicalAppRoots: Array<string | null>,
 ): boolean {
+  // The backend writes crash_log.txt in DATA_DIR. Resetting logs must never
+  // remove DATA_DIR itself, even via an alias reported as the logs folder.
+  if (key === 'logs' && physicalAppRoots[0] && within(physicalAppRoots[0], physicalTarget))
+    return false;
   if (key === 'models') {
     return physicalAppRoots.every((root) => !root || !within(root, physicalTarget));
   }

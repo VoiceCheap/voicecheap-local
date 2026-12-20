@@ -1,4 +1,5 @@
 import type { TranslationEngine } from '@/features/settings/translation-settings';
+import { LOCAL_OLLAMA_TRANSLATOR } from '@shared/utils/translatorPrivacy';
 
 type ToggleKey = 'autoGlossary' | 'reflectPass' | 'condenseSuggest';
 export interface ToggleRow {
@@ -26,5 +27,6 @@ const CONDENSE: ToggleRow = {
 
 /** The refinements an engine offers: the LLM provider adds a glossary and a reflect pass. */
 export function translationToggleRows(provider?: TranslationEngine): ToggleRow[] {
+  if (provider?.id === LOCAL_OLLAMA_TRANSLATOR) return [];
   return provider?.id === 'openai' ? [...LLM_ROWS, CONDENSE] : [CONDENSE];
 }

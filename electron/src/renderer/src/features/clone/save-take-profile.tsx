@@ -56,14 +56,14 @@ export function SaveTakeProfile({ item }: { item: HistoryItem }) {
         </>
       ) : (
         <DisabledReason
-          className={failed ? undefined : 'min-w-0 flex-1'}
+          className="min-w-0 max-w-full grow basis-auto"
           reason={item.audio_path ? null : t('disabledReason.audio_missing')}
         >
           {(describedBy) => (
             <Button
               type="button"
               size="sm"
-              className={failed ? undefined : 'min-w-0 flex-1'}
+              className="h-auto min-h-8 min-w-0 max-w-full grow basis-auto whitespace-normal [overflow-wrap:anywhere]"
               disabled={busy || !item.audio_path}
               aria-describedby={describedBy}
               onClick={() => void start()}

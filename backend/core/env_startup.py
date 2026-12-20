@@ -2,7 +2,13 @@
 import logging
 import os
 
+from core.local_storage import select_launch_storage
+
 logger = logging.getLogger("omnivoice.env_startup")
+
+# An embedding caller can select its own settings file after initialization.
+# Never use an inherited one, or one supplied by a discovered .env.
+_INHERITED_ENV_FILE = os.environ.get("OMNIVOICE_ENV_FILE")
 
 
 def _load_project_env(dotenv, path):
@@ -27,10 +33,15 @@ def load_startup_env(discovered, project):
     try:
         import dotenv
     except ImportError:
+        select_launch_storage()
         return
+    caller_file = os.environ.get("OMNIVOICE_ENV_FILE")
     _load_project_env(dotenv, discovered)
     if project != discovered:
         _load_project_env(dotenv, project)
+    select_launch_storage()
+    if caller_file and caller_file != _INHERITED_ENV_FILE:
+        os.environ.setdefault("OMNIVOICE_ENV_FILE", caller_file)
     # Explicit saved settings override launcher defaults, independently of .env.
     from core.user_env import load_into_environ
     try:

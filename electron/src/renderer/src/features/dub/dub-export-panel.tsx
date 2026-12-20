@@ -1,3 +1,4 @@
+import { offerAfterExport } from './local-delivery';
 import { dubPreservesBackground } from './dub-flow-state';
 import { dubGuideState } from './dub-project-guide';
 import { translationTargetCode } from '@/lib/translation-targets';
@@ -64,7 +65,7 @@ export const dubExportJob = new Store<{
   error: string | null;
 }>({ jobId: null, saving: false, error: null });
 export function DubExportPanel({ session, disabled }: { session: DubSession; disabled: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const preferences = session.exportOptions || {};
   const format =
     session.inputType === 'audio' && preferences.format === 'mp4'
@@ -168,6 +169,9 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
           dubGuideState(session, code).audioReady
         ) {
           recordDubExport(session, code);
+          offerAfterExport(i18n?.language ?? 'en', () => {
+            window.location.hash = '/pro';
+          });
         }
       }
     } catch (error) {

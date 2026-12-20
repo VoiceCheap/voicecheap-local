@@ -59,7 +59,7 @@ it('keeps wired integrations distinct while filtering', async () => {
   expect(errors).not.toHaveBeenCalled();
 });
 
-it('badges every listed integration as working with VoiceStudio', () => {
+it('badges every listed integration as working with VoiceCheap Local', () => {
   const { container } = render(<IntegrationsPage />);
   const card = (name: string) =>
     [...container.querySelectorAll('.integration-card')].find(

@@ -41,7 +41,7 @@ it('labels the translator status and its link plainly', async () => {
           : {},
     ),
   );
-  renderWith(<PrivacySettings showAnalytics={false} />);
+  renderWith(<PrivacySettings />);
   expect(await screen.findByText('privacy.translator_offline')).toBeInTheDocument();
   expect(screen.getByText('privacy.change_translator')).toBeInTheDocument();
 });
@@ -50,7 +50,7 @@ it('enables Save for takes-to-keep only after the value changes', async () => {
   mock.api.mockImplementation((path: string) =>
     Promise.resolve(path === '/api/settings/history-retention' ? { cap: 50, default: 50 } : {}),
   );
-  renderWith(<PrivacySettings showAnalytics={false} />);
+  renderWith(<PrivacySettings />);
   const input = await screen.findByRole('spinbutton', { name: 'settings.history_retention_cap' });
   await waitFor(() => expect(input).toHaveValue(50));
   const save = screen.getByRole('button', { name: 'common.save' });
@@ -65,7 +65,7 @@ it('explains retention once: the hint in the row, the full text only when loweri
   mock.api.mockImplementation((path: string) =>
     Promise.resolve(path === '/api/settings/history-retention' ? { cap: 50, default: 50 } : {}),
   );
-  renderWith(<PrivacySettings showAnalytics={false} />);
+  renderWith(<PrivacySettings />);
   const input = await screen.findByRole('spinbutton', { name: 'settings.history_retention_cap' });
   await waitFor(() => expect(input).toHaveValue(50));
   expect(screen.getByText('settings.history_retention_cap_hint')).toBeVisible();
@@ -88,28 +88,47 @@ it('enables the proxy Save only after the proxy changes', async () => {
   expect(save).toBeEnabled();
 });
 
-it('renders only privacy copy that exists in the English catalog', async () => {
+it('keeps watermark controls and never reads or offers upstream reporting settings', async () => {
   const { default: en } = await import('@/i18n/locales/en.json');
-  mock.api.mockImplementation((path: string) =>
-    Promise.resolve(
-      path === '/watermark/status'
-        ? { audioseal_available: true, invisible_enabled: true }
-        : path === '/api/settings/analytics'
-          ? { available: true, opted_in: false }
-          : path === '/api/settings/history-retention'
-            ? { cap: 50, default: 50 }
-            : {},
-    ),
-  );
-  renderWith(<PrivacySettings showAnalytics />);
-  expect(await screen.findByText('privacy.watermark_subtitle')).toBeInTheDocument();
-  expect(await screen.findByText('privacy.analytics_subtitle')).toBeInTheDocument();
+  mock.api.mockImplementation(async (path: string) => {
+    if (path === '/watermark/status') return { audioseal_available: true, invisible_enabled: true };
+    if (path === '/watermark/settings?invisible=false') return { invisible_enabled: false };
+    if (path === '/api/settings/history-retention') return { cap: 50, default: 50 };
+    if (path === '/system/info') return { translate_provider: 'argos' };
+    // A legacy backend advertising telemetry must not bring back these controls.
+    return { available: true, opted_in: true };
+  });
+  renderWith(<PrivacySettings />);
+  const toggle = await screen.findByRole('switch', { name: 'privacy.watermark_title' });
+  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+  expect(screen.getByText('privacy.watermark_subtitle')).toBeInTheDocument();
+  expect(screen.getAllByRole('switch')).toHaveLength(1);
+  expect(screen.queryByText('privacy.analytics_title')).not.toBeInTheDocument();
+  expect(screen.queryByText('privacy.analytics_subtitle')).not.toBeInTheDocument();
+  expect(screen.queryByText('diagnostics.title')).not.toBeInTheDocument();
+  expect(screen.queryByText('diagnostics.body')).not.toBeInTheDocument();
   const privacy = (en as { privacy: Record<string, string> }).privacy;
-  for (const key of [
-    'watermark_title',
-    'watermark_subtitle',
-    'analytics_title',
-    'analytics_subtitle',
-  ])
-    expect(privacy[key], key).toBeTruthy();
+  for (const key of ['watermark_title', 'watermark_subtitle']) expect(privacy[key], key).toBeTruthy();
+
+  expect(mock.api.mock.calls.map(([path]) => path).sort()).toEqual([
+    '/api/settings/history-retention',
+    '/system/info',
+    '/watermark/status',
+  ]);
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
+  expect(mock.api).toHaveBeenLastCalledWith('/watermark/settings?invisible=false', { method: 'POST' });
+  expect(mock.api).toHaveBeenCalledTimes(4);
+});
+
+it('hides watermark settings when unavailable without falling back to reporting controls', async () => {
+  mock.api.mockImplementation(async (path: string) => {
+    if (path === '/watermark/status') return { audioseal_available: false };
+    if (path === '/api/settings/history-retention') return { cap: 50, default: 50 };
+    return { available: true, opted_in: true };
+  });
+  renderWith(<PrivacySettings />);
+  await waitFor(() => expect(screen.queryByRole('switch')).not.toBeInTheDocument());
+  expect(mock.api).toHaveBeenCalledWith('/watermark/status', expect.anything());
+  expect(mock.api.mock.calls.map(([path]) => path).join(' ')).not.toMatch(/analytics|diagnostics/);
 });

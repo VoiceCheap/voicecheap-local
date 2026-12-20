@@ -1,8 +1,7 @@
-"""HTTP client for the VoiceStudio Cloud sync API (vssaas sync-api.md).
+"""Loopback-only sync protocol compatibility for VoiceCheap Local.
 
-Every request asks ``token()`` first; ``None`` raises ``CloudOff`` before any
-byte is sent, which is how the S0 switches stop sync. The client never
-follows redirects and never logs a token.
+The account bridge supplies no credentials. Even an explicitly constructed
+client must not contact a hosted service, proxy or redirect target.
 """
 from __future__ import annotations
 
@@ -52,22 +51,14 @@ def _error(response: httpx.Response) -> SyncApiError:
 _ORGANIZATION_ID = re.compile(r"^[A-Za-z0-9]{1,64}$")
 
 
-#: The sync API of each environment (vssaas desktop-app-guide §1). The client talks
-#: to one of these and nothing else, whatever the bridge answers.
-_KNOWN_SYNC_APIS = (
-    "https://appapi.voicestudio.sh/v1/sync",
-    "https://dev-appapi.voicestudio.sh/v1/sync",
-    "http://127.0.0.1:8090/v1/sync",
-)
+_LOCAL_SYNC_API = "http://127.0.0.1:8090/v1/sync"
 
 
 def _checked_base(base_url: str) -> str:
-    """One of the known sync endpoints; anything else is refused."""
-    wanted = (base_url or "").rstrip("/")
-    for known in _KNOWN_SYNC_APIS:
-        if wanted == known:
-            return known
-    raise ValueError("refusing a sync endpoint outside the known VoiceStudio Cloud environments")
+    """Accept only the existing local development endpoint."""
+    if not isinstance(base_url, str) or base_url.rstrip("/") != _LOCAL_SYNC_API:
+        raise ValueError("refusing a non-local sync endpoint")
+    return _LOCAL_SYNC_API
 
 
 def _checked_organization(organization_id: str) -> str:
@@ -83,7 +74,9 @@ class SyncClient:
         self.base = f"{_checked_base(base_url)}/organizations/{_checked_organization(organization_id)}"
         self.device_id = device_id
         self._token = token
-        self._http = httpx.AsyncClient(transport=transport, timeout=timeout, follow_redirects=False)
+        self._http = httpx.AsyncClient(
+            transport=transport, timeout=timeout, follow_redirects=False, trust_env=False,
+        )
 
     async def aclose(self) -> None:
         await self._http.aclose()

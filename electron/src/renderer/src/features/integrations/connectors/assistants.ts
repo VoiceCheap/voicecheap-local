@@ -33,7 +33,7 @@ import typingMindLogo from '@shared/assets/integrations/typing-mind.ico';
 import { uiSetup } from './build';
 import type { ConnectorContext, ConnectorEntry } from './types';
 
-/** Request headers a client sends to VoiceStudio; the key is referenced, never inlined. */
+/** Request headers a client sends to VoiceCheap Local; the key is referenced, never inlined. */
 function headerMap(ctx: ConnectorContext): Record<string, string> {
   return {
     [ctx.clientIdHeader]: ctx.clientId,
@@ -51,7 +51,7 @@ function apiTool(
 ) {
   return {
     type: 'mcp',
-    server_label: 'voicestudio',
+    server_label: 'voicecheap',
     server_url: ctx.mcpUrl,
     ...(withHeaders ? { headers: headerMap(ctx) } : {}),
     ...(!withHeaders && ctx.auth === 'bearer'
@@ -220,7 +220,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         [
           'mcpServers:',
-          '  voicestudio:',
+          '  voicecheap:',
           '    type: streamable-http',
           `    url: ${JSON.stringify(ctx.mcpUrl)}`,
           '    headers:',
@@ -260,7 +260,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         json({
           mcpServers: {
-            voicestudio: { type: 'streamableHttp', baseUrl: ctx.mcpUrl, headers: headerMap(ctx) },
+            voicecheap: { type: 'streamableHttp', baseUrl: ctx.mcpUrl, headers: headerMap(ctx) },
           },
         }),
     },
@@ -317,7 +317,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       language: 'json',
       file: 'Settings > MCP > Add Server (paste JSON)',
       render: (ctx) =>
-        json({ mcpServers: { voicestudio: { url: ctx.mcpUrl, headers: headerMap(ctx) } } }),
+        json({ mcpServers: { voicecheap: { url: ctx.mcpUrl, headers: headerMap(ctx) } } }),
     },
   },
   {
@@ -392,7 +392,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         json({
           mcpServers: {
-            voicestudio: {
+            voicecheap: {
               transport: 'streamable',
               url: ctx.mcpUrl,
               headers: headerMap(ctx),
@@ -415,7 +415,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       file: '.env.local of your chat-ui checkout',
       render: (ctx) =>
         `MCP_SERVERS=${JSON.stringify([
-          { name: 'voicestudio', url: ctx.mcpUrl, headers: headerMap(ctx) },
+          { name: 'voicecheap', url: ctx.mcpUrl, headers: headerMap(ctx) },
         ])}\n`,
     },
   },
@@ -472,7 +472,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
         [
           'mcp:',
           '  servers:',
-          '    voicestudio:',
+          '    voicecheap:',
           '      transport: http',
           `      url: ${JSON.stringify(ctx.mcpUrl)}`,
           '      headers:',
@@ -555,7 +555,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         [
           'mcp_servers:',
-          '  voicestudio:',
+          '  voicecheap:',
           `    url: ${JSON.stringify(ctx.mcpUrl)}`,
           '    transport: "http"',
           '    static_headers:',
@@ -589,13 +589,13 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
             {
               type: 'url',
               url: ctx.mcpUrl,
-              name: 'voicestudio',
+              name: 'voicecheap',
               ...(ctx.auth === 'bearer'
                 ? { authorization_token: `<${ctx.apiKeyEnv}>` }
                 : {}),
             },
           ],
-          tools: [{ type: 'mcp_toolset', mcp_server_name: 'voicestudio' }],
+          tools: [{ type: 'mcp_toolset', mcp_server_name: 'voicecheap' }],
         }),
     },
   },
@@ -669,7 +669,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         json({
           tools: [
-            { type: 'mcp_server', name: 'voicestudio', url: ctx.mcpUrl, headers: headerMap(ctx) },
+            { type: 'mcp_server', name: 'voicecheap', url: ctx.mcpUrl, headers: headerMap(ctx) },
           ],
         }),
     },
@@ -687,7 +687,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       file: 'the body of POST https://api.mistral.ai/v1/connectors',
       render: (ctx) =>
         json({
-          name: 'voicestudio',
+          name: 'voicecheap',
           server: ctx.mcpUrl,
           protocol: 'mcp',
           visibility: 'private',
@@ -725,7 +725,7 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         json({
           mcpServers: {
-            voicestudio: {
+            voicecheap: {
               type: 'remote',
               url: ctx.mcpUrl,
               headers: [

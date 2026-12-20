@@ -1,7 +1,7 @@
-"""Explicit-consent, bounded technical diagnostics. Never serialize exception messages.
+"""Failure classification and grant propagation for existing backend callers.
 
-Capture is a memory-only enqueue. One worker owns consent reads, sanitization,
-private persistence and delivery. Desktop Python only writes the Electron inbox.
+VoiceCheap Local never creates a reporter. Neither standalone nor desktop
+startup may restore a consent grant, process an inbox, or start a worker.
 """
 from __future__ import annotations
 
@@ -1164,12 +1164,9 @@ def _install_hooks():
 
 
 def initialize():
-    global _reporter
-    with _init_lock:
-        if _reporter is None:
-            _reporter = Reporter()
-            _reporter.start()
-            _install_hooks()
+    # A kill switch would also revoke consent and purge persisted evidence.
+    # Do not initialize the reporter or any of its hooks in this distribution.
+    return None
 
 
 def capture(category, *, stage='other', error=None, error_code=None, engine_id=None, **typed_metadata):
@@ -1204,15 +1201,33 @@ def prepare_shutdown():
 
 
 def status():
-    initialize()
-    return _reporter.status()
+    # Match capture() and observe_grant() for callers supplying an isolated
+    # reporter. The Local runtime never starts or restores one.
+    instance = _reporter
+    if instance is not None:
+        return instance.status()
+    return {
+        "available": False,
+        "enabled": False,
+        "opted_in": False,
+        "prompted": False,
+        "externally_managed": bool(os.environ.get("OMNIVOICE_DIAGNOSTICS_DIR")),
+        "pending_count": 0,
+        "dropped_count": 0,
+        "grant_epoch": None,
+    }
 
 
 def set_opted_in(enabled):
     if type(enabled) is not bool:
         raise ValueError('Diagnostic consent requires a boolean')
-    initialize()
-    return _reporter.consent(enabled)
+    instance = _reporter
+    if instance is not None:
+        return instance.consent(enabled)
+    state = status()
+    if state["externally_managed"]:
+        raise ConsentExternallyManaged('Desktop controls diagnostic consent')
+    return state
 
 
 def capture_from_ui(body):

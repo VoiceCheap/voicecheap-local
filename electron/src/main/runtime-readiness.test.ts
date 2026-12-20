@@ -71,7 +71,7 @@ it('names a build mismatch only when the ready marker proves it', async () => {
   mocks.stat.mockResolvedValue(file);
   mocks.stampAccepted.mockResolvedValue(false);
   expect(await reason()).toBe(
-    'it was installed for a different VoiceStudio version or device build',
+    'it was installed for a different VoiceCheap Local version or device build',
   );
 });
 
@@ -87,6 +87,6 @@ it('stays neutral when no mismatch was established', async () => {
   mocks.stat.mockResolvedValue(file);
   for (const accepted of [true, null]) {
     mocks.stampAccepted.mockResolvedValue(accepted);
-    expect(await reason()).toBe('its install record was not accepted by this VoiceStudio build');
+    expect(await reason()).toBe('its install record was not accepted by this VoiceCheap Local build');
   }
 });

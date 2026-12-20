@@ -3,10 +3,11 @@
 // line somewhere a user can find (see docs/install/macos.md).
 import { closeSync, constants, fstatSync, ftruncateSync, mkdirSync, openSync, writeSync } from 'node:fs';
 import { homedir, release } from 'node:os';
+import { assertLocalStorage } from './local-storage';
 import { join, posix, win32 } from 'node:path';
 
 const MAX_BYTES = 256 * 1024;
-const FILE_NAME = 'VoiceStudio-startup.log';
+const FILE_NAME = 'VoiceCheap Local-startup.log';
 
 function safeHome(): string {
   try {
@@ -26,19 +27,20 @@ export function startupLogDirs(
   home: string = safeHome(),
   env: NodeJS.ProcessEnv = process.env,
 ): string[] {
-  if (platform === 'darwin') return home ? [posix.join(home, 'Library', 'Logs', 'VoiceStudio')] : [];
+  if (platform === 'darwin') return home ? [posix.join(home, 'Library', 'Logs', 'VoiceCheap Local')] : [];
   if (platform === 'win32') {
     const base = env.LOCALAPPDATA || (home ? win32.join(home, 'AppData', 'Local') : '');
-    return base ? [win32.join(base, 'VoiceStudio', 'Logs')] : [];
+    return base ? [win32.join(base, 'VoiceCheap Local', 'Logs')] : [];
   }
   const state = env.XDG_STATE_HOME || (home ? posix.join(home, '.local', 'state') : '');
-  return state ? [posix.join(state, 'VoiceStudio')] : [];
+  return state ? [posix.join(state, 'VoiceCheap Local')] : [];
 }
 
 /** Path of the startup log in the first directory that can be created, or null. */
 export function startupLogPath(dirs: string[] = startupLogDirs()): string | null {
   for (const dir of dirs) {
     try {
+      assertLocalStorage(dir);
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       return join(dir, FILE_NAME);
     } catch {

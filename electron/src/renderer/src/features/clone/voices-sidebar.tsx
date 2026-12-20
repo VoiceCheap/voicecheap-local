@@ -461,7 +461,7 @@ function TakeRow({ item, onStar, onReuse, onDelete }: TakeRowProps) {
         {item.audio_path && (
           <SaveAudioButton
             url={audioUrl(item.audio_path)}
-            suggestedName={`voicestudio-${item.id}.wav`}
+            suggestedName={`voicecheap-${item.id}.wav`}
             label={t('projects.export')}
             iconOnly
           />

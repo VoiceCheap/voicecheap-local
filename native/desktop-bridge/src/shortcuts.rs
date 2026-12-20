@@ -135,8 +135,12 @@ pub fn run(events: Events, mut emit: impl FnMut(bool)) {
     let mut latch = Latch::default();
     #[cfg(target_os = "linux")]
     let portal = crate::wayland_shortcut_core::PortalShortcutState::for_desktop(
-        "com.voicestudio.desktop",
-        std::env::var_os("VOICESTUDIO_DESKTOP_EXE")
+        if std::env::var("VOICECHEAP_LOCAL_DEV").as_deref() == Ok("1") {
+            "ai.voicecheap.local.dev"
+        } else {
+            "ai.voicecheap.local"
+        },
+        std::env::var_os("VOICECHEAP_LOCAL_DESKTOP_EXE")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| std::env::current_exe().unwrap_or_default()),
     );

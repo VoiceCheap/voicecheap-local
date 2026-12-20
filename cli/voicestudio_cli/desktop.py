@@ -7,22 +7,21 @@ import shutil
 import subprocess
 import sys
 
-from .config import config_path
+from .config import backend_port, config_path
 from .errors import CLIError
 
 
 # Desktop-ownership switches understood by the Electron app (electron/src/main/headless.ts).
 BACKGROUND_FLAG = '--voicestudio-background'
 STOP_FLAG = '--voicestudio-stop'
-CHECK_UPDATES_FLAG = '--voicestudio-check-updates'
 
 # Snap injects --no-sandbox even for CLI invocations. Route launcher switches
 # separately so they do not enter the HTTP command parser. The Linux package's
 # public executable is this CLI, so the app's own relaunches pass through here.
 DESKTOP_SWITCHES = {'--no-sandbox', '--disable-gpu', '--disable-gpu-compositing',
-                    BACKGROUND_FLAG, STOP_FLAG, CHECK_UPDATES_FLAG}
+                    BACKGROUND_FLAG, STOP_FLAG}
 DESKTOP_VALUES = {'--user-data-dir', '--ozone-platform', '--force-device-scale-factor'}
-INTENT_FLAGS = {BACKGROUND_FLAG, STOP_FLAG, CHECK_UPDATES_FLAG}
+INTENT_FLAGS = {BACKGROUND_FLAG, STOP_FLAG}
 # Switches the launcher passed with this command (Snap's --no-sandbox, a chosen
 # --ozone-platform, ...). Background launches need them as much as a window does.
 launcher_arguments = []
@@ -37,7 +36,7 @@ def remember_launcher_arguments(arguments):
         if name == '--user-data-dir':
             # The CLI must find backend.json where the app it starts will write it;
             # desktop_process passes the folder on to the app from here.
-            os.environ['VOICESTUDIO_USER_DATA'] = value or next(items)
+            os.environ['VOICECHEAP_LOCAL_USER_DATA'] = value or next(items)
             continue
         kept.append(item)
     launcher_arguments[:] = kept
@@ -118,12 +117,12 @@ def desktop_candidates():
     """Return locations used by supported desktop installers."""
     home = Path.home()
     if sys.platform == 'darwin':
-        return [home / 'Applications/VoiceStudio.app', Path('/Applications/VoiceStudio.app')]
+        return [home / 'Applications/VoiceCheap Local.app', Path('/Applications/VoiceCheap Local.app')]
     if sys.platform == 'win32':
         roots = [Path(os.environ[key]) for key in ['LOCALAPPDATA', 'ProgramFiles', 'ProgramFiles(x86)']
                  if os.environ.get(key)]
-        candidates = [root / sub / 'VoiceStudio.exe' for root in roots
-                      for sub in ['Programs/VoiceStudio', 'VoiceStudio', 'voicestudio-electron']]
+        candidates = [root / sub / 'VoiceCheap Local.exe' for root in roots
+                      for sub in ['Programs/VoiceCheap Local', 'VoiceCheap Local', 'voicecheap-local-electron']]
         # Respect NSIS's user-selected installation directory.
         import winreg
         for hive in [winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE]:
@@ -141,29 +140,33 @@ def desktop_candidates():
                             try:
                                 with winreg.OpenKey(uninstall, name) as entry:
                                     title = winreg.QueryValueEx(entry, 'DisplayName')[0]
-                                    if title == 'VoiceStudio':
+                                    if title == 'VoiceCheap Local':
                                         location = winreg.QueryValueEx(entry, 'InstallLocation')[0]
-                                        candidates.insert(0, Path(location) / 'VoiceStudio.exe')
+                                        candidates.insert(0, Path(location) / 'VoiceCheap Local.exe')
                             except OSError:
                                 pass  # an unreadable uninstall entry is skipped
                 except OSError:
                     pass  # no per-user uninstall registry; other locations follow
         return candidates
-    candidates = [home / '.local/bin/VoiceStudio']
-    for root in [Path('/opt/VoiceStudio'), Path('/opt/voicestudio-electron')]:
-        candidates.extend(root / name for name in ['voicestudio-desktop', 'voicestudio-electron'])
-    if found := shutil.which('VoiceStudio'):
+    candidates = [
+        home / 'Applications/VoiceCheap Local.AppImage',
+        home / '.local/bin/VoiceCheap Local',
+        home / '.local/bin/VoiceCheap Local.AppImage',
+    ]
+    for root in [Path('/opt/VoiceCheap Local'), Path('/opt/voicecheap-local-electron'), Path('/opt/voicecheap-local')]:
+        candidates.extend(root / name for name in ['voicecheap-desktop', 'voicecheap-local-desktop', 'voicecheap-local-electron'])
+    if found := shutil.which('VoiceCheap Local'):
         candidates.append(Path(found))
     return candidates
 
 
 def resolve_desktop():
-    explicit = os.environ.get('VOICESTUDIO_DESKTOP_APP')
+    explicit = os.environ.get('VOICECHEAP_LOCAL_DESKTOP_APP')
     manifest = bundled_launcher()
     selected = Path(explicit).expanduser() if explicit else (
         _read_launcher(manifest) if manifest else _read_launcher(launcher_config()))
     candidates = [selected] if selected is not None else desktop_candidates()
-    own = Path(sys.executable).resolve() if getattr(sys, 'frozen', False) else None
+    own = Path(sys.executable if getattr(sys, 'frozen', False) else sys.argv[0]).resolve()
     # Never resolve the lowercase public command through PATH: that would recurse.
     for candidate in candidates:
         if candidate is None:
@@ -175,13 +178,24 @@ def resolve_desktop():
             return ['/usr/bin/open', '-a', str(candidate), '--args']
         if candidate.is_file() and (sys.platform == 'win32' or os.access(candidate, os.X_OK)):
             return [str(candidate)]
-    raise CLIError('desktop_not_found', "Can't find the VoiceStudio app. Install VoiceStudio, or set "
-                   'VOICESTUDIO_DESKTOP_APP to where the app is installed.')
+    raise CLIError('desktop_not_found', "Can't find the VoiceCheap Local app. Install VoiceCheap Local, or set "
+                   'VOICECHEAP_LOCAL_DESKTOP_APP to where the app is installed.')
 
 
 def desktop_environment():
     env = dict(os.environ)
     env.pop('ELECTRON_RUN_AS_NODE', None)
+    # The Electron supervisor consumes these internal names. Never inherit
+    # another installation's routing or credentials from the calling shell.
+    for key in ('OMNIVOICE_API_URL', 'OMNIVOICE_URL', 'OMNIVOICE_HOST', 'OMNIVOICE_API_KEY',
+                'OMNIVOICE_PORT', 'OMNIVOICE_BIND_HOST', 'OMNIVOICE_DATA_DIR', 'OMNIVOICE_ENV_FILE',
+                'OMNIVOICE_CACHE_DIR', 'VOICESTUDIO_SKIP_BACKEND'):
+        env.pop(key, None)
+    env['VOICESTUDIO_DISABLE_UPDATER'] = '1'
+    if 'VOICECHEAP_LOCAL_PORT' in env:
+        env['OMNIVOICE_PORT'] = str(backend_port())
+    if data := env.get('VOICECHEAP_LOCAL_DATA_DIR'):
+        env['OMNIVOICE_DATA_DIR'] = str(Path(data).expanduser().resolve())
     # The frozen interpreter's library path must not leak into Electron or its Python backend.
     if getattr(sys, 'frozen', False):
         env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
@@ -218,9 +232,9 @@ def _direct_command(command):
 
 
 def _with_profile(arguments):
-    """Add the selected profile (VOICESTUDIO_USER_DATA) unless the arguments already name one."""
+    """Add the selected profile (VOICECHEAP_LOCAL_USER_DATA) unless the arguments already name one."""
     arguments = list(arguments)
-    user_data = os.environ.get('VOICESTUDIO_USER_DATA')
+    user_data = os.environ.get('VOICECHEAP_LOCAL_USER_DATA')
     if user_data and not any(a == '--user-data-dir' or a.startswith('--user-data-dir=') for a in arguments):
         arguments.append('--user-data-dir=' + str(Path(user_data).expanduser()))
     return arguments
@@ -237,7 +251,7 @@ def desktop_process(arguments, *, detached=False):
     try:
         return subprocess.Popen([*command, *launcher_arguments, *arguments], env=desktop_environment(), **options)
     except OSError as exc:
-        raise CLIError('desktop_launch_failed', f'Could not launch VoiceStudio: {exc}') from None
+        raise CLIError('desktop_launch_failed', f'Could not launch VoiceCheap Local: {exc}') from None
 
 
 def launch_desktop(arguments=()):
@@ -245,10 +259,10 @@ def launch_desktop(arguments=()):
     env = desktop_environment()
     try:
         # Wait so AppImage's mount stays alive while Electron uses its resources.
-        # The same profile as background launches, so bare `voicestudio` opens that app.
+        # The same profile as background launches, so bare `voicecheap` opens that app.
         result = subprocess.run([*command, *_with_profile(arguments)], env=env)
     except OSError as exc:
-        raise CLIError('desktop_launch_failed', f'Could not launch VoiceStudio: {exc}') from None
+        raise CLIError('desktop_launch_failed', f'Could not launch VoiceCheap Local: {exc}') from None
     if result.returncode:
-        raise CLIError('desktop_launch_failed', f'VoiceStudio desktop exited with status {result.returncode}.')
+        raise CLIError('desktop_launch_failed', f'VoiceCheap Local desktop exited with status {result.returncode}.')
     return 0

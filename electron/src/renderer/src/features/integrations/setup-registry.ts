@@ -1,4 +1,7 @@
+import { platformFamily } from '@/components/bridge';
+import { MCP_CLIENT_IDS, MCP_DOCS_URL } from '@shared/mcp-bindings';
 import {
+  API_KEY_ENV,
   backendEndpoint,
   MCP_CLIENT_ID_HEADER,
   MCP_CLIENTS,
@@ -14,10 +17,10 @@ import { DEFAULT_BACKEND_PORT } from '@shared/app-config';
 import { connectorSetups } from './connectors';
 
 /**
- * Directory entries VoiceStudio actually works with, keyed by catalog slug.
+ * Directory entries VoiceCheap Local actually works with, keyed by catalog slug.
  *
  * An entry here is the only thing that earns a card the "Works with
- * VoiceStudio" badge and capability chips; every other catalog entry is an
+ * VoiceCheap Local" badge and capability chips; every other catalog entry is an
  * external link. Add a connector by adding one entry: its capabilities and
  * its copyable setup blocks for the current backend address.
  */
@@ -74,17 +77,15 @@ export interface IntegrationSetup {
   blocks: (baseUrl: string) => SetupBlock[] | null;
   /**
    * An interactive setup panel for connectors that are configured and run
-   * inside VoiceStudio rather than exported as snippets (e.g. Twilio). An
+   * inside VoiceCheap Local rather than exported as snippets (e.g. Twilio). An
    * entry needs copyable blocks, a panel, or both.
    */
   panel?: ComponentType<IntegrationPanelProps>;
 }
 
-const REPO_DOCS = 'https://github.com/debpalash/VoiceStudio/blob/main/docs';
-const DOCKER_HUB_IMAGE = 'palashdeb/omnivoice-studio';
-const GHCR_IMAGE = 'ghcr.io/debpalash/voicestudio';
-// Published images keep this stable even when a desktop build chooses another local default.
-const PUBLISHED_CONTAINER_PORT = 3900;
+const REPO_DOCS = 'https://github.com/VoiceCheap/voicecheap-local/blob/main/docs';
+// Local build tags only. No dependency on an upstream or published fork image.
+const LOCAL_IMAGE = 'voicecheap-local';
 
 function mcpClient(slug: keyof typeof MCP_CLIENTS): IntegrationSetup {
   return {
@@ -113,13 +114,15 @@ function dockerRun(image: string) {
   return [
     'export OMNIVOICE_API_KEY="$(python3 -c \'import secrets; print(secrets.token_urlsafe(32))\')"',
     '',
-    'docker run -d --name omnivoice \\',
-    `  -p 127.0.0.1:${DEFAULT_BACKEND_PORT}:${PUBLISHED_CONTAINER_PORT} \\`,
-    `  -e OMNIVOICE_PORT=${PUBLISHED_CONTAINER_PORT} \\`,
+    `docker build --platform linux/amd64 -f deploy/Dockerfile -t ${image}:stable .`,
+    'docker run --pull=never --platform linux/amd64 -d --name voicecheap-local \\',
+    `  -p 127.0.0.1:${DEFAULT_BACKEND_PORT}:${DEFAULT_BACKEND_PORT} \\`,
+    `  -e OMNIVOICE_PORT=${DEFAULT_BACKEND_PORT} \\`,
     '  -e OMNIVOICE_API_KEY="$OMNIVOICE_API_KEY" \\',
-    '  -v omnivoice-data:/app/omnivoice_data \\',
-    // The image's HF_HOME; mounting the host cache there reuses its downloads.
-    '  -v ~/.cache/huggingface:/app/omnivoice_data/huggingface \\',
+    '  -e VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data \\',
+    '  -e VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models \\',
+    '  -e VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env \\',
+    '  -v voicecheap-local-data:/app/voicecheap-local \\',
     `  ${image}:stable`,
     '',
   ].join('\n');
@@ -132,12 +135,15 @@ function dockerRunPowerShell(image: string) {
     '[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)',
     "$env:OMNIVOICE_API_KEY = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')",
     '',
-    'docker run -d --name omnivoice `',
-    `  -p 127.0.0.1:${DEFAULT_BACKEND_PORT}:${PUBLISHED_CONTAINER_PORT} \``,
-    `  -e OMNIVOICE_PORT=${PUBLISHED_CONTAINER_PORT} \``,
+    `docker build --platform linux/amd64 -f deploy/Dockerfile -t ${image}:stable .`,
+    'docker run --pull=never --platform linux/amd64 -d --name voicecheap-local `',
+    `  -p 127.0.0.1:${DEFAULT_BACKEND_PORT}:${DEFAULT_BACKEND_PORT} \``,
+    `  -e OMNIVOICE_PORT=${DEFAULT_BACKEND_PORT} \``,
     '  -e OMNIVOICE_API_KEY="$env:OMNIVOICE_API_KEY" `',
-    '  -v omnivoice-data:/app/omnivoice_data `',
-    '  -v "${HOME}/.cache/huggingface:/app/omnivoice_data/huggingface" `',
+    '  -e VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data `',
+    '  -e VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models `',
+    '  -e VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env `',
+    '  -v voicecheap-local-data:/app/voicecheap-local `',
     `  ${image}:stable`,
     '',
   ].join('\n');
@@ -146,20 +152,26 @@ function dockerRunPowerShell(image: string) {
 function dockerCompose(image: string) {
   return [
     'services:',
-    '  omnivoice:',
+    '  voicecheap-local:',
+    '    platform: linux/amd64',
+    '    build:',
+    '      context: .',
+    '      dockerfile: deploy/Dockerfile',
+    '    pull_policy: build',
     `    image: ${image}:stable`,
     '    ports:',
-    `      - "127.0.0.1:${DEFAULT_BACKEND_PORT}:${PUBLISHED_CONTAINER_PORT}"`,
+    `      - "127.0.0.1:${DEFAULT_BACKEND_PORT}:${DEFAULT_BACKEND_PORT}"`,
     '    environment:',
-    `      - OMNIVOICE_PORT=${PUBLISHED_CONTAINER_PORT}`,
+    `      - OMNIVOICE_PORT=${DEFAULT_BACKEND_PORT}`,
     '      - OMNIVOICE_API_KEY=${OMNIVOICE_API_KEY:?set a long random key}',
-    '      - OMNIVOICE_DATA_DIR=/app/omnivoice_data',
-    '      - HF_HOME=/app/omnivoice_data/huggingface',
+    '      - VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data',
+    '      - VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models',
+    '      - VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env',
     '    volumes:',
-    '      - omnivoice-data:/app/omnivoice_data',
-    '    restart: unless-stopped',
+    '      - voicecheap-local-data:/app/voicecheap-local',
     'volumes:',
-    '  omnivoice-data:',
+    '  voicecheap-local-data:',
+    '    name: voicecheap-local-data',
     '',
   ].join('\n');
 }
@@ -173,7 +185,6 @@ function container(image: string, docs: string): IntegrationSetup {
       {
         id: 'run',
         titleKey: 'integrationCatalog.block.dockerRun',
-        hintKey: 'integrationCatalog.dockerHint',
         language: 'shell',
         text: dockerRun(image),
       },
@@ -203,14 +214,14 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
   'model-context-protocol': {
     capabilities: ['mcp'],
     taglineKey: 'integrationCatalog.tagline.mcp',
-    docs: `${REPO_DOCS}/mcp.md`,
+    docs: MCP_DOCS_URL,
     voiceBindings: true,
     blocks: (baseUrl) => {
       const url = backendEndpoint(baseUrl, MCP_ENDPOINT);
       const base = backendEndpoint(baseUrl, '');
       if (!url || !base) return null;
-      const bearer = remoteAuth(baseUrl) === 'bearer';
-      return [
+      const auth = remoteAuth(baseUrl);
+      const blocks: SetupBlock[] = [
         {
           id: 'http',
           titleKey: 'integrationCatalog.block.streamableHttp',
@@ -220,13 +231,19 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
           text: [
             `URL: ${url}`,
             'Transport: Streamable HTTP',
-            `Header: ${MCP_CLIENT_ID_HEADER}: <your-client-id>`,
+            `Header: ${MCP_CLIENT_ID_HEADER}: ${MCP_CLIENT_IDS.generic}`,
             // Remote https: the key comes from the client's environment.
-            ...(bearer ? ['Header: Authorization: Bearer $OMNIVOICE_API_KEY'] : []),
+            ...(auth === 'bearer' ? [`Header: Authorization: Bearer $${API_KEY_ENV}`] : []),
             '',
           ].join('\n'),
         },
-        {
+      ];
+      // The Python shim accepts loopback only. Remote servers use HTTP directly.
+      if (auth === 'none') {
+        const windows = platformFamily() === 'windows';
+        const cwd = windows ? 'C:/path/to/voicecheap-local' : '/path/to/voicecheap-local';
+        const python = windows ? 'Scripts/python.exe' : 'bin/python';
+        blocks.push({
           id: 'stdio',
           titleKey: 'integrationCatalog.block.stdio',
           hintKey: 'integrationCatalog.mcpStdioHint',
@@ -234,15 +251,13 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
           text: JSON.stringify(
             {
               mcpServers: {
-                voicestudio: {
-                  command: 'python',
+                voicecheap: {
+                  command: `${cwd}/.venv/${python}`,
                   args: ['-m', 'backend.mcp_shim'],
-                  cwd: '/path/to/VoiceStudio',
-                  // The full base keeps https and any reverse-proxy path prefix.
+                  cwd,
                   env: {
-                    OMNIVOICE_URL: base,
-                    OMNIVOICE_CLIENT_ID: '<your-client-id>',
-                    ...(bearer ? { OMNIVOICE_API_KEY: '<backend API key>' } : {}),
+                    VOICECHEAP_LOCAL_URL: base,
+                    VOICECHEAP_LOCAL_CLIENT_ID: MCP_CLIENT_IDS.generic,
                   },
                 },
               },
@@ -250,8 +265,9 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
             null,
             2,
           ),
-        },
-      ];
+        });
+      }
+      return blocks;
     },
   },
   'voicestudio-api': {
@@ -289,7 +305,7 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
             `curl ${base}/v1/audio/speech \\`,
             ...auth,
             '  -H "Content-Type: application/json" \\',
-            '  -d \'{"model":"tts-1","voice":"default","input":"Hello from VoiceStudio.","response_format":"wav"}\' \\',
+            '  -d \'{"model":"tts-1","voice":"default","input":"Hello from VoiceCheap Local.","response_format":"wav"}\' \\',
             '  --output speech.wav',
             '',
           ].join('\n'),
@@ -319,12 +335,12 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
             // A local Docker backend sees a non-loopback peer and needs the key;
             // the SDK requires one, so a native backend gets a harmless placeholder.
             policy === 'insecure'
-              ? '    api_key="voicestudio",'
+              ? '    api_key="voicecheap",'
               : '    api_key=os.environ.get("OMNIVOICE_API_KEY", "not-needed"),',
             ')',
             '',
             'with client.audio.speech.with_streaming_response.create(',
-            '    model="tts-1", voice="default", input="Hello from VoiceStudio.",',
+            '    model="tts-1", voice="default", input="Hello from VoiceCheap Local.",',
             '    response_format="wav",',
             ') as response:',
             '    response.stream_to_file("speech.wav")',
@@ -354,7 +370,7 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
             ')',
             '',
             'audio = client.text_to_speech.convert(',
-            '    voice_id="default", text="Hello from VoiceStudio.",',
+            '    voice_id="default", text="Hello from VoiceCheap Local.",',
             '    output_format="mp3_44100_128",',
             ')',
             'with open("speech.mp3", "wb") as f:',
@@ -366,10 +382,10 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
       ];
     },
   },
-  docker: container(DOCKER_HUB_IMAGE, `${REPO_DOCS}/install/docker.md`),
-  'github-container-registry': container(GHCR_IMAGE, `${REPO_DOCS}/install/docker.md`),
+  docker: container(LOCAL_IMAGE, `${REPO_DOCS}/install/docker.md`),
+  'github-container-registry': container(LOCAL_IMAGE, `${REPO_DOCS}/install/docker.md`),
   'openai-agents': {
-    // VoiceStudio serves the pipeline's speech-to-text and text-to-speech; the
+    // VoiceCheap Local serves the pipeline's speech-to-text and text-to-speech; the
     // agent's language model is a local OpenAI-compatible server of the user's.
     capabilities: ['speechApi', 'transcriptionApi', 'localLlm'],
     taglineKey: 'integrationCatalog.tagline.openaiAgents',

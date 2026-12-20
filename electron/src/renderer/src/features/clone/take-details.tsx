@@ -252,7 +252,7 @@ export function TakeDetails({ item }: { item: HistoryItem }) {
           <SaveAudioButton
             url={audioUrl(item.audio_path)}
             mp3Url={audioMp3Url(item.audio_path)}
-            suggestedName={`voicestudio-${item.id}.wav`}
+            suggestedName={`voicecheap-${item.id}.wav`}
             label={t('projects.export')}
           />
         )}

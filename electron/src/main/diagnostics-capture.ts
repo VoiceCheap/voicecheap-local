@@ -40,7 +40,7 @@ export class DiagnosticStatusObserver {
   constructor(private readonly reports: Pick<DiagnosticReports, 'capture' | 'status'>) {}
 
   observe(status: BackendStatus): void {
-    if (status.remote) return;
+    if (status.remote || !this.reports.status().available) return;
     const activeAttempt = ['attaching', 'starting', 'installing'];
     const newAttempt =
       activeAttempt.includes(status.stage) && !activeAttempt.includes(this.previousStage);
@@ -118,6 +118,8 @@ export function installDiagnosticProcessCapture(
   reports: Pick<DiagnosticReports, 'capture' | 'enabled' | 'status'>,
   source: MainProcessErrorSource = process,
 ): () => void {
+  // Local builds never capture reports. Leave process error handling to the local journal.
+  if (!reports.status().available) return () => {};
   const stopTracking = trackDiagnosticOperations();
   const capture = (
     error: unknown,

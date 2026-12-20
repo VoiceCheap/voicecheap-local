@@ -25,7 +25,7 @@ const line = 'OMNIVOICE_TORCH_VARIANT';
 
 describe('userEnvPath', () => {
   it('is the file the backend loads, unless OMNIVOICE_ENV_FILE moves it', () => {
-    expect(userEnvPath({}, '/home/me')).toBe(join('/home/me', '.config', 'omnivoice', 'env'));
+    expect(userEnvPath({}, '/home/me')).toBe(join('/home/me', '.config', 'voicecheap-local', 'env'));
     expect(userEnvPath({ OMNIVOICE_ENV_FILE: '/x/env' }, '/home/me')).toBe('/x/env');
   });
 });
@@ -135,8 +135,7 @@ describe('wiring (#3804)', () => {
 
   it('saves the choice only on the path that found a ready runtime', async () => {
     expect(await source('backend.ts')).toMatch(
-      // The readiness check may also take a reason callback (`noteReason(project)`).
-      /await runtimeProjectReady\(bundle, project(?:, \w+\(project\))?\)\) \{\s+this\.runtimeProject = project;\s+rememberTorchVariant\(\);/,
+      /const ready = await runtimeProjectReady\([^;]+;[\s\S]*?\n    if \(ready\) rememberTorchVariant\(\);/,
     );
   });
 });

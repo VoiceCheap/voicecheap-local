@@ -1,3 +1,4 @@
+import { APP_ID } from "./app-config.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,8 @@ export const MAS_IDENTITY = Object.freeze({ ...metadata.identity.macAppStore });
 
 /**
  * The team-prefixed application group the sandboxed app and its terminal
- * command share (entitlements.mas.plist, entitlements.mas.cli.plist).
+ * command share. Never point a fork at the original publisher's container.
  */
-export const MAS_APP_GROUP = `${MAS_IDENTITY.teamId}.${MAS_IDENTITY.applicationId}`;
+export const MAS_APP_GROUP = MAS_IDENTITY.applicationId === APP_ID
+  ? `${MAS_IDENTITY.teamId}.${MAS_IDENTITY.applicationId}`
+  : "";

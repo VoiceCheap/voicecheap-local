@@ -9,18 +9,14 @@ KEY = 'smk_' + 'a' * 39
 PROFILE = 'install_' + 'a' * 32
 
 
-def test_configured_app_intake_takes_precedence_without_changing_analytics(monkeypatch):
-    reports = importlib.import_module('core.diagnostic_reports')
-    from core import analytics
-    legacy = {'site': 'legacy123', 'host': 'https://legacy.invalid', 'appUrl': 'https://app.invalid'}
-    monkeypatch.setattr(analytics, '_destination', lambda: dict(legacy))
+def test_legacy_and_app_intake_unavailable_even_with_environment_credentials(monkeypatch):
+    from core import analytics, diagnostic_reports
+    monkeypatch.setenv('SUPERMETRY_SITE_ID', 'legacy123')
     monkeypatch.setenv('SUPERMETRY_APP_ID', 'app123')
     monkeypatch.setenv('SUPERMETRY_INGEST_KEY', KEY)
     monkeypatch.setenv('SUPERMETRY_APP_HOST', 'https://collector.invalid')
-    destination = reports._diagnostic_destination()
-    assert destination.get('app_id') == 'app123'
-    assert destination['host'] == 'https://collector.invalid'
-    assert analytics._destination() == legacy
+    assert diagnostic_reports._diagnostic_destination() == {}
+    assert analytics._destination() == {}
 
 
 def test_common_mapping_golden():
@@ -34,38 +30,22 @@ def test_common_mapping_golden():
 
 
 @pytest.fixture(autouse=True)
-def isolated_app_config(monkeypatch, tmp_path):
-    module = importlib.import_module('core.diagnostic_app_transport')
+def isolated_app_config(monkeypatch):
     for name in ('SUPERMETRY_APP_ID', 'SUPERMETRY_INGEST_KEY', 'SUPERMETRY_APP_HOST'):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(module, '_GENERATED_CONFIG', tmp_path / 'generated.json')
-    monkeypatch.setattr(module, '_ANALYTICS_CONFIG', tmp_path / 'analytics.json')
-    module._ANALYTICS_CONFIG.write_text(json.dumps({'host': 'https://fallback.invalid'}), encoding='utf-8')
-    return module
+    return importlib.import_module('core.diagnostic_app_transport')
 
 
-@pytest.mark.parametrize('field,env,value', [
-    ('app_id', 'SUPERMETRY_APP_ID', ''), ('app_id', 'SUPERMETRY_APP_ID', 'BAD'),
-    ('ingest_key', 'SUPERMETRY_INGEST_KEY', ''), ('ingest_key', 'SUPERMETRY_INGEST_KEY', 'invalid'),
+@pytest.mark.parametrize('host', [
+    'https://collector.invalid', 'http://127.0.0.1:9000', 'http://[::1]:9000',
+    'http://localhost:9000', 'http://localhost.evil.invalid', 'https://collector.invalid/path',
 ])
-def test_invalid_explicit_override_cannot_inherit_generated_credentials(isolated_app_config, monkeypatch, field, env, value):
-    module = isolated_app_config
-    module._GENERATED_CONFIG.write_text(json.dumps({'app_id': 'app123', 'ingest_key': KEY, 'host': 'https://generated.invalid'}), encoding='utf-8')
-    monkeypatch.setenv(env, value)
-    assert module.app_destination() == {}
-
-
-def test_host_override_falls_back_to_analytics_host_not_generated_host(isolated_app_config, monkeypatch):
-    module = isolated_app_config
-    module._GENERATED_CONFIG.write_text(json.dumps({'app_id': 'app123', 'ingest_key': KEY, 'host': 'https://generated.invalid', 'diagnostics': {'sessionPings': True}}), encoding='utf-8')
-    monkeypatch.setenv('SUPERMETRY_APP_HOST', 'http://not-loopback.invalid')
-    assert module.app_destination()['host'] == 'https://fallback.invalid'
-    assert module.app_destination()['sessionPings'] is True
-
-
-@pytest.mark.parametrize('host,allowed', [('https://collector.invalid', True), ('http://127.0.0.1:9000', True), ('http://[::1]:9000', True), ('http://localhost:9000', True), ('http://localhost.evil.invalid', False), ('https://user:password@collector.invalid', False), ('https://collector.invalid/path', False)])
-def test_app_host_preserves_diagnostic_tls_policy(isolated_app_config, host, allowed):
-    assert bool(isolated_app_config._host(host)) == allowed
+def test_app_host_cannot_activate_a_destination(isolated_app_config, monkeypatch, host):
+    monkeypatch.setenv('SUPERMETRY_APP_ID', 'app123')
+    monkeypatch.setenv('SUPERMETRY_INGEST_KEY', KEY)
+    monkeypatch.setenv('SUPERMETRY_APP_HOST', host)
+    monkeypatch.setenv('SUPERMETRY_DIAGNOSTICS_SESSION_PINGS', '1')
+    assert isolated_app_config.app_destination() == {}
 
 
 def test_batching_respects_count_and_encoded_utf8_bytes(isolated_app_config):
@@ -103,25 +83,16 @@ def parked_transport(module, monkeypatch, should_send=lambda: True):
     return transport, results
 
 
-def test_exact_app_wire_headers_and_no_content_fields(isolated_app_config, monkeypatch):
+def test_local_event_has_no_content_or_credentials(isolated_app_config, monkeypatch):
     module = isolated_app_config
     transport, _ = parked_transport(module, monkeypatch)
-    requests = []
-    class Connection:
-        def __init__(self, *args, **kwargs): pass
-        def request(self, method, path, body, headers): requests.append((method, path, json.loads(body), headers))
-        def getresponse(self): return type('Response', (), {'status': 202, 'read': lambda self, n: b'{"accepted":1,"dropped":[]}'})()
-        def close(self): pass
-    monkeypatch.setattr(module, '_HTTPSConnection', Connection)
     assert transport.capture('diagnostic_report', {'category': 'engine_failed', 'message': 'PRIVATE_CONTENT'}, PROFILE, event_id='b'*32, timestamp_ms=1000)
     event = transport._queue.get_nowait()
-    assert transport._send([event]) == (202, {'accepted': 1, 'dropped': []})
-    method, path, body, headers = requests[0]
-    assert (method, path) == ('POST', '/api/public/v1/app-events')
+    body = json.loads(module._body(transport.destination, [event]))
     assert body == {'site': 'app123', 'events': [event]}
-    assert headers['X-Supermetry-Key'] == KEY and 'Origin' not in headers
-    assert headers['User-Agent'].startswith('VoiceStudio/')
     assert 'PRIVATE_CONTENT' not in json.dumps(body) and KEY not in json.dumps(body)
+    with pytest.raises(PermissionError):
+        transport._send([event])
 
 
 @pytest.mark.parametrize('statuses', [[429, 202], [503, 202], [None, 202]])
@@ -249,33 +220,21 @@ def test_session_transport_requires_explicit_flag(isolated_app_config, monkeypat
 
 
 @pytest.fixture
-def real_http_collector():
-    import threading
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+def memory_collector(isolated_app_config, monkeypatch):
     state = {'requests': [], 'reply': lambda body: (202, {'accepted': len(body['events']), 'dropped': []})}
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            raw = self.rfile.read(int(self.headers['Content-Length']))
-            body = json.loads(raw)
-            state['requests'].append((self.path, dict(self.headers), body, raw))
-            status, payload = state['reply'](body)
-            encoded = json.dumps(payload).encode()
-            self.send_response(status); self.send_header('Content-Length', str(len(encoded))); self.end_headers()
-            try:
-                self.wfile.write(encoded)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
-        def log_message(self, *args): pass
-    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
-    state['host'] = 'http://127.0.0.1:' + str(server.server_port)
-    try:
-        yield state
-    finally:
-        server.shutdown(); server.server_close(); thread.join(2)
+
+    def record(transport, events):
+        raw = isolated_app_config._body(transport.destination, events)
+        body = json.loads(raw)
+        state['requests'].append((body, raw))
+        return state['reply'](body)
+
+    monkeypatch.setattr(isolated_app_config.AppDiagnosticTransport, '_send', record)
+    state['host'] = 'https://collector.invalid'
+    return state
 
 
-def real_transport(module, collector, *, count, allowed=lambda: True):
+def queue_transport(module, collector, *, count, allowed=lambda: True):
     import threading
     results = []
     done = threading.Event()
@@ -291,49 +250,48 @@ def enqueue_now(transport, identity):
     return transport.capture('diagnostic_report', {'category': 'engine_failed'}, PROFILE, event_id=f'{identity:032x}', timestamp_ms=int(time.time()*1000))
 
 
-def test_real_http_mixed_202_batch_has_exact_wire_and_outcomes(isolated_app_config, real_http_collector):
+def test_queue_mixed_202_batch_has_exact_wire_and_outcomes(isolated_app_config, memory_collector):
     module = isolated_app_config
-    collector = real_http_collector
+    collector = memory_collector
     reasons = {1: 'rate_limited', 2: 'too_old', 3: 'duplicate', 4: 'invalid'}
     def reply(body):
         dropped = [{'index': index, 'reason': reasons[int(event['id'], 16)]} for index, event in enumerate(body['events']) if int(event['id'], 16) in reasons]
         return 202, {'accepted': len(body['events'])-len(dropped), 'dropped': dropped, 'warnings': [{'index': 0, 'reason': 'tag_not_allowed', 'tag': 'category'}]}
     collector['reply'] = reply
-    transport, results, done = real_transport(module, collector, count=5)
+    transport, results, done = queue_transport(module, collector, count=5)
     try:
         for identity in range(5): assert enqueue_now(transport, identity)
         assert done.wait(5)
         assert {identity: (status, reason) for identity, status, reason in results} == {
             f'{i:032x}': (429 if i == 1 else 202, reasons.get(i, 'accepted')) for i in range(5)}
-        assert sum(len(request[2]['events']) for request in collector['requests']) == 5
-        for path, headers, body, raw in collector['requests']:
-            assert path == '/api/public/v1/app-events' and headers['X-Supermetry-Key'] == KEY
-            assert 'Origin' not in headers and len(raw) <= 16384 and len(body['events']) <= 20
+        assert sum(len(request[0]['events']) for request in collector['requests']) == 5
+        for body, raw in collector['requests']:
+            assert len(raw) <= 16384 and len(body['events']) <= 20
             assert body['site'] == 'app123' and KEY not in raw.decode()
     finally:
         transport.shutdown()
 
 
 @pytest.mark.parametrize('first_status', [429, 503])
-def test_real_http_retry_keeps_identical_ids_and_failure_times(isolated_app_config, real_http_collector, first_status):
-    collector = real_http_collector
+def test_queue_retry_keeps_identical_ids_and_failure_times(isolated_app_config, memory_collector, first_status):
+    collector = memory_collector
     def reply(body):
         return (first_status, {}) if len(collector['requests']) == 1 else (202, {'accepted': len(body['events']), 'dropped': []})
     collector['reply'] = reply
-    transport, results, done = real_transport(isolated_app_config, collector, count=1)
+    transport, results, done = queue_transport(isolated_app_config, collector, count=1)
     try:
         assert enqueue_now(transport, 1) and done.wait(5)
         assert results == [('0'*31+'1', 202, 'accepted')]
         assert len(collector['requests']) == 2
-        assert collector['requests'][0][3] == collector['requests'][1][3]
+        assert collector['requests'][0][1] == collector['requests'][1][1]
     finally:
         transport.shutdown()
 
 
-def test_real_http_401_pauses_later_events_for_the_run(isolated_app_config, real_http_collector):
-    collector = real_http_collector
+def test_queue_401_pauses_later_events_for_the_run(isolated_app_config, memory_collector):
+    collector = memory_collector
     collector['reply'] = lambda body: (401, {})
-    transport, results, done = real_transport(isolated_app_config, collector, count=1)
+    transport, results, done = queue_transport(isolated_app_config, collector, count=1)
     try:
         assert enqueue_now(transport, 1) and done.wait(5)
         assert results == [('0'*31+'1', 401, None)]
@@ -343,22 +301,22 @@ def test_real_http_401_pauses_later_events_for_the_run(isolated_app_config, real
         transport.shutdown()
 
 
-def test_real_http_withdrawal_discards_queued_sends_behind_inflight(isolated_app_config, real_http_collector):
+def test_queue_withdrawal_discards_queued_sends_behind_inflight(isolated_app_config, memory_collector):
     import threading
     entered = threading.Event(); release = threading.Event()
     allowed = [True]
     def reply(body):
         entered.set(); assert release.wait(5)
         return 202, {'accepted': len(body['events']), 'dropped': []}
-    real_http_collector['reply'] = reply
-    transport, _, _ = real_transport(isolated_app_config, real_http_collector, count=1, allowed=lambda: allowed[0])
+    memory_collector['reply'] = reply
+    transport, _, _ = queue_transport(isolated_app_config, memory_collector, count=1, allowed=lambda: allowed[0])
     try:
         assert enqueue_now(transport, 1) and entered.wait(5)
         assert enqueue_now(transport, 2)
         allowed[0] = False; transport.shutdown(); release.set()
         transport._thread.join(5)
         assert not transport._thread.is_alive()
-        assert len(real_http_collector['requests']) == 1
+        assert len(memory_collector['requests']) == 1
         assert not enqueue_now(transport, 3)
     finally:
         release.set(); transport.shutdown()
@@ -410,28 +368,22 @@ def test_warning_hook_failure_does_not_kill_worker(isolated_app_config, monkeypa
     assert len(results) == 2 and transport._queue.unfinished_tasks == 0
 
 
-def test_legacy_fallback_retains_exact_request_shape(isolated_app_config, monkeypatch):
+def test_legacy_shape_has_no_delivery_fallback(isolated_app_config, monkeypatch):
     from core import analytics, analytics_transport
     reports = importlib.import_module('core.diagnostic_reports')
     legacy = {'site': 'legacy123', 'host': 'https://legacy.invalid', 'appUrl': 'https://desktop.invalid'}
     monkeypatch.setattr(analytics, '_destination', lambda: legacy)
     assert reports._diagnostic_destination() == legacy
     monkeypatch.setattr(analytics_transport.threading.Thread, 'start', lambda _: None)
-    requests = []
-    class Connection:
-        def __init__(self, *args, **kwargs): pass
-        def request(self, method, path, body, headers): requests.append((method, path, json.loads(body), headers))
-        def getresponse(self): return type('Response', (), {'status': 202})()
-        def close(self): pass
-    monkeypatch.setattr(analytics_transport, '_HTTPSConnection', Connection)
     transport = analytics_transport.SupermetryTransport(legacy, lambda: True)
     props = {'category': 'operation_failed'}
     assert transport.capture('diagnostic_report', props, PROFILE, path='/diagnostics', event_id='b'*32, timestamp_ms=1000)
-    transport._send(transport._queue.get_nowait())
-    method, path, body, headers = requests[0]
-    assert (method, path) == ('POST', '/api/public/v1/events')
+    raw = transport._queue.get_nowait()
+    with pytest.raises(PermissionError):
+        transport._send(raw)
+    body = json.loads(raw)
     assert body == {'v': 1, 'id': 'b'*32, 'ts': 1000, 'site': 'legacy123', 'name': 'diagnostic_report', 'url': 'https://desktop.invalid/diagnostics', 'props': props, 'profile_id': PROFILE}
-    assert headers == {'Content-Type': 'application/json', 'User-Agent': analytics_transport.user_agent(), 'Origin': 'https://desktop.invalid'}
+
 
 
 def test_mapping_enforces_server_field_and_utf8_tag_bounds(isolated_app_config):
@@ -448,8 +400,7 @@ def test_mapping_enforces_server_field_and_utf8_tag_bounds(isolated_app_config):
 
 def test_session_flag_does_not_add_legacy_requests(reporter, isolated_app_config, monkeypatch):
     from core import analytics, analytics_transport
-    module = isolated_app_config
-    module._GENERATED_CONFIG.write_text(json.dumps({'diagnostics': {'sessionPings': True}}), encoding='utf-8')
+    monkeypatch.setenv('SUPERMETRY_DIAGNOSTICS_SESSION_PINGS', '1')
     monkeypatch.setattr(analytics, '_destination', lambda: {'site': 'legacy123', 'host': 'https://legacy.invalid', 'appUrl': 'https://app.invalid'})
     calls = []
     class Legacy:
@@ -497,11 +448,11 @@ def test_current_run_id_tracking_follows_durable_capacity(reporter):
         assert reporter.current_run_records == set()
 
 
-def test_environment_app_credentials_trim_like_generated_config(isolated_app_config, monkeypatch):
+def test_environment_app_credentials_ignored_even_when_padded(isolated_app_config, monkeypatch):
     monkeypatch.setenv('SUPERMETRY_APP_ID', ' app123 ')
     monkeypatch.setenv('SUPERMETRY_INGEST_KEY', ' '+KEY+'\n')
     destination = isolated_app_config.app_destination()
-    assert destination['app_id'] == 'app123' and destination['ingest_key'] == KEY
+    assert destination == {}
 
 
 def test_unacknowledged_session_retries_same_grant_after_unread_consent(reporter, isolated_app_config, monkeypatch):

@@ -181,7 +181,7 @@ class OmniVoiceMPSSubprocessBackend(OmniVoiceSubprocessBackend):
     """
 
     id = "omnivoice"
-    display_name = "VoiceStudio (k2-fsa/OmniVoice, 600+ languages)"
+    display_name = "OmniVoice (k2-fsa/OmniVoice, 600+ languages)"
     instruct_vocabulary = "tags"
     supports_native_omnivoice_controls = True
 

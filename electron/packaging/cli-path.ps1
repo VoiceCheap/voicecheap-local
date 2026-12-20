@@ -21,6 +21,10 @@ try {
     [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
   $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
   if ($key.GetValueNames() -contains 'Path') { $kind = $key.GetValueKind('Path') }
+  # A silent install or a declined PATH prompt added nothing to undo.
+  if ($Action -eq 'Uninstall' -and -not ($current -split ';' | Where-Object {
+    $_.TrimEnd('\') -ieq $commandDir.TrimEnd('\')
+  })) { return }
   $entries = @($current -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ine $commandDir.TrimEnd('\') })
   if ($Action -eq 'Install') { $entries = @($commandDir) + $entries }
   $key.SetValue('Path', ($entries -join ';'), $kind)
@@ -32,12 +36,12 @@ if ($TestKey) { exit 0 }
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
-public static class VoiceStudioEnvironment {
+public static class VoiceCheapLocalEnvironment {
   [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
   public static extern IntPtr SendMessageTimeout(IntPtr window, uint message,
     UIntPtr wParam, string lParam, uint flags, uint timeout, out UIntPtr result);
 }
 '@
 $result = [UIntPtr]::Zero
-[void][VoiceStudioEnvironment]::SendMessageTimeout([IntPtr]0xffff, 0x1a,
+[void][VoiceCheapLocalEnvironment]::SendMessageTimeout([IntPtr]0xffff, 0x1a,
   [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)

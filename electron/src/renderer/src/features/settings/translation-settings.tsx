@@ -1,5 +1,6 @@
 import { useBackendStatus } from '@/hooks/use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
+import { LOCAL_OLLAMA_TRANSLATOR } from '@shared/utils/translatorPrivacy';
 import { DownloadIcon, LanguagesIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -58,7 +59,11 @@ export function TranslationSettings() {
   const catalogue = useModelCatalogue();
   const ops = useModelOps();
   const client = useQueryClient();
-  const selection = useSelection('translation', ['translation-engines', 'performance-profile']);
+  const selection = useSelection('translation', [
+    'translation-engines',
+    'performance-profile',
+    'system-info',
+  ]);
   const [installing, setInstalling] = useState<string | null>(null);
   const [installFailed, setInstallFailed] = useState<string | null>(null);
   const install = async (id: string) => {
@@ -90,6 +95,7 @@ export function TranslationSettings() {
   const busy = selection.busy || installing !== null;
   const engineItem = (engine: TranslationEngine): FamilyItem => {
     const active = query.data?.active === engine.id;
+    const localOllama = engine.id === LOCAL_OLLAMA_TRANSLATOR;
     const linked = modelsForEngine(engine.id, models);
     const model = linked[0];
     const info = model ? describeJob(model, ops) : undefined;
@@ -109,6 +115,7 @@ export function TranslationSettings() {
       model && info ? modelRowActions({ model, info, ops, select: selectButton }) : null;
     return {
       key: 'translation:' + engine.id,
+      brandId: localOllama ? 'ollama' : undefined,
       anchorId: 'translation-' + engine.id,
       name: engine.display_name,
       summary: [
@@ -156,7 +163,7 @@ export function TranslationSettings() {
       ),
       actions: (
         <>
-          {configure === 'llm' && (
+          {(localOllama || configure === 'llm') && (
             <Link
               to="/settings/models/$family"
               params={{ family: 'llm' }}

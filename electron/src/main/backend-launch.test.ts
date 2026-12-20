@@ -62,12 +62,6 @@ vi.mock('./runtime-project', async (importOriginal) => ({
 }));
 const healPth = vi.hoisted(() => vi.fn(async (_venv: string): Promise<string[]> => []));
 vi.mock('./pth-ascii', () => ({ asciiSafePthFiles: healPth }));
-vi.mock('./legacy-storage', () => ({
-  legacyStorageEnv: () => ({
-    OMNIVOICE_DATA_DIR: '/legacy/data',
-    OMNIVOICE_CACHE_DIR: '/legacy/models',
-  }),
-}));
 import {
   BackendSupervisor,
   devRendererPort,
@@ -264,7 +258,7 @@ it('names the folder to open and refuses setup advice outside a checkout (#2988)
   state.checkout = false;
   const plan = await resolveSpawnPlan(3900);
   if (!('error' in plan)) throw new Error('expected a setup error');
-  expect(plan.error).toContain('not a VoiceStudio source checkout');
+  expect(plan.error).toContain('not a VoiceCheap Local source checkout');
   expect(plan.error).toContain('release installer');
 });
 
@@ -362,14 +356,13 @@ it('keeps native fault frames when the production log ring overflows', async () 
   }
 });
 
-it('passes legacy storage to packaged backends while preserving explicit overrides', () => {
+it('ignores upstream storage in packaged and dev launches but accepts explicit overrides', () => {
   state.packaged = true;
   vi.stubEnv('OMNIVOICE_DATA_DIR', undefined);
   vi.stubEnv('OMNIVOICE_CACHE_DIR', undefined);
-  expect(managedBackendSpawnOptions(3900).env).toMatchObject({
-    OMNIVOICE_DATA_DIR: '/legacy/data',
-    OMNIVOICE_CACHE_DIR: '/legacy/models',
-  });
+  const env = managedBackendSpawnOptions(3900).env;
+  expect(env.OMNIVOICE_DATA_DIR).toBeUndefined();
+  expect(env.OMNIVOICE_CACHE_DIR).toBeUndefined();
   vi.stubEnv('OMNIVOICE_DATA_DIR', '/chosen/data');
   vi.stubEnv('OMNIVOICE_CACHE_DIR', '/chosen/models');
   expect(managedBackendSpawnOptions(3900).env).toMatchObject({

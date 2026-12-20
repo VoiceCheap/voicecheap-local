@@ -16,7 +16,7 @@ const ASSIGNMENT = new RegExp(`^\\s*(?:export\\s+)?${KEY}\\s*=(.*)$`);
 
 /** Same location as `backend/core/user_env.py`. */
 export function userEnvPath(env: NodeJS.ProcessEnv = process.env, home = homedir()): string {
-  return env.OMNIVOICE_ENV_FILE?.trim() || join(home, '.config', 'omnivoice', 'env');
+  return env.OMNIVOICE_ENV_FILE?.trim() || join(home, '.config', 'voicecheap-local', 'env');
 }
 
 /** Missing is empty; any other read error throws, so a rewrite cannot drop other keys. */

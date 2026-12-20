@@ -6,6 +6,7 @@ import { HomeAbout } from './home-about';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/features/clone/confirm-dialog';
 import './home-page.css';
+import { LocalHeader } from './local-header';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { Button } from '@/components/ui/button';
@@ -102,17 +103,17 @@ export function HomePage() {
     {
       to: '/clone',
       label: t('nav.clone'),
-      description: t('clone.reference_hint'),
+      description: i18n.language.startsWith('fr') ? 'À partir d’un extrait audio.' : 'From a short voice sample.',
     },
     {
       to: '/design',
-      label: t('designWorkspace.title'),
-      description: t('homeUi.design'),
+      label: i18n.language.startsWith('fr') ? 'Créer une voix' : t('designWorkspace.title'),
+      description: i18n.language.startsWith('fr') ? 'Décris la voix que tu imagines.' : 'Describe a voice in your own words.',
     },
     {
       to: '/dub',
       label: t('dubWorkspace.title'),
-      description: t('homeUi.dub'),
+      description: i18n.language.startsWith('fr') ? 'Traduis une vidéo ou un audio.' : 'Translate a video or recording.',
     },
     {
       to: '/stories',
@@ -331,6 +332,7 @@ export function HomePage() {
       </WorkspaceHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="home-content mx-auto w-full max-w-6xl">
+          <LocalHeader />
           <div className="home-launcher" data-returning={Boolean(featured)}>
             {featured && (
               <section aria-labelledby="home-continue" className="home-launcher-column">
@@ -370,7 +372,7 @@ export function HomePage() {
             )}
             <section aria-labelledby="home-create" className="home-launcher-column">
               <HomeSectionHeader id="home-create" title={t('homeUi.startCreating')} />
-              <DestinationList items={destinations.slice(0, 3)} primary />
+              <DestinationList items={[destinations[2], destinations[0], destinations[1]]} primary />
             </section>
           </div>
           <HomeRecentProjects items={otherProjects} onOpen={openProject} />

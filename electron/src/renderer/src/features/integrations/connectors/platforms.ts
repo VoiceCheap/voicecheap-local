@@ -173,7 +173,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           'from langchain_mcp_adapters.client import MultiServerMCPClient',
         ], [
           'client = MultiServerMCPClient({',
-          '    "voicestudio": {',
+          '    "voicecheap": {',
           '        "transport": "http",  # Streamable HTTP',
           `        "url": ${q(ctx.mcpUrl)},`,
           '        "headers": HEADERS,',
@@ -198,7 +198,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           'from langchain_mcp_adapters.client import MultiServerMCPClient',
         ], [
           'client = MultiServerMCPClient({',
-          '    "voicestudio": {',
+          '    "voicecheap": {',
           '        "transport": "http",  # Streamable HTTP',
           `        "url": ${q(ctx.mcpUrl)},`,
           '        "headers": HEADERS,',
@@ -225,8 +225,8 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         ], [
           'agent = Agent(',
           '    role="Voice producer",',
-          '    goal="Generate and transcribe speech with VoiceStudio",',
-          '    backstory="Uses the VoiceStudio MCP tools.",',
+          '    goal="Generate and transcribe speech with VoiceCheap Local",',
+          '    backstory="Uses the VoiceCheap Local MCP tools.",',
           '    mcps=[MCPServerHTTP(',
           `        url=${q(ctx.mcpUrl)},`,
           '        headers=HEADERS,',
@@ -275,7 +275,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           'root_agent = LlmAgent(',
           '    model="gemini-flash-latest",  # your model',
           '    name="voice_agent",',
-          '    instruction="Use the VoiceStudio tools for speech tasks.",',
+          '    instruction="Use the VoiceCheap Local tools for speech tasks.",',
           '    tools=[McpToolset(connection_params=StreamableHTTPConnectionParams(',
           `        url=${q(ctx.mcpUrl)},`,
           '        headers=HEADERS,',
@@ -320,7 +320,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         ], [
           'kernel = Kernel()',
           'async with MCPStreamableHttpPlugin(',
-          '    name="VoiceStudio",',
+          '    name="VoiceCheap Local",',
           `    url=${q(ctx.mcpUrl)},`,
           '    headers=HEADERS,',
           ') as plugin:',
@@ -369,8 +369,8 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           `    url=${q(ctx.mcpUrl)},`,
           '    headers=HEADERS,',
           ')',
-          'async with MCPTools(server_params=params, transport="streamable-http") as voicestudio:',
-          '    ...  # Agent(tools=[voicestudio])',
+          'async with MCPTools(server_params=params, transport="streamable-http") as voicecheap:',
+          '    ...  # Agent(tools=[voicecheap])',
         ]),
     },
   },
@@ -410,9 +410,9 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           'from strands import Agent',
           'from strands.tools.mcp import MCPClient',
         ], [
-          `voicestudio = MCPClient(url=${q(ctx.mcpUrl)}, headers=HEADERS)`,
-          'with voicestudio:',
-          '    agent = Agent(tools=voicestudio.list_tools_sync())',
+          `voicecheap = MCPClient(url=${q(ctx.mcpUrl)}, headers=HEADERS)`,
+          'with voicecheap:',
+          '    agent = Agent(tools=voicecheap.list_tools_sync())',
         ]),
     },
   },
@@ -432,7 +432,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         ], [
           'client = Letta()  # your Letta server; it must be able to reach the URL below',
           'server = client.mcp_servers.create(',
-          '    server_name="voicestudio",',
+          '    server_name="voicecheap",',
           '    config={',
           '        "mcp_server_type": "streamable_http",',
           `        "server_url": ${q(ctx.mcpUrl)},`,
@@ -457,13 +457,13 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         py(ctx, 'pip install agent-framework', [
           'from agent_framework import Agent, MCPStreamableHTTPTool',
         ], [
-          'voicestudio = MCPStreamableHTTPTool(',
-          '    name="voicestudio",',
+          'voicecheap = MCPStreamableHTTPTool(',
+          '    name="voicecheap",',
           `    url=${q(ctx.mcpUrl)},`,
           '    static_headers=HEADERS,',
           ')',
-          'async with voicestudio, Agent(client=client, name="voice", instructions="...") as agent:',
-          '    await agent.run("Say hello", tools=voicestudio)  # client: your chat client',
+          'async with voicecheap, Agent(client=client, name="voice", instructions="...") as agent:',
+          '    await agent.run("Say hello", tools=voicecheap)  # client: your chat client',
         ]),
     },
   },
@@ -502,7 +502,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         py(ctx, 'pip install mcp-use', [
           'from mcp_use import MCPClient',
         ], [
-          'client = MCPClient({"mcpServers": {"voicestudio": {',
+          'client = MCPClient({"mcpServers": {"voicecheap": {',
           `    "url": ${q(ctx.mcpUrl)},`,
           '    "headers": HEADERS,',
           '}}})',
@@ -523,7 +523,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         py(ctx, 'pip install camel-ai', [
           'from camel.toolkits.mcp_toolkit import MCPToolkit',
         ], [
-          'config = {"mcpServers": {"voicestudio": {',
+          'config = {"mcpServers": {"voicecheap": {',
           `    "url": ${q(ctx.mcpUrl)},`,
           '    "headers": HEADERS,',
           '}}}',
@@ -570,7 +570,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         py(ctx, 'pip install "griptape[mcp]"', [
           'from griptape.tools.mcp import MCPTool',
         ], [
-          'voicestudio = MCPTool(connection={',
+          'voicecheap = MCPTool(connection={',
           '    "transport": "streamable_http",',
           `    "url": ${q(ctx.mcpUrl)},`,
           '    "headers": HEADERS,',
@@ -615,9 +615,9 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         ts(ctx, 'npm i @mastra/mcp@latest', ["import { MCPClient } from '@mastra/mcp';"], [
           'export const mcp = new MCPClient({',
-          "  id: 'voicestudio',",
+          "  id: 'voicecheap',",
           '  servers: {',
-          '    voicestudio: {',
+          '    voicecheap: {',
           `      url: new URL(${q(ctx.mcpUrl)}),`,
           '      requestInit: { headers: HEADERS },',
           '    },',
@@ -640,7 +640,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         ts(ctx, 'npm i @voltagent/core', ["import { MCPConfiguration } from '@voltagent/core';"], [
           'const mcp = new MCPConfiguration({',
           '  servers: {',
-          '    voicestudio: {',
+          '    voicecheap: {',
           "      type: 'streamable-http',",
           `      url: ${q(ctx.mcpUrl)},`,
           '      requestInit: { headers: HEADERS },',
@@ -664,9 +664,9 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         ts(ctx, 'npm i genkit @genkit-ai/mcp', ["import { createMcpHost } from '@genkit-ai/mcp';"], [
           'const host = createMcpHost({',
-          "  name: 'voicestudio',",
+          "  name: 'voicecheap',",
           '  mcpServers: {',
-          '    voicestudio: {',
+          '    voicecheap: {',
           `      url: ${q(ctx.mcpUrl)},`,
           '      requestInit: { headers: HEADERS },',
           '    },',
@@ -688,7 +688,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         [
           ts(ctx, 'npm i agents', [], [
-            `await this.addMcpServer('voicestudio', ${q(ctx.mcpUrl)}, {`,
+            `await this.addMcpServer('voicecheap', ${q(ctx.mcpUrl)}, {`,
             "  transport: { type: 'streamable-http', headers: HEADERS },",
             '});',
           ]),
@@ -717,7 +717,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           }))`,
           '    .build();',
           'McpClient mcpClient = DefaultMcpClient.builder()',
-          '    .key("voicestudio")',
+          '    .key("voicecheap")',
           '    .transport(transport)',
           '    .build();',
           '',
@@ -737,12 +737,12 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       file: 'src/main/resources/application.properties',
       render: (ctx) =>
         [
-          'quarkus.langchain4j.mcp.voicestudio.transport-type=streamable-http',
-          `quarkus.langchain4j.mcp.voicestudio.url=${ctx.mcpUrl}`,
-          `quarkus.langchain4j.mcp.voicestudio.header.${ctx.clientIdHeader}=${ctx.clientId}`,
+          'quarkus.langchain4j.mcp.voicecheap.transport-type=streamable-http',
+          `quarkus.langchain4j.mcp.voicecheap.url=${ctx.mcpUrl}`,
+          `quarkus.langchain4j.mcp.voicecheap.header.${ctx.clientIdHeader}=${ctx.clientId}`,
           ...(ctx.auth === 'bearer'
             ? [
-                `quarkus.langchain4j.mcp.voicestudio.header.Authorization=Bearer \${${ctx.apiKeyEnv}}`,
+                `quarkus.langchain4j.mcp.voicecheap.header.Authorization=Bearer \${${ctx.apiKeyEnv}}`,
               ]
             : []),
           '',
@@ -766,7 +766,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           '',
           'tts = openai.TTS(',
           '    model="tts-1",',
-          '    voice="alloy",  # or a VoiceStudio voice profile id',
+          '    voice="alloy",  # or a VoiceCheap Local voice profile id',
           `    api_key=${ctx.auth === 'bearer' ? `os.environ[${q(ctx.apiKeyEnv)}]` : '"not-needed"'},`,
           `    base_url=${q(ctx.apiBase)},`,
           '    response_format="wav",',
@@ -816,17 +816,17 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           'from airflow.providers.common.ai.toolsets.mcp import MCPToolset  # pip install "apache-airflow-providers-common-ai[mcp]"',
           '',
           'connection = Connection(',
-          '    conn_id="voicestudio_mcp",',
+          '    conn_id="voicecheap_mcp",',
           '    conn_type="mcp",  # Streamable HTTP is the default transport',
           `    host=${q(ctx.mcpUrl)},`,
           ...(ctx.auth === 'bearer' ? [`    password=os.environ[${q(ctx.apiKeyEnv)}],  # sent as the Bearer token`] : []),
           ')',
           '',
           'AgentOperator(',
-          '    task_id="voicestudio_agent",',
+          '    task_id="voicecheap_agent",',
           '    prompt="...",',
           '    llm_conn_id="<your llm connection>",',
-          '    toolsets=[MCPToolset(mcp_conn_id="voicestudio_mcp")],',
+          '    toolsets=[MCPToolset(mcp_conn_id="voicecheap_mcp")],',
           ')',
           '',
         ].join('\n'),
@@ -932,7 +932,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       language: 'json',
       render: (ctx) =>
         json({
-          mcpServers: { voicestudio: { url: ctx.mcpUrl, headers: headerMap(ctx) } },
+          mcpServers: { voicecheap: { url: ctx.mcpUrl, headers: headerMap(ctx) } },
         }),
     },
   },
@@ -965,7 +965,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           '}',
           '',
           'tool = MCPTool(',
-          '    server_label="voicestudio",',
+          '    server_label="voicecheap",',
           `    server_url=${q(ctx.mcpUrl)},`,
           '    require_approval="always",',
           '    project_connection_id="<your-connection-name>",',
@@ -1336,7 +1336,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           '    payload: JSON.stringify({',
           "      model: 'tts-1',",
           "      voice: 'default',",
-          "      input: 'Hello from VoiceStudio.',",
+          "      input: 'Hello from VoiceCheap Local.',",
           "      response_format: 'wav',",
           '    }),',
           '  });',
@@ -1436,10 +1436,10 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         json({
           oauth_config: { scopes: { bot: ['mcp:connect'] } },
           mcp_servers: {
-            voicestudio: {
+            voicecheap: {
               url: ctx.mcpUrl,
               auth_type: 'no_auth',
-              description: 'VoiceStudio speech tools',
+              description: 'VoiceCheap Local speech tools',
             },
           },
         }),
@@ -1481,12 +1481,12 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         json({
           mcpServers: {
-            voicestudio: {
+            voicecheap: {
               type: 'streamable_http',
               url: ctx.mcpUrl,
               headers: { [ctx.clientIdHeader]: ctx.clientId },
               ...(ctx.auth === 'bearer' ? { bearerToken: `<${ctx.apiKeyEnv}>` } : {}),
-              description: 'VoiceStudio',
+              description: 'VoiceCheap Local',
             },
           },
         }),
@@ -1502,10 +1502,10 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
     shape: {
       kind: 'custom',
       language: 'json',
-      file: 'voicestudio.json (then: mcpjungle register -c voicestudio.json)',
+      file: 'voicecheap.json (then: mcpjungle register -c voicecheap.json)',
       render: (ctx) =>
         json({
-          name: 'voicestudio',
+          name: 'voicecheap',
           transport: 'streamable_http',
           url: ctx.mcpUrl,
           headers: { [ctx.clientIdHeader]: ctx.clientId },
@@ -1526,7 +1526,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       file: 'the body of POST /admin/gateways (or the Admin UI: Gateways, Custom Headers)',
       render: (ctx) =>
         json({
-          name: 'voicestudio',
+          name: 'voicecheap',
           url: ctx.mcpUrl,
           auth_type: 'authheaders',
           auth_headers: Object.entries(headerMap(ctx)).map(([key, value]) => ({ key, value })),
@@ -1543,7 +1543,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
     shape: {
       kind: 'custom',
       language: 'json',
-      file: 'the MCP registry entry for VoiceStudio',
+      file: 'the MCP registry entry for VoiceCheap Local',
       render: (ctx) =>
         json({
           url: ctx.mcpUrl,
@@ -1570,16 +1570,16 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           "import { query } from '@anthropic-ai/claude-agent-sdk';",
         ], [
           'for await (const message of query({',
-          "  prompt: 'Use the voicestudio tools to say hello.',",
+          "  prompt: 'Use the voicecheap tools to say hello.',",
           '  options: {',
           '    mcpServers: {',
-          '      voicestudio: {',
+          '      voicecheap: {',
           "        type: 'http',  // Streamable HTTP",
           `        url: ${q(ctx.mcpUrl)},`,
           '        headers: HEADERS,',
           '      },',
           '    },',
-          "    allowedTools: ['mcp__voicestudio__*'],",
+          "    allowedTools: ['mcp__voicecheap__*'],",
           '  },',
           '})) {',
           "  if (message.type === 'result' && message.subtype === 'success') console.log(message.result);",
@@ -1603,14 +1603,14 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
         ], [
           'const mcpServer = new MCPServerStreamableHttp({',
           `  url: ${q(ctx.mcpUrl)},`,
-          "  name: 'voicestudio',",
+          "  name: 'voicecheap',",
           '  requestInit: { headers: HEADERS },',
           '});',
           '',
           'await mcpServer.connect();',
           'try {',
           "  const agent = new Agent({ name: 'Assistant', mcpServers: [mcpServer] });",
-          "  const result = await run(agent, 'Use the voicestudio tools to say hello.');",
+          "  const result = await run(agent, 'Use the voicecheap tools to say hello.');",
           '  console.log(result.finalOutput);',
           '} finally {',
           '  await mcpServer.close();',
@@ -1656,7 +1656,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       kind: 'custom',
       language: 'json',
       file: 'Agent Zero Settings > MCP/A2A > External MCP Servers',
-      render: (ctx) => json({ mcpServers: { voicestudio: { url: ctx.mcpUrl, headers: headerMap(ctx) } } }),
+      render: (ctx) => json({ mcpServers: { voicecheap: { url: ctx.mcpUrl, headers: headerMap(ctx) } } }),
     },
   },
   {
@@ -1673,7 +1673,7 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       render: (ctx) =>
         [
           'mcpServers:',
-          '  voicestudio:',
+          '  voicecheap:',
           `    url: ${q(ctx.mcpUrl)}`,
           '    headers:',
           `      ${ctx.clientIdHeader}: ${q(ctx.clientId)}`,

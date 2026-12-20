@@ -760,7 +760,7 @@ async function syncDirectory(dir: string): Promise<void> {
 }
 
 export function userEnvironmentPath(): string {
-  return process.env.OMNIVOICE_ENV_FILE || join(homedir(), '.config', 'omnivoice', 'env');
+  return process.env.OMNIVOICE_ENV_FILE || join(homedir(), '.config', 'voicecheap-local', 'env');
 }
 
 export async function readDataDirectorySetting(

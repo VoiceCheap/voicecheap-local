@@ -1,3 +1,7 @@
+import { MCP_CLIENT_ID_HEADER, MCP_CLIENT_IDS } from '@shared/mcp-bindings';
+
+export { MCP_CLIENT_ID_HEADER };
+
 export const MCP_CLIENTS = {
   'claude-code': {
     file: '.mcp.json',
@@ -22,32 +26,33 @@ export const MCP_CLIENTS = {
   },
 } as const;
 
-export const MCP_CLIENT_ID_HEADER = 'X-OmniVoice-Client-Id';
 /** The trailing-slash form works on every backend version; bare `/mcp` only on
  * backends that serve it directly (it used to 405 behind the SPA mount). */
 export const MCP_ENDPOINT = '/mcp/';
 /** Exports reference the backend API key by this environment variable name. */
-export const API_KEY_ENV = 'OMNIVOICE_API_KEY';
+export const API_KEY_ENV = 'VOICECHEAP_LOCAL_API_KEY';
 
 /**
  * How an export authenticates to `baseUrl`, without ever containing a key.
  *
  * - `none`: loopback, which the backend never challenges.
- * - `bearer`: a remote https backend; exports reference `$OMNIVOICE_API_KEY`.
+ * - `bearer`: a remote https backend; exports reference `$VOICECHEAP_LOCAL_API_KEY`.
  * - `insecure`: a remote plain-http backend; no key is exported, because it
  *   would cross the network in clear text (see docs/api-auth.md).
  */
 export function remoteAuth(baseUrl: string): 'none' | 'bearer' | 'insecure' {
   const url = new URL(baseUrl);
   const host = url.hostname.replace(/^\[|\]$/g, '');
-  if (host === 'localhost' || host === '::1' || host.startsWith('127.')) return 'none';
+  if (host === 'localhost' || host === '::1' || /^127(?:\.\d{1,3}){3}$/.test(host)) return 'none';
   return url.protocol === 'https:' ? 'bearer' : 'insecure';
 }
 
 /** Export configuration, never credentials or commands that overwrite client files. */
 export function mcpSetup(slug: string, baseUrl: string) {
   if (!Object.hasOwn(MCP_CLIENTS, slug)) return null;
-  const client = MCP_CLIENTS[slug as keyof typeof MCP_CLIENTS];
+  const key = slug as keyof typeof MCP_CLIENTS;
+  const client = MCP_CLIENTS[key];
+  const clientId = MCP_CLIENT_IDS[key];
   const url = backendEndpoint(baseUrl, MCP_ENDPOINT);
   if (!url) return null;
   // Remote https backends: reference the key from the user's environment
@@ -60,9 +65,9 @@ export function mcpSetup(slug: string, baseUrl: string) {
       format: client.format,
       // JSON string syntax is valid TOML basic-string syntax, so values stay escaped.
       text: [
-        '[mcp_servers.voicestudio]',
+        '[mcp_servers.voicecheap]',
         `url = ${JSON.stringify(url)}`,
-        `http_headers = { ${JSON.stringify(MCP_CLIENT_ID_HEADER)} = ${JSON.stringify(slug)} }`,
+        `http_headers = { ${JSON.stringify(MCP_CLIENT_ID_HEADER)} = ${JSON.stringify(clientId)} }`,
         ...(bearer ? [`bearer_token_env_var = ${JSON.stringify(API_KEY_ENV)}`] : []),
         '',
       ].join('\n'),
@@ -75,11 +80,11 @@ export function mcpSetup(slug: string, baseUrl: string) {
     text: JSON.stringify(
       {
         mcpServers: {
-          voicestudio: {
+          voicecheap: {
             ...(client.type ? { type: client.type } : {}),
             url,
             headers: {
-              [MCP_CLIENT_ID_HEADER]: slug,
+              [MCP_CLIENT_ID_HEADER]: clientId,
               ...(bearer
                 ? {
                     Authorization:

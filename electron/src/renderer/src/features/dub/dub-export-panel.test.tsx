@@ -78,7 +78,7 @@ it('offers plain text before a dub, syncs the complete edited transcript and ope
   expect(JSON.parse(mocks.api.mock.calls[0][1].body).segments[0].text).toBe('Edited & complete');
   expect(mocks.save).toHaveBeenCalledWith({
     url: '/api/dub/txt/job?lang=original',
-    suggestedName: 'voicestudio-job-original-txt.txt',
+    suggestedName: 'voicecheap-job-original-txt.txt',
   });
   expect(screen.queryByRole('switch', { name: 'exportModal.dual_subs' })).toBeNull();
 });

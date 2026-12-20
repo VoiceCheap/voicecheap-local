@@ -1,13 +1,12 @@
 {
-  "name": "voicestudio-electron",
+  "name": "voicecheap-local-desktop",
   "version": "0.0.0-electron",
   "private": true,
-  "description": "VoiceStudio desktop shell (Electron) - local voice cloning, no cloud.",
-  "homepage": "https://github.com/debpalash/VoiceStudio",
+  "description": "VoiceCheap Local — desktop voiceovers, transcription and dubbing.",
+  "homepage": "https://github.com/VoiceCheap/voicecheap-local",
   "license": "AGPL-3.0-only",
   "author": {
-    "name": "VoiceStudio contributors",
-    "email": "hi@voicestudio.sh"
+    "name": "VoiceCheap and VoiceStudio contributors"
   },
   "type": "module",
   "main": "./out/main/index.js",
@@ -17,7 +16,7 @@
     "locale:check": "node tests/locale-encoding.mjs && node tests/locale-source-keys.mjs && node tests/locale-coverage.mjs",
     "build": "bun run locale:check && electron-vite build",
     "build:web": "bun run locale:check && vite build --config vite.web.config.ts",
-    "dev:web": "vite --config vite.web.config.ts",
+    "dev:web": "node scripts/dev.mjs web",
     "preview": "node scripts/dev.mjs preview",
     "start": "node scripts/dev.mjs preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
@@ -32,8 +31,8 @@
     "smoke:live-routes": "node tests/live-route-health.mjs",
     "smoke:account-live": "node tests/account-sign-in-live.mjs",
     "check": "vp check",
-    "dist": "bun run build:web && electron-vite build && node tests/packaging-contract.mjs && electron-builder --config electron-builder.config.mjs && node --input-type=module -e \"if (process.platform === 'linux') await import('./scripts/embed-appimage-update.mjs')\" && node tests/update-package-contract.mjs",
-    "dist:dir": "bun run build:web && electron-vite build && node tests/packaging-contract.mjs && electron-builder --config electron-builder.config.mjs --dir",
+    "dist": "bun run build:web && electron-vite build && node tests/packaging-contract.mjs && electron-builder --config electron-builder.config.mjs --publish never && node tests/update-package-contract.mjs",
+    "dist:dir": "bun run build:web && electron-vite build && node tests/packaging-contract.mjs && electron-builder --config electron-builder.config.mjs --dir --publish never",
     "ui:add": "shadcn add",
     "dmg:background": "node scripts/render-dmg-background.mjs"
   },

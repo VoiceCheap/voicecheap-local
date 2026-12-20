@@ -35,8 +35,14 @@ const engine = (id: string, extra: Partial<TranslationEngine> = {}): Translation
   ...extra,
 });
 
-function renderMenu(quality: DubSession['quality'], onChoose = vi.fn()) {
+function renderMenu(quality: DubSession['quality'], active = 'argos', ollamaReady = true) {
+  const onChoose = vi.fn();
   const argos = engine('argos');
+  const ollama = engine('ollama-local', {
+    display_name: 'Ollama (Local, Contextual)',
+    ready: ollamaReady,
+    configured: ollamaReady,
+  });
   render(
     <Menu.Root open>
       <Menu.Portal>
@@ -46,12 +52,12 @@ function renderMenu(quality: DubSession['quality'], onChoose = vi.fn()) {
               session={{ quality } as DubSession}
               locked={false}
               usingAgent={quality === 'agent'}
-              choice={quality === 'agent' ? agentChoice('codex') : engineChoice('argos')}
+              choice={quality === 'agent' ? agentChoice('codex') : engineChoice(active)}
               onChoose={onChoose}
               agents={[{ id: 'codex', label: 'Codex', version: '1.0' } as never]}
               llmAgentReady
-              engines={[argos, engine('nllb', { installed: false })]}
-              activeEngine={argos}
+              engines={[argos, engine('nllb', { installed: false }), ollama]}
+              activeEngine={active === ollama.id ? ollama : argos}
               openSettings={vi.fn()}
             />
           </Menu.Popup>
@@ -62,7 +68,7 @@ function renderMenu(quality: DubSession['quality'], onChoose = vi.fn()) {
   return onChoose;
 }
 
-it('names every translator with its accuracy tier and marks the chosen one', () => {
+it('names rated translators with their accuracy tier and marks the chosen one', () => {
   const onChoose = renderMenu('fast');
   const argos = screen.getByRole('menuitemradio', {
     name: 'dub.translator_option(argos|dub.accuracy_basic|65)',
@@ -96,7 +102,7 @@ it('hides engine options while an agent translates', () => {
   expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
 });
 
-it('rates every translation engine the backend offers', () => {
+it('declares accuracy metadata for every backend engine and leaves only local Ollama unrated', () => {
   const source = readFileSync(
     resolve(__dirname, '../../../../../../backend/services/translation_engines.py'),
     'utf8',
@@ -104,6 +110,7 @@ it('rates every translation engine the backend offers', () => {
   const ids = [...source.matchAll(/"id":\s*"([^"]+)"/g)].map((match) => match[1]);
   expect(ids.length).toBeGreaterThan(5);
   expect(ids.filter((id) => engineAccuracy(id) === undefined)).toEqual([]);
+  expect(ids.filter((id) => engineAccuracy(id) === null)).toEqual(['ollama-local']);
   expect([95, 90, 80, 79, 70, 69].map(accuracyTier)).toEqual([
     'best',
     'best',
@@ -112,6 +119,33 @@ it('rates every translation engine the backend offers', () => {
     'good',
     'basic',
   ]);
+});
+
+it('selects the contextual engine without assigning a percentage to a user-supplied model', () => {
+  const choose = renderMenu('fast');
+  const item = screen.getByRole('menuitemradio', { name: 'Ollama, Local, Contextual' });
+  expect(item.querySelector('[data-slot="translator-accuracy"]')).toBeNull();
+  fireEvent.click(item);
+  expect(choose).toHaveBeenCalledWith('engine:ollama-local');
+});
+
+it('shows only Fast for local Ollama even when the previous engine used Cinematic', () => {
+  renderMenu('cinematic', 'ollama-local');
+  expect(screen.getByRole('menuitemradio', { name: 'Ollama, Local, Contextual' })).toBeChecked();
+  expect(screen.getByRole('menuitemradio', { name: 'settings.translate_fast' })).toBeChecked();
+  expect(screen.queryByRole('menuitemradio', { name: 'settings.translate_cinematic' })).toBeNull();
+  expect(screen.queryByRole('menuitemradio', { name: 'settings.translate_autofit' })).toBeNull();
+  expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
+});
+
+it('labels invalid local configuration as needing setup and blocks selection', () => {
+  const choose = renderMenu('fast', 'argos', false);
+  const item = screen.getByRole('menuitemradio', {
+    name: 'Ollama, settings.llmskills_needs_setup',
+  });
+  expect(item).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.click(item);
+  expect(choose).not.toHaveBeenCalled();
 });
 
 it('lets a long engine name wrap, with its detail on a line of its own', () => {

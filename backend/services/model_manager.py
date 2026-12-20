@@ -2982,7 +2982,7 @@ def _load_model_sync():
                 raise RuntimeError(
                     f"The {asset_label} files for {repair_checkpoint} are damaged and a "
                     "re-download did not fix them. Open the engine's Weights list in Model Catalogue, "
-                    "delete the VoiceStudio TTS model, and install it again."
+                    "delete the OmniVoice TTS model, and install it again."
                     f"{_manual_cache_delete_hint(repair_checkpoint)}"
                 ) from exc
             _FORCED_REDOWNLOAD_ATTEMPTED.add(repair_checkpoint)
@@ -3001,7 +3001,7 @@ def _load_model_sync():
                     "download that stopped part-way, or a file changed on "
                     "disk after it arrived — and could not be re-downloaded "
                     f"automatically.{_repair_failure_detail()} Open Settings "
-                    "→ Models, delete the VoiceStudio TTS model, and install "
+                    "→ Models, delete the OmniVoice TTS model, and install "
                     f"it again.{_manual_cache_delete_hint(repair_checkpoint)}"
                 ) from exc
             _set_loading("loading_weights", f"Loading TTS weights on {device}…")
@@ -3013,7 +3013,7 @@ def _load_model_sync():
                 raise RuntimeError(
                     f"The {asset_label} files for {repair_checkpoint} are still damaged "
                     "after being re-downloaded. Open the engine's Weights list in Model Catalogue, "
-                    "delete the VoiceStudio TTS model, and install it again."
+                    "delete the OmniVoice TTS model, and install it again."
                     f"{_manual_cache_delete_hint(repair_checkpoint)}"
                 ) from exc2
 
@@ -3068,7 +3068,7 @@ def _load_model_sync():
                             f"The TTS model cache for {checkpoint} is incomplete "
                             "(weights missing — usually an interrupted download)."
                             f"{_repair_failure_detail()} "
-                            "Open the engine's Weights list in Model Catalogue, delete the VoiceStudio TTS model, "
+                            "Open the engine's Weights list in Model Catalogue, delete the OmniVoice TTS model, "
                             f"and install it again.{_manual_cache_delete_hint(checkpoint)}"
                         ) from e
                     _set_loading("loading_weights", f"Loading TTS weights on {device}…")
@@ -3095,21 +3095,21 @@ def _load_model_sync():
                                     raise RuntimeError(
                                         f"The TTS model cache for {checkpoint} is incomplete "
                                         "and could not be auto-repaired. Open Model "
-                                        "Catalogue → Models, delete the VoiceStudio TTS model, and install "
+                                        "Catalogue → Models, delete the OmniVoice TTS model, and install "
                                         f"it again.{_manual_cache_delete_hint(checkpoint)}"
                                     ) from e3
                             else:
                                 raise RuntimeError(
                                     f"The TTS model cache for {checkpoint} is incomplete and "
                                     f"could not be auto-repaired.{_repair_failure_detail()} "
-                                    "Open the engine's Weights list in Model Catalogue, delete the VoiceStudio TTS model, "
+                                    "Open the engine's Weights list in Model Catalogue, delete the OmniVoice TTS model, "
                                     f"and install it again.{_manual_cache_delete_hint(checkpoint)}"
                                 ) from e2
                         else:
                             raise RuntimeError(
                                 f"The TTS model cache for {checkpoint} is incomplete and "
                                 "could not be auto-repaired. Open the engine's Weights list in Model Catalogue, delete "
-                                "the VoiceStudio TTS model, and install it again."
+                                "the OmniVoice TTS model, and install it again."
                                 f"{_manual_cache_delete_hint(checkpoint)}"
                             ) from e2
         except Exception as e_corrupt:

@@ -177,29 +177,17 @@ it('offers setup for a missing default runtime despite a refused legacy candidat
   expect(spawn).not.toHaveBeenCalled();
 });
 
-it('reuses a healthy legacy runtime after the default interpreter refuses to launch', async () => {
+it('never adopts a healthy upstream runtime after a launch refusal', async () => {
   const { own, legacy } = runtimeCandidates();
   candidateProbes([own, legacy], [own]);
   const { value, repair } = supervisor();
-  const launch = vi
-    .spyOn(
-      value as unknown as {
-        spawnChild: (plan: { argv: string[]; cwd: string }, gen: number) => void;
-      },
-      'spawnChild',
-    )
-    .mockImplementation(() => undefined);
   await value.start();
-  expect(launch).toHaveBeenCalledWith(
-    expect.objectContaining({
-      cwd: legacy,
-      argv: expect.arrayContaining([runtimePython(legacy)]),
-    }),
-    expect.any(Number),
+  expect(value.status.stage).toBe('failed');
+  expect(value.status.message).toContain(runtimePython(own));
+  expect(vi.mocked(execFile).mock.calls.map(([command]) => command)).not.toContain(
+    runtimePython(legacy),
   );
-  expect(value.status.runtimePath).toBe(
-    join(host.data, 'legacy', 'com.debpalash.omnivoice-studio'),
-  );
+  expect(spawn).not.toHaveBeenCalled();
   expect(repair).not.toHaveBeenCalled();
 });
 

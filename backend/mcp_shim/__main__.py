@@ -1,23 +1,17 @@
-"""omnivoice-mcp — stdio ↔ Streamable-HTTP MCP proxy (Wave 2.2).
+"""voicecheap-mcp — stdio ↔ Streamable-HTTP MCP proxy (Wave 2.2).
 
 Adapted from voicebox (https://github.com/jamiepine/voicebox), MIT License,
 Copyright (c) voicebox contributors.
 
 Some MCP clients only speak stdio. They spawn this binary; we pipe each
 JSON-RPC message to ``http://127.0.0.1:<port>/mcp/`` (the FastMCP app mounted
-on the running VoiceStudio backend) and stream the server's response back.
+on the running VoiceCheap Local backend) and stream the server's response back.
 
 Environment variables:
-  OMNIVOICE_URL        full backend base URL (http or https, may carry a
-                       path prefix, e.g. https://gpu-box/voicestudio). Wins
-                       over OMNIVOICE_HOST / OMNIVOICE_PORT.
-  OMNIVOICE_PORT       backend port (default from config/app.json).
-  OMNIVOICE_HOST       host (default 127.0.0.1).
-  OMNIVOICE_API_KEY    sent as a Bearer token when set (remote backends that
-                       require an API key; loopback never needs one). Refused
-                       for a remote plain-http URL: use https:// there.
-  OMNIVOICE_CLIENT_ID  forwarded as X-OmniVoice-Client-Id on every request
-                       (drives per-agent voice binding).
+  VOICECHEAP_LOCAL_URL        loopback base URL, optionally with a path prefix
+  VOICECHEAP_LOCAL_PORT       backend port (default from config/app.json)
+  VOICECHEAP_LOCAL_API_KEY    optional local backend credential
+  VOICECHEAP_LOCAL_CLIENT_ID  forwarded as X-OmniVoice-Client-Id
 
 Stdout is JSON-RPC only. Diagnostics go to stderr.
 Exit 0 on clean EOF, 1 on transport error, 2 if the backend never answers.
@@ -25,7 +19,7 @@ Exit 0 on clean EOF, 1 on transport error, 2 if the backend never answers.
 Usage in an MCP client config (stdio):
     command: python
     args: ["-m", "backend.mcp_shim"]
-    env: { OMNIVOICE_CLIENT_ID: "claude-code" }
+    env: { VOICECHEAP_LOCAL_CLIENT_ID: "claude-code" }
 """
 
 from __future__ import annotations
@@ -52,28 +46,21 @@ DEFAULT_PORT = DEFAULT_BACKEND_PORT
 
 
 def _err(msg: str) -> None:
-    print(f"omnivoice-mcp: {msg}", file=sys.stderr, flush=True)
+    print(f"voicecheap-mcp: {msg}", file=sys.stderr, flush=True)
 
 
 def _base_url() -> tuple[str, str]:
-    base = os.environ.get("OMNIVOICE_URL", "").strip().rstrip("/")
+    base = os.environ.get("VOICECHEAP_LOCAL_URL", "").strip().rstrip("/")
     if not base:
-        host = os.environ.get("OMNIVOICE_HOST", "127.0.0.1")
-        port = int(os.environ.get("OMNIVOICE_PORT", str(DEFAULT_PORT)))
-        base = f"http://{host}:{port}"
+        port = int(os.environ.get("VOICECHEAP_LOCAL_PORT", str(DEFAULT_PORT)))
+        base = f"http://127.0.0.1:{port}"
+    parsed = urlsplit(base)
+    host = parsed.hostname or ""
+    if (parsed.scheme not in {"http", "https"} or parsed.username is not None or parsed.password is not None
+            or parsed.query or parsed.fragment or parsed.port == 0
+            or not (host == "localhost" or ipaddress.ip_address(host).is_loopback)):
+        raise ValueError("MCP requires a loopback URL")
     return f"{base}/mcp/", f"{base}/health"
-
-
-def _credentials_allowed(url: str) -> bool:
-    """A key may go over https, or to loopback; never plain http elsewhere."""
-    target = urlsplit(url)
-    host = (target.hostname or "").strip("[]")
-    if target.scheme.lower() == "https" or host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 async def _wait_for_backend(
@@ -84,7 +71,7 @@ async def _wait_for_backend(
     while loop.time() < deadline:
         try:
             r = await client.get(health_url, headers=headers, timeout=2.0)
-            if r.status_code == 200:
+            if r.status_code == 200 and r.headers.get("X-OmniVoice-Backend") and r.json().get("status") == "ok":
                 return True
         except Exception:
             pass
@@ -229,28 +216,29 @@ async def _handle_request(
         _write_stdout({
             "jsonrpc": "2.0",
             "id": message.get("id"),
-            "error": {"code": -32000, "message": f"VoiceStudio MCP proxy got HTTP {status}"},
+            "error": {"code": -32000, "message": f"VoiceCheap Local MCP proxy got HTTP {status}"},
         })
 
 
 async def _run() -> int:
-    url, health_url = _base_url()
+    try:
+        url, health_url = _base_url()
+    except ValueError:
+        _err("Set VOICECHEAP_LOCAL_URL to a valid loopback address or use VOICECHEAP_LOCAL_PORT.")
+        return 1
     forward_headers: dict[str, str] = {}
-    client_id = os.environ.get("OMNIVOICE_CLIENT_ID")
+    client_id = os.environ.get("VOICECHEAP_LOCAL_CLIENT_ID")
     if client_id:
         forward_headers[CLIENT_ID_HEADER] = client_id
-    api_key = os.environ.get("OMNIVOICE_API_KEY", "").strip()
+    api_key = os.environ.get("VOICECHEAP_LOCAL_API_KEY", "").strip()
     if api_key:
-        if not _credentials_allowed(url):
-            _err("remote VoiceStudio API keys require https:// (set OMNIVOICE_URL)")
-            return 1
         forward_headers["Authorization"] = f"Bearer {api_key}"
 
     session = _Session()
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(300.0)) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(300.0), trust_env=False) as client:
         if not await _wait_for_backend(client, health_url, forward_headers):
-            _err(f"timed out waiting for VoiceStudio at {health_url} — is the app running?")
+            _err(f"timed out waiting for VoiceCheap Local at {health_url} — is the app running?")
             return 2
         try:
             while True:

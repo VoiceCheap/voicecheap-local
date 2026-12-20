@@ -17,7 +17,7 @@ afterEach(async () => {
   setBackendOnlyEnv({ OMNIVOICE_DIAGNOSTICS_DIR: undefined });
 });
 
-it('delivers a supervisor-classified failed setup without starting or depending on Python', async () => {
+it('classifies failed setup locally without sending diagnostics', async () => {
   directory = await mkdtemp(join(tmpdir(), 'voice-diagnostic-supervisor-'));
   const send = vi.fn(
     async (_url: unknown, _options?: RequestInit) => new Response('', { status: 202 }),
@@ -47,13 +47,8 @@ it('delivers a supervisor-classified failed setup without starting or depending 
   });
   expect(supervisor.status.failure?.code).toBe('RUNTIME_DOWNLOAD_INTERRUPTED');
   await reports.flush();
-  expect(send).toHaveBeenCalledTimes(1);
-  const event = JSON.parse(String(send.mock.calls[0][1]?.body));
-  expect(event.props).toMatchObject({
-    category: 'install_failed',
-    error_code: 'RUNTIME_DOWNLOAD_INTERRUPTED',
-  });
-  expect(JSON.stringify(event)).not.toContain('PRIVATE_USER_KEY');
+  expect(send).not.toHaveBeenCalled();
+  expect(reports.status().pending_count).toBe(0);
   setBackendOnlyEnv({ OMNIVOICE_DIAGNOSTICS_DIR: directory });
   expect(managedBackendSpawnOptions(3900).env.OMNIVOICE_DIAGNOSTICS_DIR).toBe(directory);
   unsubscribe();

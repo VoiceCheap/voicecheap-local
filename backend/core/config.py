@@ -3,17 +3,22 @@ import os
 import re
 import sys
 
+from core.app_config import PRODUCT_NAME as _APP_NAME
+from core.local_storage import local_path
+
+
 def get_app_data_dir():
-    custom_dir = os.environ.get("OMNIVOICE_DATA_DIR")
+    custom_dir = os.environ.get("OMNIVOICE_DATA_DIR") or os.environ.get("VOICECHEAP_LOCAL_DATA_DIR")
     if custom_dir:
-        return custom_dir
-        
+        return local_path(custom_dir)
+
     if sys.platform == "darwin":
-        return os.path.expanduser("~/Library/Application Support/OmniVoice")
+        return os.path.join(os.path.expanduser("~/Library/Application Support"), _APP_NAME, "data")
     elif sys.platform == "win32":
-        return os.path.join(os.environ.get("APPDATA", ""), "OmniVoice")
+        roaming = os.environ.get("APPDATA") or os.path.expanduser("~/AppData/Roaming")
+        return os.path.join(roaming, _APP_NAME, "data")
     else:
-        return os.path.expanduser("~/.omnivoice")
+        return os.path.expanduser("~/.voicecheap-local")
 
 
 def _configured_hf_token_path():
@@ -45,7 +50,7 @@ def _ensure_short_hf_cache_on_windows():
     The default ``~/.cache/huggingface/hub/models--org--name/snapshots/<hash>/…``
     path regularly exceeds the 260-char MAX_PATH limit on NTFS, causing
     ``FileNotFoundError`` or truncated downloads on first install.  We shorten
-    it to ``%LOCALAPPDATA%\\OmniVoice\\hf_cache`` (~40 chars) so even the
+    it to ``%LOCALAPPDATA%\\VoiceCheap Local\\hf_cache`` (~40 chars) so even the
     deepest blob path stays well under the limit.
 
     Respects any explicit override the user already set via
@@ -60,8 +65,8 @@ def _ensure_short_hf_cache_on_windows():
     local_app = os.environ.get("LOCALAPPDATA", "")
     if not local_app:
         return
-    short_cache = os.path.join(local_app, "OmniVoice", "hf_cache")
-    os.makedirs(short_cache, exist_ok=True)
+    short_cache = os.path.join(local_app, _APP_NAME, "hf_cache")
+    os.makedirs(local_path(short_cache), exist_ok=True)
     if "HF_TOKEN_PATH" not in os.environ:
         global HF_CLI_TOKEN_PATHS
         canonical = HF_CLI_TOKEN_PATHS[0]
@@ -75,7 +80,7 @@ def _ensure_short_hf_cache_on_windows():
         selected = canonical if canonical_ok and (os.path.exists(canonical) or not os.path.exists(legacy)) else legacy
         if not canonical_ok:
             logging.getLogger(__name__).warning(
-                "The default Hugging Face token file is not readable; using the VoiceStudio cache token file"
+                "The default Hugging Face token file is not readable; using the VoiceCheap Local cache token file"
             )
         os.environ.setdefault("HF_TOKEN_PATH", selected)
     os.environ["HF_HOME"] = short_cache
@@ -84,7 +89,20 @@ def _ensure_short_hf_cache_on_windows():
 _ensure_short_hf_cache_on_windows()
 
 
-DATA_DIR = get_app_data_dir()
+def _isolate_model_caches():
+    """Keep downloads out of shared model stores without moving Hub credentials."""
+    cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    root = os.path.join(cache, "voicecheap-local")
+    if os.environ.get("OMNIVOICE_CACHE_DIR"):
+        return  # main.py maps a user-selected location before importing this module.
+    if not any(os.environ.get(k) for k in ("HF_HOME", "HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE")):
+        os.environ["HF_HUB_CACHE"] = local_path(os.path.join(root, "models"))
+    os.environ.setdefault("TORCH_HOME", local_path(os.path.join(root, "torch")))
+
+
+_isolate_model_caches()
+
+DATA_DIR = local_path(get_app_data_dir())
 
 
 def get_engines_dir(data_dir=None):
@@ -97,7 +115,7 @@ def get_engines_dir(data_dir=None):
     """
     custom = (os.environ.get("OMNIVOICE_ENGINES_DIR") or "").strip()
     if custom:
-        return os.path.abspath(os.path.expanduser(custom))
+        return local_path(os.path.abspath(os.path.expanduser(custom)))
     return os.path.join(DATA_DIR if data_dir is None else data_dir, "engines")
 VOICES_DIR = os.path.join(DATA_DIR, "voices")       # Reference audio for profiles
 OUTPUTS_DIR = os.path.join(DATA_DIR, "outputs")      # Generated audio files
@@ -135,7 +153,7 @@ CPU_POOL_WORKERS = int(os.environ.get("OMNIVOICE_CPU_POOL", "0")) or min(8, (os.
 
 def ensure_dirs():
     for d in [DATA_DIR, VOICES_DIR, OUTPUTS_DIR, DUB_DIR, PREVIEW_DIR]:
-        os.makedirs(d, exist_ok=True)
+        os.makedirs(local_path(d), exist_ok=True)
 
 ensure_dirs()
 

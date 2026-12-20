@@ -8,6 +8,7 @@ const english = JSON.parse(await readFile(new URL('en.json', directory), 'utf8')
 const placeholders = (text) =>
   [...text.matchAll(/{{\s*([^}]+?)\s*}}/g)].map((match) => match[1]).sort();
 const protectedLiterals = [
+  'VoiceCheap',
   'VoiceStudio',
   'Supermetry',
   'Hugging Face',
@@ -61,8 +62,8 @@ function inspect(value, path, source) {
       for (const name of protectedLiterals) {
         if (source.includes(name) && !value.includes(name)) failures.push(path);
       }
-      if (path.includes('.settings.terminal_command_') && source.includes('voicestudio')) {
-        if (!value.includes('voicestudio')) failures.push(path);
+      if (path.includes('.settings.terminal_command_') && source.includes('voicecheap')) {
+        if (!value.includes('voicecheap')) failures.push(path);
       }
       // Only the English phrases are recognized by the dictation engine.
       if (path.endsWith('.dictation.spoken_punctuation_desc')) {

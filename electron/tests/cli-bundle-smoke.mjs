@@ -26,13 +26,13 @@ if (actualElectron && process.platform !== 'linux')
 try {
   const resources =
     process.platform === 'darwin'
-      ? join(root, 'VoiceStudio.app/Contents/Resources')
+      ? join(root, 'VoiceCheap Local.app/Contents/Resources')
       : join(root, 'resources');
   mkdirSync(resources, { recursive: true });
   const desktop =
     process.platform === 'darwin'
-      ? join(root, 'VoiceStudio.app/Contents/MacOS/VoiceStudio')
-      : join(root, process.platform === 'win32' ? 'VoiceStudio.exe' : 'voicestudio');
+      ? join(root, 'VoiceCheap Local.app/Contents/MacOS/VoiceCheap Local')
+      : join(root, process.platform === 'win32' ? 'VoiceCheap Local.exe' : 'voicecheap');
   mkdirSync(join(desktop, '..'), { recursive: true });
   if (actualElectron) {
     const require = createRequire(import.meta.url);
@@ -41,7 +41,7 @@ try {
     mkdirSync(join(resources, 'app'));
     writeFileSync(
       join(resources, 'app/package.json'),
-      JSON.stringify({ name: 'voicestudio-cli-smoke', main: 'index.cjs' }),
+      JSON.stringify({ name: 'voicecheap-cli-smoke', main: 'index.cjs' }),
     );
     writeFileSync(
       join(resources, 'app/index.cjs'),
@@ -69,9 +69,9 @@ app.whenReady().then(async () => {
     electronPlatformName: process.platform,
     arch: Arch[process.arch],
     packager: {
-      executableName: 'voicestudio',
+      executableName: 'voicecheap',
       appInfo: {
-        productFilename: 'VoiceStudio',
+        productFilename: 'VoiceCheap Local',
         version: JSON.parse(readFileSync(new URL('../../package.json', import.meta.url))).version,
       },
       getResourcesDir: () => resources,
@@ -91,7 +91,7 @@ app.whenReady().then(async () => {
   const command = join(
     resources,
     'cli',
-    'voicestudio' + (process.platform === 'win32' ? '.exe' : ''),
+    'voicecheap' + (process.platform === 'win32' ? '.exe' : ''),
   );
   const run = (args, env = {}) =>
     spawnSync(command, args, {
@@ -99,8 +99,8 @@ app.whenReady().then(async () => {
       cwd: tmpdir(),
       env: {
         ...process.env,
-        VOICESTUDIO_CONFIG: join(root, 'config.json'),
-        OMNIVOICE_API_KEY: '',
+        VOICECHEAP_LOCAL_CONFIG: join(root, 'config.json'),
+        VOICECHEAP_LOCAL_API_KEY: '',
         ...env,
       },
       timeout: 15000,
@@ -117,9 +117,9 @@ app.whenReady().then(async () => {
   const typo = run(['udpate', '--json']);
   assert.equal(typo.status, 2);
   assert.equal(JSON.parse(typo.stderr).error.code, 'usage_error');
-  const noDesktop = run([], { VOICESTUDIO_DESKTOP_APP: join(root, 'missing') });
+  const noDesktop = run([], { VOICECHEAP_LOCAL_DESKTOP_APP: join(root, 'missing') });
   assert.equal(noDesktop.status, 1);
-  assert.match(noDesktop.stderr, /Can't find the VoiceStudio app/);
+  assert.match(noDesktop.stderr, /Can't find the VoiceCheap Local app/);
   if (process.platform === 'linux') {
     const launch = actualElectron
       ? run(['--no-sandbox'], {
@@ -145,9 +145,9 @@ app.whenReady().then(async () => {
         '--remote-debugging-port=0',
         `--user-data-dir=${join(root, 'profile')}`,
       ];
-      const entry = spawnSync(join(root, 'voicestudio'), switches, {
+      const entry = spawnSync(join(root, 'voicecheap'), switches, {
         encoding: 'utf8',
-        env: { ...process.env, VOICESTUDIO_CONFIG: join(root, 'config.json') },
+        env: { ...process.env, VOICECHEAP_LOCAL_CONFIG: join(root, 'config.json') },
         timeout: 15000,
       });
       assert.equal(entry.status, 0, entry.stderr);
@@ -173,8 +173,8 @@ app.whenReady().then(async () => {
         timeout: 15000,
         env: {
           ...process.env,
-          VOICESTUDIO_CONFIG: join(root, 'config.json'),
-          OMNIVOICE_API_KEY: '',
+          VOICECHEAP_LOCAL_CONFIG: join(root, 'config.json'),
+          VOICECHEAP_LOCAL_API_KEY: '',
         },
       },
     );

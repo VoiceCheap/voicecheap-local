@@ -23,7 +23,17 @@ function build(): DirectoryEntry[] {
   const bySlug = new Map<string, DirectoryEntry>();
   for (const entry of INTEGRATION_CATALOG) {
     const slug = integrationSlug(entry.name);
-    bySlug.set(slug, { ...entry, slug });
+    // Keep saved links to the API card while the shared catalog uses its original slug.
+    if (slug === 'voicestudio-api') {
+      bySlug.set(slug, {
+        ...entry,
+        slug,
+        name: 'VoiceCheap Local API',
+        url: 'https://github.com/VoiceCheap/voicecheap-local',
+      });
+    } else {
+      bySlug.set(slug, { ...entry, slug });
+    }
   }
   for (const connector of CONNECTORS) {
     const slug = integrationSlug(connector.name);

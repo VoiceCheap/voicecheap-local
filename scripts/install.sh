@@ -1,321 +1,245 @@
 #!/bin/sh
-# Install Electron from a release, or build and install current main.
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2024-present Palash Debnath and VoiceStudio contributors.
+# Adapted for VoiceCheap Local by VoiceCheap contributors.
 set -eu
-
-die() { printf 'VoiceStudio: %s\n' "$*" >&2; exit 1; }
-have() { command -v "$1" >/dev/null 2>&1; }
-usage() {
-    cat <<'HELP'
-VoiceStudio Electron installer (macOS / Linux)
-
-  curl -fsSL https://voicestudio.sh/install | sh
-  curl -fsSL https://voicestudio.sh/install | sh -s -- --version X.Y.Z
-  curl -fsSL https://voicestudio.sh/install | sh -s -- --main
-
-  --version VERSION  Install a published Electron version (optional v prefix)
-  --main, --source   Clone main, build Electron, and install the desktop app
-  --binary          Install a release (default)
-  --uninstall       Remove the installed app, preserving all user data
-  --help            Show this help
-
-Release installs require curl and a SHA-256 tool. Main builds also require
-Git, Node.js 22+, Bun, Rust/Cargo, uv, and native build dependencies (see README).
-The installer preserves settings, models, and projects. Quit VoiceStudio first.
-Versions without Electron artifacts are not supported; Tauri is archived.
-HELP
-}
-
-MODE=binary
-VS_VERSION=
-UNINSTALL=0
-INSTALL_OPTION=0
-while [ "$#" -gt 0 ]; do
-    case "$1" in
-        --main|--source) MODE=main; INSTALL_OPTION=1 ;;
-        --binary) MODE=binary; INSTALL_OPTION=1 ;;
-        --uninstall) UNINSTALL=1 ;;
-        --version)
-            [ "$#" -ge 2 ] || die '--version requires a value'
-            VS_VERSION=${2#v}; INSTALL_OPTION=1; shift ;;
-        --help|-h) usage; exit 0 ;;
-        *) die "Unknown option: $1 (see --help)" ;;
-    esac
-    shift
-done
-[ "$UNINSTALL-$INSTALL_OPTION" != 1-1 ] || die '--uninstall cannot be combined with installation options'
-[ "$MODE" != main ] || [ -z "$VS_VERSION" ] || die '--main cannot be combined with --version'
-valid_version() {
-    # Versions are used in URLs and filenames; reject paths and shell syntax.
-    printf '%s\n' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+([.-][A-Za-z0-9]+)*)?$'
-}
-[ -z "$VS_VERSION" ] || valid_version "$VS_VERSION" || die 'Invalid version; use X.Y.Z or X.Y.Z-prerelease'
-case "$(uname -s)" in
-    Darwin) OS=mac ;;
-    Linux) OS=linux ;;
-    *) die 'This shell installer supports macOS and Linux. On Windows, use the Electron .exe from GitHub Releases.' ;;
-esac
-if [ "$OS" = mac ]; then
-    PATH="$PATH:/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support"
-    export PATH
+if ! command -v python3 >/dev/null 2>&1; then
+    echo 'VoiceCheap Local requires Python 3.9+. Source build: https://github.com/VoiceCheap/voicecheap-local/blob/main/docs/desktop-installer.md#source-build' >&2
+    exit 1
 fi
-if [ -n "${VOICESTUDIO_INSTALL_DIR:-}" ]; then
-    case "$VOICESTUDIO_INSTALL_DIR" in /*) ;; *) die 'Install directory must be absolute';; esac
-    [ -d "$VOICESTUDIO_INSTALL_DIR" ] && [ -w "$VOICESTUDIO_INSTALL_DIR" ] || die 'Custom install directory must exist and be writable.'
-fi
-require_closed() {
-    if have pgrep && { pgrep -f '/VoiceStudio[.]app/Contents/MacOS/VoiceStudio([[:space:]]|$)' >/dev/null 2>&1 || pgrep -x VoiceStudio >/dev/null 2>&1 || pgrep -f '(^|/)voicestudio-(electron|desktop)([[:space:]]|$)' >/dev/null 2>&1; }; then
-        die 'Quit VoiceStudio completely (macOS: Command-Q), then run this command again. No app files were changed.'
-    fi
-}
-require_closed
-if [ "$UNINSTALL" = 1 ]; then
-    # Move only the named application into a recoverable sibling directory.
-    # Never traverse data locations or delete shared model caches.
-    remove_app() {
-        target=$1
-        [ -e "$target" ] || [ -L "$target" ] || return 0
-        [ ! -L "$target" ] || die "Refusing symlink: $target"
-        if [ "$OS" = mac ]; then
-            [ -f "$target/Contents/Resources/app.asar" ] || die "Not an Electron app: $target"
-        else
-            [ -f "$target" ] || die "Not an AppImage file: $target"
-        fi
-        if [ "$OS" = mac ]; then
-            # Hidden .app backups inside Applications still appear in Launchpad.
-            # Trash keeps recovery possible without leaving a launchable duplicate.
-            mkdir -p "$HOME/.Trash"
-            recovery=$(mktemp -d "$HOME/.Trash/VoiceStudio-uninstalled.XXXXXXXX")
-            # lsregister may return -10814 even after removing a stale record.
-            # Moving to Trash is still required to prevent rediscovery.
-            lsregister -u "$target" || printf 'Warning: macOS could not refresh the old registration; moving the app to Trash.\n' >&2
-        else
-            recovery=$(mktemp -d "$(dirname "$target")/.voicestudio-uninstalled.XXXXXXXX")
-        fi
-        mv "$target" "$recovery/" || die "Could not remove $target; check permissions."
-        command_path="$HOME/.local/bin/voicestudio"
-        if [ -L "$command_path" ]; then
-            command_target=$(readlink "$command_path")
-            if [ "$command_target" = "$target" ] || [ "$command_target" = "$target/Contents/Resources/cli/voicestudio" ]; then
-                rm "$command_path"
-            fi
-        fi
-        printf 'Uninstalled: %s\nRecoverable copy: %s\n' "$target" "$recovery"
-    }
-    printf 'Quit VoiceStudio before uninstalling.\n'
-    if [ -n "${VOICESTUDIO_INSTALL_DIR:-}" ]; then
-        case "$VOICESTUDIO_INSTALL_DIR" in /*) ;; *) die 'Install directory must be absolute';; esac
-        if [ "$OS" = mac ]; then remove_app "$VOICESTUDIO_INSTALL_DIR/VoiceStudio.app";
-        else remove_app "$VOICESTUDIO_INSTALL_DIR/VoiceStudio"; fi
-    elif [ "$OS" = mac ]; then
-        remove_app /Applications/VoiceStudio.app
-        remove_app "$HOME/Applications/VoiceStudio.app"
-    else
-        remove_app "$HOME/.local/bin/VoiceStudio"
-    fi
-    printf 'Uninstall complete. Settings, models and projects are preserved.\n'
-    exit 0
-fi
-have curl || die 'Install curl, then retry.'
-case "$(uname -m)" in
-    arm64|aarch64) ARCH=arm64 ;;
-    x86_64|amd64) ARCH=x64 ;;
-    *) die 'Unsupported processor architecture.' ;;
-esac
-if [ "$OS" = mac ] && [ "$ARCH" = x64 ] && [ "$(sysctl -in hw.optional.arm64 2>/dev/null || true)" = 1 ]; then
-    ARCH=arm64
-    [ "$MODE" != main ] || die 'Run --main from a native Apple Silicon terminal, not Rosetta.'
-fi
-[ "$OS-$ARCH" != linux-arm64 ] || die 'Linux arm64 Electron packages are not supported yet.'
+exec python3 -I - "$@" <<'PY'
+"""Install a verified VoiceCheap Local desktop release, never its models or runtime."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import plistlib
+import re
+import subprocess
+import sys
+import tempfile
+from urllib import error, parse, request
 
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/voicestudio-install.XXXXXXXX")
-MOUNT=
-STAGED=
-BACKUP=
-DEST=
-cleanup() {
-    if [ -n "$MOUNT" ]; then hdiutil detach "$MOUNT" -quiet >/dev/null 2>&1 || true; fi
-    if [ -n "$BACKUP" ] && [ -e "$BACKUP" ] && [ ! -e "$DEST" ]; then mv "$BACKUP" "$DEST"; fi
-    if [ -n "$STAGED" ] && [ -d "$STAGED" ]; then rm -rf "$STAGED"; fi
-    rm -rf "$WORK"
-}
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
-download() { curl --proto '=https' --proto-redir '=https' --connect-timeout 30 --max-time 1800 -fLsS --retry 3 "$1" -o "$2"; }
+REPO = "VoiceCheap/voicecheap-local"
+API = f"https://api.github.com/repos/{REPO}/releases"
+SOURCE = f"https://github.com/{REPO}/blob/main/docs/desktop-installer.md#source-build"
+SUMS = "SHA256SUMS.txt"
+RECEIPT = ".voicecheap-local-install.json"
+APP = "VoiceCheap Local.app"
+VERSION = r"[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?"
+HOSTS = {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 
-check_command_target() {
-    KEEP_COMMAND=0
-    command_path="$HOME/.local/bin/voicestudio"
-    if [ -e "$command_path" ] || [ -L "$command_path" ]; then
-        if [ -f "$command_path" ] && grep -q 'from voicestudio_cli.__main__ import main' "$command_path"; then
-            # On a case-insensitive filesystem the app would overwrite this command.
-            [ ! "$command_path" -ef "$1" ] ||
-                die "$command_path is the voicestudio command installed with pip or uv, and this filesystem cannot keep it beside the app (names differ only by case). Set VOICESTUDIO_INSTALL_DIR to another directory. No app files were changed."
-            KEEP_COMMAND=1
-            return
-        fi
-        # Case-insensitive filesystem: the command already is this app (see install_command).
-        [ ! "$command_path" -ef "$1" ] || return 0
-        [ -L "$command_path" ] && [ "$(readlink "$command_path")" = "$1" ] ||
-            die "Existing command $command_path belongs to another installation. Preserve/migrate it with the CLI installer before installing here. No app files were changed."
-    fi
-}
 
-install_command() {
-    [ "${KEEP_COMMAND:-0}" != 1 ] || return 0
-    command_path="$HOME/.local/bin/voicestudio"
-    mkdir -p "$HOME/.local/bin"
-    # The installer owns only this symlink; the command implementation lives in the package.
-    # On a case-insensitive filesystem (macOS, Windows, casefolded ext4)
-    # ~/.local/bin/voicestudio IS ~/.local/bin/VoiceStudio: the AppImage, whose
-    # entry point is this command. Linking there would replace the app with a
-    # link to itself.
-    [ "$command_path" -ef "$1" ] || ln -sf "$1" "$command_path"
-    # Bash login shells read the first of .bash_profile, .bash_login and
-    # .profile, and many .bash_profile files never source .bashrc. Configure
-    # the existing Bash login files too; creating one would hide .profile.
-    for profile in "$HOME/.profile" "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.bashrc" "$HOME/.zshrc"; do
-        case "$profile" in
-            */.bash_profile|*/.bash_login) [ -f "$profile" ] || continue ;;
-        esac
-        if ! grep -q '^# VoiceStudio terminal command$' "$profile" 2>/dev/null; then
-            cat >> "$profile" <<'COMMAND_PATH'
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
 
-# VoiceStudio terminal command
-case ":$PATH:" in
-    *":$HOME/.local/bin:"*) ;;
-    *) export PATH="$HOME/.local/bin:$PATH" ;;
-esac
-COMMAND_PATH
-        fi
-    done
-    mkdir -p "$HOME/.config/fish/conf.d"
-    printf '%s\n' 'fish_add_path --path "$HOME/.local/bin"' > "$HOME/.config/fish/conf.d/voicestudio.fish"
-    printf 'Installed command: %s\n' "$command_path"
-}
 
-install_app() {
-    require_closed
-    if [ "$OS" = mac ]; then
-        DEST_DIR=${VOICESTUDIO_INSTALL_DIR:-/Applications}
-        if [ ! -w "$DEST_DIR" ]; then DEST_DIR="$HOME/Applications"; mkdir -p "$DEST_DIR"; fi
-        DEST="$DEST_DIR/VoiceStudio.app"
-        STAGED=$(mktemp -d "$DEST_DIR/.voicestudio-install.XXXXXXXX")
-        # Copy and validate first, retaining the prior app until the copy succeeds.
-        ditto "$1" "$STAGED/VoiceStudio.app"
-        [ -f "$STAGED/VoiceStudio.app/Contents/Info.plist" ] || die 'Invalid application bundle.'
-        if [ -x "$STAGED/VoiceStudio.app/Contents/Resources/cli/voicestudio" ]; then
-            check_command_target "$DEST/Contents/Resources/cli/voicestudio"
-        fi
-        if [ -e "$DEST" ]; then
-            BACKUP="$STAGED/previous.app"
-            mv "$DEST" "$BACKUP"
-        fi
-        mv "$STAGED/VoiceStudio.app" "$DEST"
-        # Releases without a Developer ID are only ad-hoc signed, and some were
-        # shipped with a bundle signature that no longer matches (#2763, #2829,
-        # #2681), which macOS reports as "damaged". Clear any quarantine flag and
-        # repair an invalid signature in place; a valid or notarized app is left
-        # untouched. Both steps are best effort and never abort the install.
-        xattr -dr com.apple.quarantine "$DEST" >/dev/null 2>&1 || true
-        if have codesign && ! codesign --verify --deep --strict "$DEST" >/dev/null 2>&1; then
-            codesign --force --deep --sign - "$DEST" >/dev/null 2>&1 \
-                && printf 'Repaired the app signature locally (ad-hoc) so macOS opens it.\n' \
-                || printf 'Warning: could not repair the app signature; see docs/install/macos.md#gatekeeper-quarantine.\n' >&2
-        fi
-        lsregister -f "$DEST" || printf 'Warning: macOS registration failed; open the installed app directly.\n' >&2
-        if [ -x "$DEST/Contents/Resources/cli/voicestudio" ]; then
-            install_command "$DEST/Contents/Resources/cli/voicestudio"
-        fi
-    else
-        DEST_DIR=${VOICESTUDIO_INSTALL_DIR:-"$HOME/.local/bin"}
-        mkdir -p "$DEST_DIR"
-        DEST="$DEST_DIR/VoiceStudio"
-        check_command_target "$DEST"
-        STAGED=$(mktemp -d "$DEST_DIR/.voicestudio-install.XXXXXXXX")
-        cp "$1" "$STAGED/VoiceStudio"
-        chmod +x "$STAGED/VoiceStudio"
-        mv -f "$STAGED/VoiceStudio" "$DEST"
-        install_command "$DEST"
-    fi
-    printf 'Installed Electron: %s\n' "$DEST"
-    printf 'Open VoiceStudio to configure its local backend and choose models. Existing data is preserved.\n'
-    if [ "$OS" = mac ]; then printf 'Launch the installed app: open "%s"\n' "$DEST"; fi
-    if [ "$OS" = mac ] && [ "$ARCH" = x64 ]; then
-        printf 'Note: this is an Intel Mac. The app UI runs, but the local backend needs Apple Silicon; connect to a backend on another machine (docs/install/macos.md).\n'
-    fi
-}
+class ReleaseRedirects(request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        url = parse.urlsplit(newurl)
+        require(url.scheme == "https" and url.netloc in HOSTS, "Unexpected release redirect.")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
-if [ "$MODE" = main ]; then
-    for tool in git node bun cargo uv; do have "$tool" || die "Main builds require $tool; see the source-build prerequisites in README."; done
-    if [ "$OS" = linux ]; then
-        for tool in readelf zsyncmake; do have "$tool" || die "Linux main builds require $tool; install binutils and zsync (see docs/install/script.md)."; done
-    fi
-    node -e 'if (Number(process.versions.node.split(".")[0]) < 22) process.exit(1)' || die 'Node.js 22 or newer is required.'
-    printf 'Building and installing Electron from main (this may take several minutes).\n'
-    # Never pull into, reset, or build from an existing user checkout.
-    git clone --depth 1 --branch main --single-branch https://github.com/debpalash/VoiceStudio.git "$WORK/source"
-    (
-        cd "$WORK/source"
-        printf 'Source commit: '; git rev-parse HEAD
-        bun install --frozen-lockfile
-        # Packaging includes the backend and builds its Rust native helper.
-        # Backend setup is performed by the installed app on first launch.
-        export CSC_IDENTITY_AUTO_DISCOVERY=false
-        cd electron
-        bun run build
-        bun run build:web
-        node tests/packaging-contract.mjs
-        # Invoke the builder directly: bun appends flags to the last command
-        # in a chained package script, not necessarily to electron-builder.
-        bun run electron-builder --config electron-builder.config.mjs --publish never --"$OS" --"$ARCH"
-        if [ "$OS" = linux ]; then node scripts/embed-appimage-update.mjs; fi
-        node tests/update-package-contract.mjs
-    )
-    VS_VERSION=$(node -p 'require(process.argv[1]).version' "$WORK/source/package.json")
-    valid_version "$VS_VERSION" || die 'Invalid version in source checkout.'
-    PACKAGE_DIR="$WORK/source/electron/release"
-else
-    RELEASES=https://github.com/debpalash/VoiceStudio/releases
-    if [ -z "$VS_VERSION" ]; then
-        # latest.json is the frozen Tauri feed. Resolve the release tag instead.
-        URL=$(curl --proto '=https' --proto-redir '=https' --connect-timeout 30 --max-time 60 -fLsS --retry 3 -o /dev/null -w '%{url_effective}' "$RELEASES/latest")
-        case "$URL" in "$RELEASES/tag/v"*) VS_VERSION=${URL##*/v} ;; *) die 'Could not resolve the latest release tag.' ;; esac
-        valid_version "$VS_VERSION" || die 'Invalid latest release version.'
-    fi
-    PACKAGE_DIR="$WORK"
-fi
-# Releases up to v0.5.7-beta.3 named their packages VoiceStudio-Electron-*;
-# keep pinned installs of those versions working.
-case "$VS_VERSION" in
-    0.[0-4].*|0.5.[0-6]|0.5.[0-6]-*|0.5.7-beta.[1-3]) ASSET_PREFIX=VoiceStudio-Electron ;;
-    *) ASSET_PREFIX=VoiceStudio ;;
-esac
-case "$OS" in
-    mac) ASSET="$ASSET_PREFIX-$VS_VERSION-mac-$ARCH.dmg" ;;
-    linux) ASSET="$ASSET_PREFIX-$VS_VERSION-linux-x64.AppImage" ;;
-esac
-PACKAGE="$PACKAGE_DIR/$ASSET"
-if [ "$MODE" = binary ]; then
-    BASE="$RELEASES/download/v$VS_VERSION"
-    printf 'Downloading %s\n' "$ASSET"
-    download "$BASE/$ASSET" "$PACKAGE" || die "No downloadable Electron package for v$VS_VERSION ($OS/$ARCH). Check the release; legacy Tauri versions are not installed."
-    download "$BASE/SHA256SUMS.txt" "$WORK/SHA256SUMS.txt" || die 'Published checksums are unavailable; refusing to install.'
-    EXPECTED=$(awk -v asset="$ASSET" '$2 == asset {print $1}' "$WORK/SHA256SUMS.txt")
-    printf '%s\n' "$EXPECTED" | grep -Eq '^[a-fA-F0-9]{64}$' || die 'Missing, duplicate, or invalid checksum entry.'
-    if have shasum; then ACTUAL=$(shasum -a 256 "$PACKAGE" | awk '{print $1}');
-    elif have sha256sum; then ACTUAL=$(sha256sum "$PACKAGE" | awk '{print $1}');
-    else die 'A SHA-256 tool (shasum or sha256sum) is required; refusing to install.'; fi
-    [ "$(printf '%s' "$EXPECTED" | tr 'A-F' 'a-f')" = "$ACTUAL" ] || die 'Checksum mismatch; refusing to install.'
-    printf 'Checksum verified.\n'
-fi
-[ -f "$PACKAGE" ] || die "Expected Electron package not found: $PACKAGE"
-if [ "$OS" = mac ]; then
-    MOUNT="$WORK/mount"
-    mkdir "$MOUNT"
-    hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT" "$PACKAGE" >/dev/null || die "Could not open the disk image $ASSET (checksum was verified). Free some disk space and retry."
-    [ -d "$MOUNT/VoiceStudio.app" ] || die 'VoiceStudio.app is missing from the disk image.'
-    install_app "$MOUNT/VoiceStudio.app"
-else
-    install_app "$PACKAGE"
-fi
+
+# Do not inherit proxy credentials, cookies, .netrc settings or a GitHub login.
+def fetch(url, limit, output=None):
+    opener = request.build_opener(request.ProxyHandler({}), ReleaseRedirects())
+    req = request.Request(url, headers={"User-Agent": "voicecheap-local-installer"})
+    with opener.open(req, timeout=60) as response:
+        require(response.status == 200, "Incomplete response.")
+        if output is None:
+            data = response.read(limit + 1)
+            require(len(data) <= limit, "Release metadata is too large.")
+            return data
+        digest = hashlib.sha256()
+        size = 0
+        with output.open("xb") as target:
+            for chunk in iter(lambda: response.read(1024 * 1024), b""):
+                size += len(chunk)
+                require(size <= limit, "Unexpected download size.")
+                digest.update(chunk)
+                target.write(chunk)
+        require(size == limit, "Incomplete download.")
+        return digest.hexdigest()
+
+
+def platform_target():
+    system, arch = platform.system(), platform.machine().lower()
+    if system == "Darwin":
+        if arch == "x86_64":
+            arm = subprocess.run(["/usr/sbin/sysctl", "-n", "hw.optional.arm64"],
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            if arm.stdout.strip() == b"1":
+                arch = "arm64"
+        if arch in ("arm64", "x86_64"):
+            return "mac", "arm64" if arch == "arm64" else "x64", "dmg", APP
+    if system == "Linux" and arch in ("x86_64", "amd64"):
+        return "linux", "x64", "AppImage", "VoiceCheap Local.AppImage"
+    raise ValueError("No supported desktop package for this platform.")
+
+
+def select(release, requested, target):
+    tag = release["tag_name"]
+    require(re.fullmatch("v?" + VERSION, tag) and (not requested or tag == requested),
+            "Unexpected release version.")
+    beta = "-beta." in tag
+    require(release["draft"] is False and release["prerelease"] is beta
+            and (not beta or requested == tag), "Beta releases require an explicit version.")
+    system, arch, ext, _ = target
+    # Match the complete product, version, OS, CPU and extension, never a substring.
+    version = re.escape(tag.lstrip("v"))
+    pattern = rf"voicecheap[-_]?local[-_]v?{version}[-_]{system}[-_]{arch}\.{ext}"
+    assets = release["assets"]
+    matches = [a for a in assets if re.fullmatch(pattern, a["name"], re.ASCII | re.I)]
+    manifests = [a for a in assets if a["name"] == SUMS]
+    require(len(matches) == len(manifests) == 1, "Missing or ambiguous package or SHA256SUMS.txt.")
+    asset = matches[0]
+    for item in (asset, manifests[0]):
+        require(item["state"] == "uploaded" and type(item["size"]) is int and item["size"] > 0,
+                "Invalid or incomplete release asset.")
+    return f"https://github.com/{REPO}/releases/download/{tag}/", asset, manifests[0]
+
+
+def verify_metadata(asset, digest):
+    if asset.get("digest") is not None:
+        require(asset["digest"].lower() == "sha256:" + digest, "GitHub digest mismatch.")
+
+
+def checksum(data, asset):
+    matches = []
+    for line in data.decode("utf-8-sig").splitlines():
+        if not line.strip():
+            continue
+        entry = re.fullmatch(r"([a-fA-F0-9]{64})[ \t]+\*?(.+)", line)
+        require(entry is not None, "Malformed SHA256SUMS.txt.")
+        if entry[2] == asset["name"]:
+            matches.append(entry[1].lower())
+    require(len(matches) == 1, "Missing or duplicate package checksum.")
+    verify_metadata(asset, matches[0])
+    return matches[0]
+
+
+def verify_app(bundle, version):
+    require(bundle.is_dir() and not bundle.is_symlink(), "Missing VoiceCheap Local.app.")
+    with (bundle / "Contents/Info.plist").open("rb") as stream:
+        info = plistlib.load(stream)
+    require(info["CFBundleIdentifier"] == "ai.voicecheap.local"
+            and info["CFBundleShortVersionString"] == version, "Incorrect application identity.")
+    subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", bundle], check=True)
+    subprocess.run(["/usr/sbin/spctl", "--assess", "--type", "execute", bundle], check=True)
+
+
+def quarantine(path):
+    # Downloads via Python lack Finder's quarantine metadata. Add it, never remove it.
+    import time
+    subprocess.run(["/usr/bin/xattr", "-w", "com.apple.quarantine",
+                    f"0081;{int(time.time()):x};VoiceCheap Local;", path], check=True)
+
+
+def stage_mac(package, version):
+    quarantine(package)
+    bundle = package.parent / APP
+    # Never recursively clean a mount point, even when detach fails.
+    mount = Path(tempfile.mkdtemp(prefix="voicecheap-local-mount-"))
+    try:
+        subprocess.run(["/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen",
+                        "-mountpoint", mount, package], check=True, stdout=subprocess.DEVNULL)
+        try:
+            verify_app(mount / APP, version)
+            subprocess.run(["/usr/bin/ditto", mount / APP, bundle], check=True)
+        finally:
+            subprocess.run(["/usr/bin/hdiutil", "detach", mount], check=True)
+    finally:
+        mount.rmdir()
+    quarantine(bundle)
+    verify_app(bundle, version)
+    return bundle
+
+
+def publish(staged, dest, digest):
+    # Store identity separately from the signed bundle. Never merge into an existing path.
+    receipt = dest.parent / RECEIPT
+    info = staged.lstat()
+    with receipt.open("x", encoding="utf-8") as record:
+        try:
+            json.dump({"name": dest.name, "inode": info.st_ino, "sha256": digest}, record)
+            record.flush()
+            if dest.name == APP:
+                # macOS renamex_np(RENAME_EXCL) atomically refuses existing files and folders.
+                import ctypes
+                libc = ctypes.CDLL(None, use_errno=True)
+                if libc.renamex_np(os.fsencode(staged), os.fsencode(dest), 0x00000004):
+                    raise OSError(ctypes.get_errno(), "Cannot publish application.")
+            else:
+                staged.chmod(0o755)
+                os.link(staged, dest)
+        except Exception:
+            receipt.unlink()
+            raise
+
+
+def install(target, requested, apply):
+    folder = Path.home() / "Applications"
+    dest = folder / target[3]
+    require(folder.is_absolute() and folder.parent != Path("/"),
+            "Run as a regular user with a home directory.")
+    require(not folder.is_symlink() and (not folder.exists() or folder.is_dir()),
+            "Applications must be a real directory.")
+    if apply:
+        for path in (dest, folder / RECEIPT):
+            require(not os.path.lexists(path), "Existing app or receipt. Review it before reinstalling.")
+    endpoint = "tags/" + requested if requested else "latest"
+    release = json.loads(fetch(f"{API}/{endpoint}", 4 * 1024 * 1024))
+    base, asset, manifest = select(release, requested, target)
+    data = fetch(base + SUMS, 2 * 1024 * 1024)
+    require(len(data) == manifest["size"], "Incomplete checksum manifest.")
+    verify_metadata(manifest, hashlib.sha256(data).hexdigest())
+    expected = checksum(data, asset)
+    print(f"{asset['name']} ({asset['size']:,} bytes) -> {dest}")
+    if not apply:
+        print("Preview only. Repeat with --yes to download, verify and install.")
+        return
+    folder.mkdir(mode=0o755, exist_ok=True)
+    require(not folder.is_symlink() and folder.stat().st_uid == os.geteuid(),
+            "Use your own Applications directory.")
+    with tempfile.TemporaryDirectory(prefix=".voicecheap-local-", dir=folder) as temp:
+        package = Path(temp) / asset["name"]
+        actual = fetch(base + asset["name"], asset["size"], package)
+        require(actual == expected, "Package SHA-256 mismatch. Installation refused.")
+        staged = stage_mac(package, release["tag_name"].lstrip("v")) if target[0] == "mac" else package
+        publish(staged, dest, actual)
+    print(f"Installed VoiceCheap Local at {dest}. Open it manually.")
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="scripts/install.sh", allow_abbrev=False,
+                                     description="Preview a VoiceCheap Local desktop release.")
+    parser.add_argument("--version", metavar="X.Y.Z", help="pin X.Y.Z or X.Y.Z-beta.N (default: latest stable)")
+    parser.add_argument("--yes", action="store_true", help="install the verified desktop app")
+    args = parser.parse_args()
+    require(os.geteuid() != 0, "Run this script from a non-elevated user session.")
+    require(sys.version_info >= (3, 9), "Python 3.9 or later is required.")
+    requested = ""
+    if args.version is not None:
+        require(re.fullmatch(VERSION, args.version), "Version must be X.Y.Z or X.Y.Z-beta.N.")
+        requested = "v" + args.version
+    install(platform_target(), requested, args.yes)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        # Never echo redirected URLs, signed query strings or untrusted release metadata.
+        reason = "Release unavailable or invalid."
+        if isinstance(exc, error.HTTPError):
+            reason = f"Release unavailable (HTTP {exc.code})."
+        elif type(exc) is ValueError or isinstance(exc, OSError) and exc.filename:
+            reason = str(exc)
+        elif isinstance(exc, subprocess.CalledProcessError):
+            reason = "macOS could not verify or install the application."
+        sys.exit(f"VoiceCheap Local: {reason}\nSource build: {SOURCE}")
+PY

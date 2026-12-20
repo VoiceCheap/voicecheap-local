@@ -1,4 +1,5 @@
 import { renameSyncWithRetry } from './rename-retry';
+import { assertLocalStorage } from './local-storage';
 import { localDataIdentity } from './local-data-identity';
 import { decideMissingRuntime, runtimeWasInstalled } from './runtime-repair';
 import { windowsRocmInstalled, windowsRocmRequested } from './runtime-windows-rocm';
@@ -78,7 +79,6 @@ import {
 import { MAX_MSG_CHARS } from '../shared/utils/bugReportDocument';
 import { availableBackendPort } from './backend-port';
 import { scopedStorage, scopedStorageEnv, type ScopedStorage } from './storage-scope';
-import { legacyStorageEnv } from './legacy-storage';
 import { spawn, spawnSync, type ChildProcess, type StdioOptions } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import {
@@ -121,7 +121,7 @@ import {
 } from './setup-downloads';
 import { scrubText } from '../shared/utils/scrub';
 import { SUPERVISE_ACTIVE_MS as SUPERVISE_POLL_MS, superviseDelayMs } from './supervise-cadence';
-import { DEFAULT_BACKEND_PORT } from '../../../config/app-config.mjs';
+import { DEFAULT_BACKEND_PORT, PRODUCT_NAME } from '../../../config/app-config.mjs';
 
 const DEFAULT_BUDGET_S = 300;
 const READY_POLL_SCHEDULE_MS = [40, 80, 120, 200, 300, 500] as const;
@@ -131,7 +131,7 @@ export function readyPollDelayMs(attempt: number): number {
   const index = Math.min(Math.max(0, attempt), READY_POLL_SCHEDULE_MS.length - 1);
   return READY_POLL_SCHEDULE_MS[index];
 }
-/** Allow another VoiceStudio shell to take ownership without showing a false crash. */
+/** Allow another VoiceCheap Local shell to take ownership without showing a false crash. */
 const REPLACEMENT_ATTACH_GRACE_MS = 10_000;
 const PROBE_TIMEOUT_MS = 1500;
 const SHUTDOWN_INTENT_TIMEOUT_MS = 1000;
@@ -178,7 +178,6 @@ export function bindFailureFromLog(text: string): 'in_use' | 'denied' | null {
   return null;
 }
 const POSIX_SIGKILL_AFTER_MS = 2000;
-const TAURI_APP_ID = 'com.debpalash.omnivoice-studio';
 const RUNTIME_LOCATION_FILE = 'runtime-location.json';
 const RUNTIME_PREFERENCES_FILE = 'runtime-preferences.json';
 const RUNTIME_REGIONS = new Set<RuntimeRegion>(['auto', 'global', 'china', 'russia', 'restricted']);
@@ -415,50 +414,6 @@ interface SpawnPlan {
   cwd: string;
 }
 
-interface LegacyInstallConfig {
-  install_mode?: string;
-  installMode?: string;
-  env_dir?: string | null;
-  envDir?: string | null;
-  portable_dir?: string | null;
-  portableDir?: string | null;
-}
-
-function legacyTauriRoots(): string[] {
-  if (process.platform === 'win32') {
-    return [process.env.LOCALAPPDATA, process.env.APPDATA]
-      .filter((value): value is string => Boolean(value))
-      .map((root) => join(root, TAURI_APP_ID));
-  }
-  if (process.platform === 'darwin')
-    return [join(homedir(), 'Library', 'Application Support', TAURI_APP_ID)];
-  return [
-    join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), TAURI_APP_ID),
-    join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), TAURI_APP_ID),
-  ];
-}
-
-/** Candidate Tauri project roots, including its configured custom/portable location. */
-export function legacyTauriRuntimeProjects(): string[] {
-  const projects: string[] = [];
-  for (const root of legacyTauriRoots()) {
-    let config: LegacyInstallConfig = {};
-    try {
-      config = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8')) as LegacyInstallConfig;
-    } catch {
-      /* A default install may not have written configuration yet. */
-    }
-    const mode = config.install_mode ?? config.installMode;
-    const portable = config.portable_dir ?? config.portableDir;
-    const custom = config.env_dir ?? config.envDir;
-    if (mode === 'portable' && portable?.trim())
-      projects.push(join(portable.trim(), 'env', 'project'));
-    else if (custom?.trim()) projects.push(join(custom.trim(), 'project'));
-    projects.push(join(root, 'project'));
-  }
-  return [...new Set(projects.map((project) => resolve(project)))];
-}
-
 function defaultRuntimeRoot(): string {
   return join(app.getPath('userData'), 'runtime');
 }
@@ -468,6 +423,7 @@ function storedRuntimeLocation(): RuntimeLocationConfig | null {
     const parsed = JSON.parse(
       readFileSync(join(app.getPath('userData'), RUNTIME_LOCATION_FILE), 'utf8'),
     ) as { root?: unknown; owned?: unknown; scoped?: unknown; existing?: unknown };
+    if (typeof parsed.root === 'string') assertLocalStorage(parsed.root);
     return typeof parsed.root === 'string' && isAbsolute(parsed.root)
       ? {
           root: resolve(parsed.root),
@@ -532,9 +488,9 @@ function scopedRuntimeRoot(): string | null {
 
 function selectedRuntimeRoot(parent: string): string {
   const selected = resolve(parent);
-  return basename(selected).toLocaleLowerCase('en-US') === 'voicestudio'
+  return basename(selected).toLocaleLowerCase('en-US') === PRODUCT_NAME.toLocaleLowerCase('en-US')
     ? selected
-    : join(selected, 'VoiceStudio');
+    : join(selected, PRODUCT_NAME);
 }
 
 /** File-manager metadata a new folder can hold; it is not another installation's data. */
@@ -590,8 +546,8 @@ export async function resolveSpawnPlan(
     if (hostIssue === 'unsupported_platform' || hostIssue === 'wrong_architecture') {
       return {
         error:
-          'This Intel Mac cannot run the local VoiceStudio backend: PyTorch no longer publishes ' +
-          'Intel-Mac wheels. Connect the app to a VoiceStudio backend on another computer, or ' +
+          'This Intel Mac cannot run the VoiceCheap Local backend: PyTorch no longer publishes ' +
+          'Intel-Mac wheels. Connect the app to a VoiceCheap Local backend on another computer, or ' +
           'use the Apple Silicon build on an Apple Silicon Mac.',
         setupIssue: 'unsupported_platform',
       };
@@ -640,9 +596,9 @@ export async function resolveSpawnPlan(
   if (hostIssue === 'unsupported_platform') {
     return {
       error:
-        'This Intel Mac cannot run the local VoiceStudio backend: PyTorch no longer publishes ' +
+        'This Intel Mac cannot run the VoiceCheap Local backend: PyTorch no longer publishes ' +
         'Intel-Mac wheels, so `bun run setup:api` cannot install it. Connect the app to a ' +
-        'VoiceStudio backend on another computer, or run the backend on an Apple Silicon Mac, ' +
+        'VoiceCheap Local backend on another computer, or run the backend on an Apple Silicon Mac, ' +
         'Windows or Linux.',
       setupIssue: 'unsupported_platform',
     };
@@ -666,8 +622,8 @@ export async function resolveSpawnPlan(
     if (!existsSync(join(root, 'pyproject.toml'))) {
       return {
         error:
-          `The Python environment in ${root} is missing (no ${relative(root, python)}), and this is not a VoiceStudio source checkout. ` +
-          'Install VoiceStudio from the release installer, or clone the repository and run `bun run setup:api` inside it.',
+          `The Python environment in ${root} is missing (no ${relative(root, python)}), and this is not a VoiceCheap Local source checkout. ` +
+          'Install VoiceCheap Local from the release installer, or clone the repository and run `bun run setup:api` inside it.',
       };
     }
     return {
@@ -710,11 +666,8 @@ function childEnv(
   _region: RuntimeRegion = 'auto',
   platform = process.platform,
 ): NodeJS.ProcessEnv {
-  const bundled = app.isPackaged && !runtimeSetupSupported();
-  const env: NodeJS.ProcessEnv = {
-    ...(app.isPackaged && !bundled ? legacyStorageEnv(legacyTauriRoots()) : {}),
-    ...process.env,
-  };
+  // Only this profile's preferences and explicit overrides may select storage.
+  const env: NodeJS.ProcessEnv = { ...process.env };
   const scopedRoot = app.isPackaged ? scopedRuntimeRoot() : null;
   if (scopedRoot) {
     Object.assign(env, scopedStorageEnv(scopedRoot, env));
@@ -743,6 +696,11 @@ function childEnv(
   }
   // Arms backend/core/parent_liveness.py: stdin EOF == "the shell is gone".
   env.OMNIVOICE_DESKTOP_CONTAINED = '1';
+  // Pass only the launcher's selected storage through the Python startup boundary.
+  for (const key of ['DATA_DIR', 'ENV_FILE', 'CACHE_DIR', 'ENGINES_DIR']) {
+    const value = env['OMNIVOICE_' + key];
+    if (value) env['VOICECHEAP_LOCAL_' + key] = value;
+  }
   env.OMNIVOICE_PORT = String(port);
   // The dev renderer is served by Vite on a real port; tell the backend so
   // Settings -> Sharing reports it. Packaged builds serve app:// (no port).
@@ -886,7 +844,7 @@ export function spawnFailureMessage(
   if (code === 'ETIMEDOUT') {
     // The OS gave up starting the program (on macOS, posix_spawn times out when its
     // security check of the executable stalls); Node throws a bare `spawn ETIMEDOUT` (#4035).
-    return `Could not start ${command}: ${detail}. The system did not start it in time, which usually clears after restarting the computer. Restart it, then open VoiceStudio again.`;
+    return `Could not start ${command}: ${detail}. The system did not start it in time, which usually clears after restarting the computer. Restart it, then open VoiceCheap Local again.`;
   }
   const launchRejected = ['ENOENT', 'UNKNOWN', 'EACCES', 'EPERM'].includes(code ?? '');
   if (!launchRejected) return `Could not start ${command}: ${detail}`;
@@ -900,7 +858,7 @@ export function spawnFailureMessage(
   // adds its localized permission/security hint to this diagnostic.
   if (runtimeOwned && code !== 'ENOENT') return `Could not start ${command}: ${detail}`;
   return runtimeOwned
-    ? `Could not start ${command}: ${detail}. Install or repair the local runtime, then restart VoiceStudio.`
+    ? `Could not start ${command}: ${detail}. Install or repair the local runtime, then restart VoiceCheap Local.`
     : `Could not start ${command}: ${detail}. Check that the program exists and can be launched, then try again.`;
 }
 
@@ -987,14 +945,20 @@ export interface BackendLogTail {
  * `get_app_data_dir` does, from the env the child was spawned with (packaged
  * and scoped installs set `OMNIVOICE_DATA_DIR` only there): an explicit
  * `OMNIVOICE_DATA_DIR` wins, then the platform default
- * (`~/Library/Application Support/OmniVoice` on macOS, `%APPDATA%/OmniVoice`
- * on Windows, `~/.omnivoice` on Linux). A relative directory is relative to
+ * (`~/Library/Application Support/VoiceCheap Local/data` on macOS, `%APPDATA%/VoiceCheap Local/data`
+ * on Windows, `~/.voicecheap-local` on Linux). A relative directory is relative to
  * the child's cwd, as the backend sees it. The backend writes this log
  * independently of the output the shell captured, so it is the evidence that
  * survives a silent readiness timeout.
  */
 function backendLogPath(launch: Pick<BackendLaunchLog, 'env' | 'cwd'>): string {
   return join(backendDataDir(launch), 'omnivoice.log');
+}
+
+function defaultBackendDataDir(platform: NodeJS.Platform, base: string): string {
+  if (platform === 'darwin') return join(base, 'Library', 'Application Support', PRODUCT_NAME, 'data');
+  if (platform === 'win32') return join(base, PRODUCT_NAME, 'data');
+  return join(base, '.voicecheap-local');
 }
 
 /** The backend's DATA_DIR for one launch (backend/core/config.py `get_app_data_dir`). */
@@ -1004,13 +968,9 @@ export function backendDataDir(
 ): string {
   const { env } = launch;
   const custom = env.OMNIVOICE_DATA_DIR?.trim();
-  const dataDir = custom
-    ? custom
-    : platform === 'darwin'
-      ? join(homedir(), 'Library', 'Application Support', 'OmniVoice')
-      : platform === 'win32'
-        ? join(env.APPDATA ?? '', 'OmniVoice')
-        : join(homedir(), '.omnivoice');
+  const home = (platform === 'win32' ? env.USERPROFILE : env.HOME) || homedir();
+  const base = platform === 'win32' ? env.APPDATA || join(home, 'AppData', 'Roaming') : home;
+  const dataDir = custom || defaultBackendDataDir(platform, base);
   return resolve(launch.cwd || '.', dataDir);
 }
 
@@ -1054,7 +1014,7 @@ async function startupEnvPreservesDataRoot(
     const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size));
     return (
       !text.includes('\0') &&
-      !/OMNIVOICE_(?:DATA_DIR|ENV_FILE)/i.test(text) &&
+      !/(?:OMNIVOICE|VOICECHEAP_LOCAL)_(?:DATA_DIR|ENV_FILE)/i.test(text) &&
       (!derivesDefault || !DEFAULT_DATA_SELECTOR_KEY.test(text))
     );
   } catch (error) {
@@ -1106,14 +1066,8 @@ async function launchDataRootEstablished(launch: BackendLaunchLog): Promise<stri
   // Node's parent home nor a relative/missing selector proves Python's root.
   if (derivesDefault && (!selector || selector !== selector.trim() || !isAbsolute(selector)))
     return;
-  const dataDirectory =
-    raw ||
-    (process.platform === 'darwin'
-      ? join(selector!, 'Library', 'Application Support', 'OmniVoice')
-      : process.platform === 'win32'
-        ? join(selector!, 'OmniVoice')
-        : join(selector!, '.omnivoice'));
-  const savedEnv = launch.env.OMNIVOICE_ENV_FILE || join(home!, '.config', 'omnivoice', 'env');
+  const dataDirectory = raw || defaultBackendDataDir(process.platform, selector!);
+  const savedEnv = launch.env.OMNIVOICE_ENV_FILE || join(home!, '.config', 'voicecheap-local', 'env');
   const paths = new Set([resolve(launch.cwd, savedEnv), join(launch.cwd, 'backend', '.env')]);
   let directory = resolve(launch.cwd);
   // find_dotenv walks from backend/main.py to the filesystem root. A present
@@ -1396,7 +1350,7 @@ export class BackendSupervisor extends EventEmitter<{
   async getSetupDiagnostics(): Promise<string> {
     return scrubSetupText(
       [
-        `VoiceStudio ${__APP_VERSION__} (build ${__BUILD_COMMIT__}) setup diagnostics`,
+        `VoiceCheap Local ${__APP_VERSION__} (build ${__BUILD_COMMIT__}) setup diagnostics`,
         `Exported: ${new Date().toISOString()}`,
         `OS: ${process.platform} ${release()} (${process.arch})`,
         `Stage: ${this.stage}; phase: ${this.setupPhase}; region: ${this.runtimeRegion}`,
@@ -1834,7 +1788,7 @@ export class BackendSupervisor extends EventEmitter<{
     this.setupProgress.reset();
     this.setupFailedDownloadSource = null;
     this.setupLog.append(
-      `Setup attempt: VoiceStudio ${__APP_VERSION__}; ${process.platform}/${process.arch}; region: ${this.runtimeRegion}`,
+      `Setup attempt: VoiceCheap Local ${__APP_VERSION__}; ${process.platform}/${process.arch}; region: ${this.runtimeRegion}`,
     );
     this.setStage('installing', { message: undefined });
     const stopWatching = this.watchSetupDownloads(gen, controller.signal);
@@ -1882,7 +1836,7 @@ export class BackendSupervisor extends EventEmitter<{
         !samePath(runtimeRoot, defaultRuntimeRoot())
       ) {
         // Electron may create or replace runtime files from this point forward.
-        // Keep reused Tauri environments unowned so uninstall never removes them.
+        // Keep pre-existing environments unowned so uninstall never removes them.
         writeRuntimeLocation(runtimeRoot, true);
       }
       await installRuntime(
@@ -2163,7 +2117,7 @@ export class BackendSupervisor extends EventEmitter<{
     if (gen !== this.generation) return;
     if (!stopped) {
       // Two installs must not share one folder, so don't start the CPU one.
-      const message = 'Could not stop the running download. Restart VoiceStudio and try again.';
+      const message = 'Could not stop the running download. Restart VoiceCheap Local and try again.';
       this.pushLog('err', message);
       this.setupIssue = 'install_stuck';
       this.setStage('setup_required', { message });
@@ -2208,6 +2162,7 @@ export class BackendSupervisor extends EventEmitter<{
       samePath(runtimeRoot, defaultRuntimeRoot()) ||
       Boolean(configured?.owned && samePath(configured.root, runtimeRoot));
     if (!owned) throw new Error('Runtime cleanup refused for an unowned environment');
+    assertLocalStorage(project);
     this.runtimeProject = project;
     const gen = this.generation;
     this.cleaningRuntime = true;
@@ -2248,7 +2203,7 @@ export class BackendSupervisor extends EventEmitter<{
    * Whether "Restart on CPU" can work: our own local backend crashed, and the
    * stored Settings choice decides its device. An `OMNIVOICE_DEVICE` the user
    * set in the environment wins over Settings, and a custom
-   * `OMNIVOICE_BACKEND_CMD` may not read VoiceStudio's settings at all, so
+   * `OMNIVOICE_BACKEND_CMD` may not read VoiceCheap Local's settings at all, so
    * writing them would not help in either case.
    */
   private cpuRestartAvailable(): boolean {
@@ -2391,6 +2346,7 @@ export class BackendSupervisor extends EventEmitter<{
       throw new Error('runtime_location_unavailable');
     const defaultRoot = defaultRuntimeRoot();
     const root = parent === null ? defaultRoot : selectedRuntimeRoot(parent);
+    if (parent !== null) assertLocalStorage(root);
     const locationFile = join(app.getPath('userData'), RUNTIME_LOCATION_FILE);
     if (samePath(root, defaultRoot)) {
       rmSync(locationFile, { force: true });
@@ -2581,39 +2537,15 @@ export class BackendSupervisor extends EventEmitter<{
     /** Why the selected project is not usable, when it was checked. */
     reason?: string;
   }> {
-    const bundle = backendRoot();
-    const own = join(defaultRuntimeRoot(), 'project');
-    const configuredRoot = storedRuntimeRoot();
-    const configured = configuredRoot ? join(configuredRoot, 'project') : null;
-    // Explicit selection is authoritative, including when it needs setup.
-    const candidates = (
-      configured ? [configured] : [this.runtimeProject, own, ...legacyTauriRuntimeProjects()]
-    ).filter((candidate): candidate is string => Boolean(candidate));
-    const selected = configured ?? own;
-    let selectedRefusal: RuntimeLaunchRefusedError | undefined;
+    // Never stage this fork's sources or repair dependencies in another product's venv.
+    const project = join(storedRuntimeRoot() ?? defaultRuntimeRoot(), 'project');
+    this.runtimeProject = project;
     let reason: string | undefined;
-    // Only the selected project's reason is reported: legacy candidates are optional.
-    const noteReason = (project: string) => (why: string) => {
-      if (samePath(project, selected)) reason = why;
-    };
-    for (const project of new Set(candidates.map((candidate) => resolve(candidate)))) {
-      try {
-        if (await runtimeProjectReady(bundle, project, noteReason(project))) {
-          this.runtimeProject = project;
-          rememberTorchVariant();
-          if (project !== own && project !== configured)
-            this.pushLog('out', `Reusing compatible Tauri runtime: ${project}`);
-          return { project, ready: true };
-        }
-      } catch (error) {
-        if (!(error instanceof RuntimeLaunchRefusedError)) throw error;
-        // A legacy candidate must not prevent setup or reuse of another one.
-        if (samePath(project, selected)) selectedRefusal = error;
-      }
-    }
-    this.runtimeProject = selected;
-    if (selectedRefusal) throw selectedRefusal;
-    return { project: this.runtimeProject, ready: false, reason };
+    const ready = await runtimeProjectReady(backendRoot(), project, (why) => {
+      reason = why;
+    });
+    if (ready) rememberTorchVariant();
+    return { project, ready, reason };
   }
 
   private emitStatus(): void {
@@ -2864,7 +2796,7 @@ export class BackendSupervisor extends EventEmitter<{
     signal: NodeJS.Signals | null,
   ): Promise<void> {
     const exitedAt = Date.now();
-    // A second VoiceStudio shell can deliberately replace this child between
+    // A second VoiceCheap Local shell can deliberately replace this child between
     // process exit and its own listener becoming ready. Treat that handoff as
     // attachment, not a crash, and keep renderer requests paused meanwhile.
     this.setStage('attaching', { managed: false, message: undefined });
@@ -2875,7 +2807,7 @@ export class BackendSupervisor extends EventEmitter<{
         if (gen !== this.generation || this.shuttingDown) return;
         this.exitCode = undefined;
         this.exitSignal = undefined;
-        this.pushLog('out', 'Attached to the replacement VoiceStudio backend.');
+        this.pushLog('out', 'Attached to the replacement VoiceCheap Local backend.');
         await this.markReady(gen, { managed: false, message: undefined }, true);
         return;
       }
@@ -2900,7 +2832,7 @@ export class BackendSupervisor extends EventEmitter<{
       code === EXIT_PORT_IN_USE ? 'in_use' : bindFailureFromLog(this.childLog.join('\n'));
     if (bindFailure === 'in_use') {
       this.setStage('port_in_use', {
-        message: `Port ${this.port} is already in use by another process. Stop it or set OMNIVOICE_PORT.`,
+        message: `Port ${this.port} is already in use by another process. Stop it or set VOICECHEAP_LOCAL_PORT.`,
       });
       return;
     }
@@ -2909,7 +2841,7 @@ export class BackendSupervisor extends EventEmitter<{
         message:
           `Windows or another program refused access to port ${this.port}. It is often in a reserved ` +
           'port range (Hyper-V, WSL, Docker) - run "netsh interface ipv4 show excludedportrange protocol=tcp" ' +
-          'to check - or held exclusively. Set OMNIVOICE_PORT to a free port and restart.',
+          'to check - or held exclusively. Set VOICECHEAP_LOCAL_PORT to a free port and restart.',
       });
       return;
     }
@@ -2996,8 +2928,7 @@ export class BackendSupervisor extends EventEmitter<{
    * install already running.
    */
   /**
-   * Whether the resolved runtime project is one this install created. A
-   * compatible legacy Tauri project can be adopted as the runtime; a crash-time
+   * Whether the resolved runtime project is one this install created. A crash-time
    * repair must never run `uv sync` inside files another install owns.
    */
   private ownsRuntimeProject(): boolean {
@@ -3039,6 +2970,26 @@ export class BackendSupervisor extends EventEmitter<{
       // is left alone and the launch reports the port as in use instead.
       // Remote backends were chosen explicitly and may predate the marker.
       const marked = Boolean(res.headers.get('x-omnivoice-backend'));
+      // Upstream also stamps x-omnivoice-backend. Check the manifest-derived
+      // API title before accepting a local listener. A starting server returns
+      // 503 until its schema is available. Steady-state polls stay /health only.
+      if (
+        !this.remoteUrl &&
+        marked &&
+        res.ok &&
+        (this.stage === 'attaching' || this.stage === 'starting' || RECOVERABLE_STAGES.has(this.stage))
+      ) {
+        const schema = await fetch(baseUrl + '/openapi.json', {
+          headers: this.requestHeaders(),
+          signal: AbortSignal.timeout(10_000),
+          redirect: 'error',
+        });
+        const api = schema.ok ? ((await schema.json()) as { info?: { title?: string } }) : null;
+        if (api?.info?.title !== PRODUCT_NAME + ' API') {
+          this.lastProbeOutcome = 'refused';
+          return false;
+        }
+      }
       if (identityOnly) return marked;
       if (!this.remoteUrl && !marked) {
         this.lastProbeOutcome = 'refused';

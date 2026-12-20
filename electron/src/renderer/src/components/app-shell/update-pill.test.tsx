@@ -183,14 +183,31 @@ describe('UpdatePill', () => {
     expect(await screen.findByText('update.error_verify')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'update.download_manually' }));
     await waitFor(() =>
-      expect(mocks.openExternal).toHaveBeenCalledWith(
-        'https://github.com/debpalash/VoiceStudio/releases/tag/v0.5.3',
+      expect(mocks.openExternal).toHaveBeenCalledExactlyOnceWith(
+        'https://github.com/VoiceCheap/voicecheap-local/releases/tag/v0.5.3',
       ),
     );
     fireEvent.click(pill()!);
     fireEvent.click(await screen.findByRole('button', { name: 'update.retry' }));
     await waitFor(() => expect(mocks.check).toHaveBeenCalledOnce());
     expect(mocks.download).toHaveBeenCalledOnce();
+  });
+
+  test('manual recovery ignores an untrusted version without checking, downloading or installing', async () => {
+    renderPill({ status: 'error', availableVersion: '1.2.3?file=private', errorKind: 'check' });
+    await waitFor(() => expect(pill()).toHaveTextContent('update.retry'));
+    fireEvent.click(pill()!);
+    const manual = await screen.findByRole('button', { name: 'update.download_manually' });
+    expect(mocks.openExternal).not.toHaveBeenCalled();
+    fireEvent.click(manual);
+    await waitFor(() =>
+      expect(mocks.openExternal).toHaveBeenCalledExactlyOnceWith(
+        'https://github.com/VoiceCheap/voicecheap-local/releases',
+      ),
+    );
+    expect(mocks.check).not.toHaveBeenCalled();
+    expect(mocks.download).not.toHaveBeenCalled();
+    expect(mocks.install).not.toHaveBeenCalled();
   });
 
   test('failed: Later clears the error', async () => {

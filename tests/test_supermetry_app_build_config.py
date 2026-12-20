@@ -27,21 +27,26 @@ def node_config(env):
     return json.loads(result.stdout)
 
 
-@pytest.mark.parametrize("host,accepted", [
-    ("https://app.supermetry.com", True), ("https://collector.example:8443/", True),
-    ("http://localhost:7777", True), ("http://127.0.0.1:7777", True), ("http://[::1]:7777", True),
-    ("http://127.1", False), ("http://2130706433", False), ("http://localhost.", False),
-    ("http://collector.example", False), ("https://collector.example/path", False),
-    ("https://key@collector.example", False), ("https://collector.example?key=value", False),
-    ("https://collector.example#secret", False), ("https://collector.example:invalid", False),
-    ("", False),
+@pytest.mark.parametrize("host", [
+    "https://app.supermetry.com",
+    "https://collector.example:8443/",
+    "http://localhost:7777",
+    "http://127.0.0.1:7777",
+    "http://[::1]:7777",
+    "http://127.1",
+    "http://2130706433",
+    "http://localhost.",
+    "http://collector.example",
+    "https://collector.example/path",
+    "https://key@collector.example",
+    "https://collector.example?key=value",
+    "https://collector.example#secret",
+    "https://collector.example:invalid",
+    "",
 ])
-def test_python_and_electron_build_metadata_agree_on_transport_policy(host, accepted):
+def test_local_builds_always_exclude_provider_configuration(host):
     env = {"SUPERMETRY_APP_ID": "fixtureapp123", "SUPERMETRY_INGEST_KEY": "smk_" + "a" * 39, "SUPERMETRY_APP_HOST": host}
-    python = build.generated_config(env)
-    assert python == node_config(env)
-    assert ("host" in python) is accepted
-    assert python["diagnostics"]["sessionPings"] is False
+    assert build.generated_config(env) == node_config(env) == {"diagnostics": {"sessionPings": False}}
 
 
 @pytest.mark.parametrize("env", [{}, {"SUPERMETRY_APP_ID": "short"}, {"SUPERMETRY_INGEST_KEY": "smk_" + "0" * 39}, {"SUPERMETRY_APP_ID": "UPPERCASE", "SUPERMETRY_INGEST_KEY": "wrong"}])
@@ -49,19 +54,20 @@ def test_missing_or_invalid_credentials_are_absent_without_error(env):
     assert build.generated_config(env) == node_config(env) == {"diagnostics": {"sessionPings": False}}
 
 
-def test_build_flag_is_explicit_and_defaults_off():
+def test_build_flag_cannot_enable_session_pings():
     for value in ("", "0", "true", "yes", "1"):
         env = {"SUPERMETRY_DIAGNOSTICS_SESSION_PINGS": value}
-        assert build.generated_config(env) == node_config(env) == {"diagnostics": {"sessionPings": value == "1"}}
+        assert build.generated_config(env) == node_config(env) == {"diagnostics": {"sessionPings": False}}
 
 
-def test_cli_never_prints_key_and_credential_free_rebuild_erases_old_metadata(tmp_path):
+def test_cli_never_embeds_or_prints_a_key_and_rebuild_erases_old_metadata(tmp_path):
     output = tmp_path / "supermetry-app.generated.json"
     env = {key: value for key, value in os.environ.items() if not key.startswith("SUPERMETRY_")}
     key = "smk_" + "b" * 39
     with_key = subprocess.run([shutil.which("python3") or "python", str(ROOT / "scripts/generate_supermetry_config.py"), "--output", str(output)], env={**env, "SUPERMETRY_APP_ID": "fixtureapp123", "SUPERMETRY_INGEST_KEY": key}, capture_output=True, text=True, check=True)
     assert not with_key.stdout and not with_key.stderr
-    assert json.loads(output.read_text(encoding="utf-8"))["ingest_key"] == key
+    assert json.loads(output.read_text(encoding="utf-8")) == {"diagnostics": {"sessionPings": False}}
+    output.write_text(json.dumps({"ingest_key": key, "diagnostics": {"sessionPings": True}}), encoding="utf-8")
     build.write_config(output, {})
     assert json.loads(output.read_text(encoding="utf-8")) == {"diagnostics": {"sessionPings": False}}
     if os.name != "nt":
@@ -78,27 +84,10 @@ def test_generated_config_is_git_ignored_and_excluded_from_web_and_preload_defin
     assert "__SUPERMETRY_APP_CONFIG__" in source.split("main: {", 1)[1].split("preload: {", 1)[0]
 
 
-def test_release_artifact_jobs_receive_only_build_time_intake_credentials():
-    import yaml
-    jobs = {"electron-release.yml": ["package"], "electron-build.yml": ["package"],
-        "mobile-release.yml": ["android", "ios"], "ios-testflight.yml": ["testflight"],
-        "android-play-internal.yml": ["play-internal"], "mac-app-store.yml": ["package"],
-        "microsoft-store.yml": ["package"], "snap-store.yml": ["package"]}
-    for filename, names in jobs.items():
-        workflow = yaml.safe_load((ROOT / ".github/workflows" / filename).read_text(encoding="utf-8"))
-        for name in names:
-            job = workflow["jobs"][name]
-            assert not any(key.startswith("SUPERMETRY_") for key in job.get("env", {}))
-            configured = [step for step in job["steps"] if "SUPERMETRY_APP_ID" in step.get("env", {})]
-            assert configured, (filename, name)
-            for step in configured:
-                env = step["env"]
-                assert env["SUPERMETRY_APP_ID"] == "${{ secrets.SUPERMETRY_APP_ID }}"
-                assert env["SUPERMETRY_INGEST_KEY"] == "${{ secrets.SUPERMETRY_INGEST_KEY }}"
-                assert env["SUPERMETRY_APP_HOST"] == "${{ vars.SUPERMETRY_APP_HOST || secrets.SUPERMETRY_APP_HOST }}"
-                assert "SUPERMETRY_DIAGNOSTICS_SESSION_PINGS" not in env
-                assert "bun run check:electron" not in step.get("run", "")
-                assert not any(command in step.get("run", "") for command in ("bun run test", "vp test", "pytest", "testDebugUnitTest"))
+def test_local_release_workflows_do_not_provision_analytics_credentials():
+    for pattern in ("*.yml", "*.yaml"):
+        for workflow in (ROOT / ".github/workflows").glob(pattern):
+            assert "SUPERMETRY_" not in workflow.read_text(encoding="utf-8"), workflow.name
 
 
 def test_no_workflow_reads_app_credentials_from_public_repository_variables():

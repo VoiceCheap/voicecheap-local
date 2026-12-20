@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => ({
   pinCpu: vi.fn(async (_dataDir: string) => {}),
 }));
 vi.mock('./compute-device-pref', () => ({ pinComputeDeviceToCpu: mocks.pinCpu }));
-vi.mock('electron', () => ({ app: { isPackaged: true, getPath: () => '/private/voicestudio' } }));
+vi.mock('electron', () => ({ app: { isPackaged: true, getPath: () => '/private/VoiceCheap Local' } }));
 // The setup screen's hardware line follows the torch choice in the environment.
 // Probes stay pending until a test settles them, so a race can be ordered.
 const hardwareProbes = vi.hoisted(
@@ -249,8 +249,10 @@ it('waits for a terminal-owned backend during startup without spawning or stagin
   vi.stubGlobal(
     'fetch',
     vi.fn(
-      async () =>
-        new Response(JSON.stringify({ status: ready ? 'ok' : 'starting', version: 'test' }), {
+      async (url: string) =>
+        url.endsWith('/openapi.json')
+          ? Response.json({ info: { title: 'VoiceCheap Local API' } })
+          : new Response(JSON.stringify({ status: ready ? 'ok' : 'starting', version: 'test' }), {
           status: ready ? 200 : 503,
           headers: { 'x-omnivoice-backend': 'test' },
         }),
@@ -380,8 +382,10 @@ it('attaches to a healthy replacement instead of reporting its exited child as c
   const fetchMock = vi
     .fn()
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockResolvedValue(
-      new Response(JSON.stringify({ status: 'ok', version: '0.5.2' }), {
+    .mockImplementation(async (url: string) =>
+      url.endsWith('/openapi.json')
+        ? Response.json({ info: { title: 'VoiceCheap Local API' } })
+        : new Response(JSON.stringify({ status: 'ok', version: '0.5.2' }), {
         status: 200,
         headers: { 'content-type': 'application/json', 'x-omnivoice-backend': '0.5.2' },
       }),
@@ -410,7 +414,7 @@ it('attaches to a healthy replacement instead of reporting its exited child as c
   expect(supervisor.status.stage).toBe('ready');
   expect(supervisor.status.managed).toBe(false);
   expect(supervisor.status.exitCode).toBeUndefined();
-  expect(supervisor.status.logTail).toContain('Attached to the replacement VoiceStudio backend.');
+  expect(supervisor.status.logTail).toContain('Attached to the replacement VoiceCheap Local backend.');
   await supervisor.shutdown();
   vi.useRealTimers();
 });
@@ -946,7 +950,7 @@ it.each([true, false])(
   'preserves a selected unowned runtime (project exists: %s)',
   async (projectExists) => {
     const { resolve, join } = await import('node:path');
-    const selected = resolve('/selected/VoiceStudio');
+    const selected = resolve('/selected/VoiceCheap Local');
     mocks.runtimeConfig = { root: selected, owned: false };
     mocks.existingProject = projectExists;
     mocks.existingRoot = true;
@@ -969,7 +973,7 @@ it.each([true, false])(
     ).toBe(true);
     expect(mocks.install).not.toHaveBeenCalled();
     await supervisor.setupRuntime();
-    expect(mocks.install.mock.calls[0][1]).toBe(join('/private/voicestudio', 'runtime', 'project'));
+    expect(mocks.install.mock.calls[0][1]).toBe(join('/private/VoiceCheap Local', 'runtime', 'project'));
     expect(mocks.runtimeConfig?.root).not.toBe(selected);
     expect(mocks.rm).not.toHaveBeenCalled();
     expect(mocks.stage).not.toHaveBeenCalled();
@@ -981,7 +985,7 @@ it.each(['.DS_Store', 'desktop.ini'])(
   'preserves a selected runtime containing a metadata-named directory (%s)',
   async (name) => {
     const { resolve, join } = await import('node:path');
-    const selected = resolve('/selected/VoiceStudio');
+    const selected = resolve('/selected/VoiceCheap Local');
     mocks.runtimeConfig = { root: selected, owned: false };
     mocks.existingProject = false;
     mocks.rootEntries = [name];
@@ -1006,7 +1010,7 @@ it.each(['.DS_Store', 'desktop.ini'])(
     ).toBe(true);
     expect(mocks.install).not.toHaveBeenCalled();
     await supervisor.setupRuntime();
-    expect(mocks.install.mock.calls[0][1]).toBe(join('/private/voicestudio', 'runtime', 'project'));
+    expect(mocks.install.mock.calls[0][1]).toBe(join('/private/VoiceCheap Local', 'runtime', 'project'));
     expect(mocks.runtimeConfig?.root).not.toBe(selected);
     expect(mocks.rm).not.toHaveBeenCalled();
     expect(mocks.stage).not.toHaveBeenCalled();
@@ -1016,7 +1020,7 @@ it.each(['.DS_Store', 'desktop.ini'])(
 
 async function pickLocationAndSetUp(entries: string[]) {
   const { resolve } = await import('node:path');
-  const selected = resolve('/selected/VoiceStudio');
+  const selected = resolve('/selected/VoiceCheap Local');
   mocks.existingRoot = true;
   mocks.rootEntries = entries;
   mocks.rootEntryIsFile = false;
@@ -1081,7 +1085,7 @@ it('still cleans up the folders setup created in a chosen location', async () =>
 
 it('installs into a newly selected custom destination that does not yet exist', async () => {
   const { resolve, join } = await import('node:path');
-  const selected = resolve('/selected/VoiceStudio');
+  const selected = resolve('/selected/VoiceCheap Local');
   mocks.runtimeConfig = { root: selected, owned: false };
   mocks.install.mockRejectedValue(new Error('offline'));
   vi.stubGlobal(
@@ -1106,7 +1110,7 @@ it.each([[[] as string[]], [['.DS_Store', 'desktop.ini']]])(
     // The folder picker lets users create the destination ("New Folder"), so an
     // empty selected root is new, not another installation to preserve.
     const { resolve, join } = await import('node:path');
-    const selected = resolve('/selected/VoiceStudio');
+    const selected = resolve('/selected/VoiceCheap Local');
     mocks.runtimeConfig = { root: selected, owned: false };
     mocks.existingRoot = true;
     mocks.rootEntries = entries;
@@ -1130,7 +1134,7 @@ it.each([[[] as string[]], [['.DS_Store', 'desktop.ini']]])(
 
 it('reuses a healthy default runtime after explicit setup leaves an unowned environment', async () => {
   const { resolve, join } = await import('node:path');
-  mocks.runtimeConfig = { root: resolve('/selected/VoiceStudio'), owned: false };
+  mocks.runtimeConfig = { root: resolve('/selected/VoiceCheap Local'), owned: false };
   mocks.existingRoot = true;
   mocks.ready.mockResolvedValue(true);
   mocks.dependencies.mockImplementation(async (project?: string) => !project?.includes('selected'));
@@ -1149,7 +1153,7 @@ it('reuses a healthy default runtime after explicit setup leaves an unowned envi
   await supervisor.setupRuntime();
   expect(mocks.install).not.toHaveBeenCalled();
   expect(mocks.dependencies).toHaveBeenCalledWith(
-    join('/private/voicestudio', 'runtime', 'project'),
+    join('/private/VoiceCheap Local', 'runtime', 'project'),
   );
   expect(restart).toHaveBeenCalledOnce();
   restart.mockRestore();

@@ -1,11 +1,11 @@
 # Base image for the Python/PyTorch runtime stage. The default builds the
-# CUDA variant; CI also builds a ROCm/AMD variant (issue #1165) by overriding:
+# amd64 CUDA variant, usable on CPU too. For ROCm/AMD override both args:
 #   BASE_IMAGE=rocm/pytorch:rocm7.2.4_ubuntu24.04_py3.12_pytorch_release_2.10.0
 #   GPU_FLAVOR=rocm
 # and an arm64 NVIDIA variant (DGX Spark / Grace, #2831) on a native arm64
 # runner, from the cuda-arm64-base stage below:
 #   BASE_IMAGE=cuda-arm64-base   (GPU_FLAVOR stays cuda)
-# Every base ships torch/torchaudio 2.8.0 preinstalled; the dependency install
+# Every base ships torch/torchaudio 2.10.0 preinstalled; the dependency install
 # below deliberately preserves them (see the GPU_FLAVOR guard).
 ARG BASE_IMAGE=pytorch/pytorch:2.10.0-cuda12.8-cudnn9-runtime
 
@@ -23,20 +23,26 @@ COPY electron/package.json ./electron/
 COPY patches/ ./patches/
 COPY config/ ./config/
 
+ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 RUN bun install --frozen-lockfile
 
 # Build the maintained Electron renderer as the browser UI. `electron/src/shared`
 # contains transitional shared modules only; it has no app entry point.
 COPY CHANGELOG.md ./
-COPY electron/ ./electron/
+# Never overlay Alpine dependencies with the host's node_modules or ship
+# desktop releases. The locale checks and Vite need only these workspace inputs.
+COPY electron/src/ ./electron/src/
+COPY electron/public/ ./electron/public/
+COPY electron/tests/ ./electron/tests/
+COPY electron/tsconfig*.json electron/vite.web.config.ts ./electron/
 RUN bun run --cwd electron build:web
 
 # ==========================================
 # arm64 NVIDIA base (#2831): built only when BASE_IMAGE=cuda-arm64-base
 # ==========================================
 # pytorch/pytorch publishes amd64 images only, so this stage assembles the same
-# torch 2.8.0 stack for linux/arm64 (SBSA: DGX Spark / GB10, GH200, GB200).
-# PyTorch's cu128 index has no aarch64 2.8.0 build; cu129 has all three wheels
+# torch 2.10.0 stack for linux/arm64 (SBSA: DGX Spark / GB10, GH200, GB200).
+# PyTorch's cu128 index has no aarch64 2.10.0 build; cu129 has all three wheels
 # for cp312. The aarch64 torch wheel bundles its CUDA and cuDNN 9 libraries
 # (unlike x86_64, it declares no nvidia-* dependencies), so plain Ubuntu
 # suffices; the host driver comes from the NVIDIA Container Toolkit. BuildKit
@@ -74,7 +80,13 @@ WORKDIR /app
 # Enable unbuffered logs and optimizations
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV HF_HOME=/app/omnivoice_data/huggingface
+# Local startup discards inherited upstream storage variables before loading settings.
+ENV VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data
+ENV VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models
+ENV VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env
+ENV OMNIVOICE_PORT=49370
+# Default local port mapping. Override this for a different client-facing origin.
+ENV VOICECHEAP_LOCAL_MCP_AUDIO_ORIGIN=http://127.0.0.1:49370
 # Allow bare imports (from core.config, from services.*, etc.) when
 # uvicorn is started as `backend.main:app` from WORKDIR /app.
 ENV PYTHONPATH=/app/backend
@@ -119,7 +131,9 @@ ENV UV_LINK_MODE=copy
 RUN python3 -m pip install --no-cache-dir uv
 
 # Copy python packaging specs (README.md required by hatchling metadata)
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE LICENSE-NOTICE.md ./
+# Hatch's wheel target includes this package when uv installs the project.
+COPY omnivoice/ ./omnivoice/
 # [tool.uv.sources] points source-only deps at these wheels (#4253).
 COPY vendor/wheels/ ./vendor/wheels/
 COPY deploy/torch-constraints.txt ./deploy/torch-constraints.txt
@@ -136,7 +150,7 @@ COPY deploy/security-constraints.txt deploy/security_floors.py ./deploy/
 #
 # NOTE: `uv pip install` (without --upgrade) keeps already-installed packages
 # that satisfy the requirements, so the base image's GPU-built torch/torchaudio
-# (2.8.0, satisfying our `torch>=2.4`) survive this step instead of being
+# (2.10.0, satisfying our `torch>=2.4`) survive this step instead of being
 # clobbered by PyPI's CUDA-default wheels. That property is what makes the
 # ROCm variant possible at all — the guard below pins it down.
 #
@@ -214,7 +228,6 @@ RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
     fi
 # Copy application source
 COPY backend/ ./backend/
-COPY omnivoice/ ./omnivoice/
 COPY config/ ./config/
 # Alembic config so schema migrations run natively on existing volumes
 # (without it the backend fell back to the additive-column self-heal —
@@ -225,7 +238,7 @@ COPY alembic.ini ./
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 # Stable container interface for `docker run -P` and published-image consumers.
-EXPOSE 3900
+EXPOSE 49370
 
 # Image-level health probe (compose files define their own; this covers plain
 # `docker run`). Generous start period: first boot creates the venv-less
@@ -234,7 +247,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=5 \
   CMD ["python3", "backend/docker_entrypoint.py", "--health-check"]
 
 # Mount points for persistent data (sqlite db, user voices, huggingface cache)
-VOLUME ["/app/omnivoice_data"]
+VOLUME ["/app/voicecheap-local"]
 
 # Bind to 0.0.0.0 for external access. The entrypoint reads the manifest default
 # (or OMNIVOICE_PORT) and forwards any explicit Uvicorn options after the image.
