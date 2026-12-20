@@ -449,6 +449,7 @@ def profile_state(choice: str | None = None) -> dict:
         "llm": {"engine": "inactive", "model": None},
     }
     from services.performance_inventory import profile_plan
+    from services.performance_budget import recommended_tier
     plan = profile_plan(global_tier, overrides, selections)
     effective = {family: overrides.get(family, plan["families"][family]["tier"])
                  for family in _PERFORMANCE_FAMILIES}
@@ -457,6 +458,8 @@ def profile_state(choice: str | None = None) -> dict:
             applicable_families.append(family)
     return {
         "global": global_tier,
+        "global_configured": raw.get("global") in (*_PERFORMANCE_TIERS, "auto"),
+        "hardware_tier": recommended_tier(plan.get("hardware") or {}),
         "overrides": overrides,
         "effective": effective,
         "tiers": list(_PERFORMANCE_TIERS),

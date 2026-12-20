@@ -994,6 +994,10 @@
     "engine_cannot_reuse_sample": "{{engine}} לא יכול להשתמש בשמע משוב, אז הוא לא יכול להריץ מחדש את הקול הזה מהדגימה שלו. עבר למנוע שמתמוך בשיבוט קול, כמו OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "תרגום ל{{language}}",
+    "quick_advanced": "עורך מתקדם",
+    "quick_simple": "מצב פשוט",
+    "quick_auto": "תרגום אוטומטי לאחר התמלול",
     "project_setup": "הגדרות פרוייקט",
     "clip_takes": "בחר צילום עבור ייצור הקליפ",
     "clip_latest": "עקוב אחרי הגרסה האחרונה",

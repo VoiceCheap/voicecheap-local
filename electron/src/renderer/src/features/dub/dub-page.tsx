@@ -19,6 +19,9 @@ import { DubDock, DUB_DOCK_QUERY } from './dub-dock';
 import { DubCast } from './dub-cast-panel';
 import { DubReviewPanel } from './dub-review-panel';
 import { DubPanelHeader } from './dub-panel-header';
+import { DubQuickWorkspace } from './dub-quick-workspace';
+import { useQuickDub } from './use-quick-dub';
+import { Button } from '@/components/ui/button';
 import { UsersIcon } from 'lucide-react';
 import { castSpeakers } from '@shared/utils/segments';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -30,7 +33,8 @@ const openDub = () => `${dubSession.state.jobId ?? ''}|${dubSession.state.projec
 export function DubPage() {
   useKeptPageIdentity(openDub);
   const model = useDubPageModel();
-  useDubReviewKeys(model);
+  const flow = useQuickDub(model);
+  useDubReviewKeys(model, !flow.simple);
   const {
     t,
     session,
@@ -339,15 +343,27 @@ export function DubPage() {
           setSidebarCollapsed={setSidebarCollapsed}
           setStoryOpen={setStoryOpen}
           sidebarCollapsed={sidebarCollapsed}
-          setupToggle={!docked}
+          setupToggle={!docked && !flow.simple}
           startNewProject={startNewProject}
           storyFromDub={storyFromDub}
           storyOccupied={storyOccupied}
           storyOpen={storyOpen}
           switchProjectToggle={switchProjectToggle}
         />
+        {flow.available && !(flow.simple && landing) && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={projectLocked || flow.opening || flow.pending}
+            onClick={() => flow.switchMode(flow.simple)}
+          >
+            {t(flow.simple ? 'dub.quick_advanced' : 'dub.quick_simple')}
+          </Button>
+        )}
       </WorkspaceHeader>
-      {docked ? (
+      {flow.simple ? (
+        <DubQuickWorkspace model={model} flow={flow} />
+      ) : docked ? (
         <DubDock
           setup={{ content: setupPanel, visible: true }}
           cast={{

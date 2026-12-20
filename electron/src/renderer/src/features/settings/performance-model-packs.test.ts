@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { largestFittingTier, resolvePerformanceModelPack } from './performance-model-packs';
+import {
+  hardwareTier,
+  largestFittingTier,
+  resolvePerformanceModelPack,
+} from './performance-model-packs';
 import type { CatalogueModel } from './model-catalogue-query';
 
 const model = (
@@ -17,6 +21,28 @@ const model = (
 });
 
 describe('performance model packs', () => {
+  // Same boundaries as tests/test_performance_budget.py, including usable GiB.
+  it.each([
+    ['mps', 31.8, null, 8, 'max'],
+    ['mps', 15.8, null, 8, 'quality'],
+    ['mps', 8, null, 8, 'balanced'],
+    ['mps', 4, null, 8, 'fast'],
+    ['cuda', 23.8, 11.9, 8, 'max'],
+    ['rocm', 16, 8, 4, 'quality'],
+    ['xpu', 12, 4, 4, 'balanced'],
+    ['cpu', 32, null, 16, 'quality'],
+    ['cpu', 16, null, 8, 'balanced'],
+    ['cpu', 32, null, 4, 'fast'],
+    ['cpu', null, null, 16, 'fast'],
+  ] as const)(
+    'matches Auto on %s with %s GB RAM, %s GB VRAM and %i threads',
+    (device, ram_gb, vram_gb, cpu_threads, expected) => {
+      const hardware = { device, ram_gb, vram_gb, cpu_threads };
+      expect(hardwareTier(hardware)).toBe(expected);
+      expect(hardwareTier({ ...hardware, probe_ok: false })).toBe('fast');
+    },
+  );
+
   it('uses a small ASR and dictation set for Fast', () => {
     const pack = resolvePerformanceModelPack(
       [

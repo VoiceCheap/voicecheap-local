@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "{{engine}} kan nie verwysings-oudio gebruik nie, dus kan dit nie hierdie gestoorde stem van sy voorbeeld hervertoon nie. Skakel na 'n masjien wat stemklonering ondersteun, soos OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Vertaal na {{language}}",
+    "quick_advanced": "Gevorderde redigeerder",
+    "quick_simple": "Eenvoudige modus",
+    "quick_auto": "Outomatiese vertaling ná transkripsie",
     "project_setup": "Projekopstelling",
     "clip_takes": "Kies neem vir klip uitvoer",
     "clip_latest": "Volg nuutste vertoon",

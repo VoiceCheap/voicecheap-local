@@ -994,6 +994,10 @@
     "engine_cannot_reuse_sample": "{{engine}} nu poate folosi audio de referință, deci nu poate re-rendera această voce salvată din sample-ul său.Comutați la un motor care suportă clonarea vocii, cum ar fi OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Tradu în {{language}}",
+    "quick_advanced": "Editor avansat",
+    "quick_simple": "Mod simplu",
+    "quick_auto": "Traducere automată după transcriere",
     "project_setup": "Configurarea proiectului",
     "clip_takes": "Alegeți o înregistrare pentru exportul clipului",
     "clip_latest": "Urmărește ultimul render",

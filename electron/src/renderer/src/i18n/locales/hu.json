@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "A {{engine}} nem használhat referencia hangot, így nem tudja újra renderelni ezt a hangot a minta alapján. Válts olyan motorra, ami támogatja a hangklónozást, mint például a OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Fordítás {{language}} nyelvre",
+    "quick_advanced": "Speciális szerkesztő",
+    "quick_simple": "Egyszerű mód",
+    "quick_auto": "Automatikus fordítás az átírás után",
     "project_setup": "A projekt beállítása",
     "clip_takes": "Válassza ki a klip exportálásához szükséges felvételt",
     "clip_latest": "Kövesse a legújabb renderelés",

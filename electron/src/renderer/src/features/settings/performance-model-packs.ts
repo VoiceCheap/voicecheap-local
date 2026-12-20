@@ -1,5 +1,9 @@
-import type { CatalogueModel } from './model-catalogue-query';
-import { performanceTiers, type PerformanceTier } from '@/hooks/use-performance-profile';
+import type { CatalogueModel, ModelCatalogueResponse } from './model-catalogue-query';
+import {
+  performanceTiers,
+  type PerformanceProfileState,
+  type PerformanceTier,
+} from '@/hooks/use-performance-profile';
 import { modelDiskShortfall } from './model-disk-space';
 
 const OMNIVOICE = 'k2-fsa/OmniVoice';
@@ -65,13 +69,63 @@ export function largestFittingTier(
 ): PerformanceTier {
   const candidates = performanceTiers.slice(0, performanceTiers.indexOf(preferred) + 1).reverse();
   return (
-    candidates.find(
-      (tier) =>
-        !modelDiskShortfall(
-          resolvePerformanceModelPack(models, tier).downloadGb,
-          freeGb,
-          headroomGb,
-        ),
-    ) ?? performanceTiers[0]
+    candidates.find((tier) => {
+      const pack = resolvePerformanceModelPack(models, tier);
+      return pack.models.length > 0 && !modelDiskShortfall(pack.downloadGb, freeGb, headroomGb);
+    }) ?? performanceTiers[0]
   );
+}
+
+type Hardware = NonNullable<PerformanceProfileState['plan']>['hardware'] & { probe_ok?: boolean };
+
+/** Match services/performance_budget.py:recommended_tier for a non-Auto profile. */
+export function hardwareTier(hardware: Hardware): PerformanceTier {
+  const ram = Math.round(hardware.ram_gb ?? 0);
+  const vram = Math.round(hardware.vram_gb ?? 0);
+  const threads = hardware.cpu_threads;
+  if (hardware.probe_ok === false || !ram) return 'fast';
+  if (hardware.device === 'mps') {
+    if (ram >= 32) return 'max';
+    if (ram >= 16) return 'quality';
+    return ram >= 8 ? 'balanced' : 'fast';
+  }
+  if (vram >= 12 && ram >= 24) return 'max';
+  if (vram >= 8 && ram >= 16) return 'quality';
+  if (vram >= 4 && ram >= 12) return 'balanced';
+  if (ram >= 32 && threads >= 16) return 'quality';
+  return ram >= 16 && threads >= 8 ? 'balanced' : 'fast';
+}
+
+/** The backend reports Balanced even before the first choice. Only suggest a
+ * different default on an empty machine, never over a custom profile. */
+export function packSelection(
+  { models, disk_free_gb, disk_headroom_gb }: ModelCatalogueResponse,
+  profile: Pick<
+    PerformanceProfileState,
+    'global' | 'global_configured' | 'hardware_tier' | 'overrides' | 'plan'
+  >,
+) {
+  const { global, plan } = profile;
+  const activeTier = global === 'auto' ? plan?.resolved : global;
+  const firstInstall =
+    !models.some((model) => model.installed) && Object.keys(profile.overrides ?? {}).length === 0;
+  if (
+    !firstInstall ||
+    (profile.global_configured && global !== 'auto') ||
+    (global !== 'balanced' && global !== 'auto')
+  ) {
+    return { activeTier, tier: activeTier ?? 'balanced', recommended: null, firstInstall };
+  }
+
+  // Older backends only expose a hardware recommendation in Auto. Quality uses the
+  // same weights as Max with less decoding work for everyday use.
+  const automatic =
+    global === 'auto' && plan?.resolved
+      ? plan.resolved
+      : (profile.hardware_tier ?? (plan?.hardware && hardwareTier(plan.hardware)));
+  const daily = automatic === 'max' ? 'quality' : (automatic ?? 'balanced');
+  const tier = largestFittingTier(models, daily, disk_free_gb, disk_headroom_gb);
+  const pack = resolvePerformanceModelPack(models, tier);
+  const fits = !modelDiskShortfall(pack.downloadGb, disk_free_gb, disk_headroom_gb);
+  return { activeTier, tier, recommended: automatic && fits ? tier : null, firstInstall };
 }

@@ -32,7 +32,7 @@ const setPlayerRate = (player: HTMLMediaElement, rate: number) => {
  * Reviewing by ear without the mouse: step through lines, play or loop the
  * current one, compare with the original, change speed and mark lines checked.
  */
-export function useDubReviewKeys(model: DubPageModel) {
+export function useDubReviewKeys(model: DubPageModel, enabled = true) {
   const {
     session,
     selectedSegmentId,
@@ -59,12 +59,12 @@ export function useDubReviewKeys(model: DubPageModel) {
   // The player keeps the chosen speed across track switches and new renders.
   useEffect(() => {
     const player = previewPlayer.current;
-    if (!player) return;
+    if (!enabled || !player) return;
     const apply = () => setPlayerRate(player, rate);
     apply();
     player.addEventListener('loadedmetadata', apply);
     return () => player.removeEventListener('loadedmetadata', apply);
-  }, [previewPlayer, rate, source, preview, hasMonitor]);
+  }, [enabled, previewPlayer, rate, source, preview, hasMonitor]);
 
   // Looping: when the selected line's range has played out, play it again.
   const ended = usePlaybackValue(playbackSource, (clock) =>
@@ -80,16 +80,16 @@ export function useDubReviewKeys(model: DubPageModel) {
   const loopStart = bounds?.start;
   const loopEnd = bounds?.end;
   useEffect(() => {
-    if (!ended || loopStart === undefined || loopEnd === undefined) return;
+    if (!enabled || !ended || loopStart === undefined || loopEnd === undefined) return;
     const again = window.setTimeout(
       () => requestPlaybackRange(playbackSource, loopStart, loopEnd, preview, source),
       180,
     );
     return () => window.clearTimeout(again);
-  }, [ended, loopStart, loopEnd, playbackSource, preview, source]);
+  }, [enabled, ended, loopStart, loopEnd, playbackSource, preview, source]);
 
   useEffect(() => {
-    if (landing || !session.segments.length) return;
+    if (!enabled || landing || !session.segments.length) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||

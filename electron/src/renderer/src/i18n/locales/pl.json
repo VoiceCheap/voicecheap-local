@@ -748,6 +748,10 @@
     "engine_cannot_reuse_sample": "{{engine}} nie może używać dźwięku referencyjnego, więc nie odtworzy tego zapisanego głosu z jego próbki. Wybierz silnik obsługujący klonowanie głosu, np. OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Przetłumacz na {{language}}",
+    "quick_advanced": "Zaawansowany edytor",
+    "quick_simple": "Tryb prosty",
+    "quick_auto": "Automatyczne tłumaczenie po transkrypcji",
     "project_setup": "Ustawienia projektu",
     "clip_takes": "Wybierz ujęcie do eksportu klipu",
     "clip_latest": "Zawsze używaj najnowszego ujęcia",

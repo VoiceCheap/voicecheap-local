@@ -734,6 +734,10 @@
     "engine_cannot_reuse_sample": "{{engine}} không thể dùng âm thanh tham chiếu nên không thể tạo lại giọng đã lưu này từ mẫu của nó. Hãy chuyển sang công cụ hỗ trợ nhân bản giọng nói, chẳng hạn OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Dịch sang {{language}}",
+    "quick_advanced": "Trình chỉnh sửa nâng cao",
+    "quick_simple": "Chế độ đơn giản",
+    "quick_auto": "Tự động dịch sau khi chép lời",
     "project_setup": "Thiết lập dự án",
     "clip_takes": "Chọn bản thu để xuất đoạn âm thanh",
     "clip_latest": "Luôn dùng bản thu mới nhất",

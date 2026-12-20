@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "{{engine}} ei saa kasutada referentsheli, seega ei saa ta salvestatud häält proovist uuesti renderdada. Võta kasutusele mootor, mis toetab häälekloonimist, näiteks OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Tõlgi {{language}} keelde",
+    "quick_advanced": "Täiustatud redaktor",
+    "quick_simple": "Lihtrežiim",
+    "quick_auto": "Automaatne tõlge pärast transkribeerimist",
     "project_setup": "Projekti seadistamine",
     "clip_takes": "Valige klipi eksportimiseks võte",
     "clip_latest": "Jälgi viimast render",

@@ -734,6 +734,10 @@
     "engine_cannot_reuse_sample": "{{engine}} kan geen referentieaudio gebruiken en deze opgeslagen stem dus niet opnieuw maken uit het voorbeeld. Kies een engine die stemklonen ondersteunt, zoals OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Vertalen naar {{language}}",
+    "quick_advanced": "Geavanceerde editor",
+    "quick_simple": "Eenvoudige modus",
+    "quick_auto": "Automatische vertaling na transcriptie",
     "project_setup": "Projectinstellingen",
     "clip_takes": "Opname kiezen voor clipexport",
     "clip_latest": "Altijd de nieuwste opname gebruiken",

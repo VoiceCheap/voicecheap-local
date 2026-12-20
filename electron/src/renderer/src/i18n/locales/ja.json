@@ -734,6 +734,10 @@
     "engine_cannot_reuse_sample": "{{engine}} は参照音声を使用できないため、この保存済みの音声をそのサンプルから再生成できません。OmniVoice など音声クローンに対応したエンジンに切り替えてください。"
   },
   "dub": {
+    "quick_translate_to": "{{language}}に翻訳",
+    "quick_advanced": "高度なエディター",
+    "quick_simple": "シンプルモード",
+    "quick_auto": "文字起こし後に自動翻訳",
     "project_setup": "プロジェクト設定",
     "clip_takes": "クリップに書き出すテイクを選択",
     "clip_latest": "常に最新のテイクを使用",

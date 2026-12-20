@@ -994,6 +994,10 @@
     "engine_cannot_reuse_sample": "{{engine}} no pot usar l' àudio de referència, per tant no pot tornar a renderitzar aquesta veu desada des de la seva mostra. Canvieu a un motor que permeti el clonatge de veu, com ara OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Tradueix a l’idioma {{language}}",
+    "quick_advanced": "Editor avançat",
+    "quick_simple": "Mode senzill",
+    "quick_auto": "Traducció automàtica després de la transcripció",
     "project_setup": "Configuració del projecte",
     "clip_takes": "Escolliu la presa per a l' exportació del clip",
     "clip_latest": "Segueix l' últim render",

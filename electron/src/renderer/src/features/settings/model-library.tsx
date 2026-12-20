@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangleIcon,
@@ -20,7 +20,7 @@ import { TERMINAL_MODEL_INSTALL_STATES, useModelInstallJobs } from '@/hooks/use-
 import {
   performanceTiers,
   usePerformanceProfile,
-  type PerformanceTier,
+  type PerformanceChoice,
 } from '@/hooks/use-performance-profile';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SettingsSection, SettingsRow } from './settings-layout';
@@ -28,7 +28,7 @@ import { ModelBrandMark } from './model-list/model-brand';
 import { type ModelFamily } from './model-family';
 import { useModelCatalogue, type CatalogueModel } from './model-catalogue-query';
 import { ModelLicense } from './model-license';
-import { largestFittingTier, resolvePerformanceModelPack } from './performance-model-packs';
+import { packSelection, resolvePerformanceModelPack } from './performance-model-packs';
 import { modelDiskShortfall } from './model-disk-space';
 import { fmtGb } from '@shared/components/settings/models/format';
 import { useModelOps } from './model-list/model-ops';
@@ -65,6 +65,14 @@ function packModelFamily(model: CatalogueModel): ModelFamily {
   return role === 'translation' ? 'translation' : role === 'tts' ? 'tts' : 'asr';
 }
 
+function needsLicenceReview(model: CatalogueModel) {
+  return (
+    model.license_dependencies_complete === false ||
+    (model.license_acceptance?.required && !model.license_acceptance.accepted) ||
+    model.license_dependencies?.some((dependency) => dependency.required && !dependency.accepted)
+  );
+}
+
 export function PerformanceModelPacks({ compact = false }: { compact?: boolean } = {}) {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -77,39 +85,10 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
     staleTime: 30_000,
   });
   const [starting, setStarting] = useState(false);
+  const inFlight = useRef(false);
   // Preview independently of the runtime profile: packs must be selectable
   // before any applicable engine is installed. Persist only on confirmation.
-  const [selectedTier, setSelectedTier] = useState<PerformanceTier | null>(null);
-  const profileTier =
-    (profile.data?.global === 'auto'
-      ? (profile.data.plan?.resolved ?? 'balanced')
-      : profile.data?.global) ?? 'balanced';
-  // Preselect the largest pack that fits the model disk, never one that cannot.
-  const tier =
-    selectedTier ??
-    largestFittingTier(
-      catalogue.data?.models ?? [],
-      profileTier,
-      catalogue.data?.disk_free_gb,
-      catalogue.data?.disk_headroom_gb,
-    );
-  const pack = resolvePerformanceModelPack(catalogue.data?.models ?? [], tier);
-  const packRepos = new Set(pack.models.map((model) => model.repo_id));
-  const activeJobs =
-    jobs.data?.jobs.filter(
-      (job) => packRepos.has(job.repo_id) && !TERMINAL_MODEL_INSTALL_STATES.has(job.state),
-    ) ?? [];
-  const packView = describeInstallGroup(activeJobs);
-  const diskShortfall = pack.missing.length
-    ? modelDiskShortfall(
-        pack.downloadGb,
-        catalogue.data?.disk_free_gb,
-        catalogue.data?.disk_headroom_gb,
-      )
-    : null;
-  const lowDisk = diskShortfall !== null;
-  const busy = starting || profile.isSaving || activeJobs.length > 0;
-
+  const [selectedChoice, setSelectedChoice] = useState<PerformanceChoice | null>(null);
   const refresh = () =>
     Promise.all(
       ['model-install-jobs', 'model-catalogue', 'model-recommendations', 'performance-profile'].map(
@@ -117,21 +96,66 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
       ),
     );
 
+  if (!catalogue.data || !profile.data)
+    return (
+      <div role="status" className="space-y-3 p-4">
+        <p>{t(catalogue.isError || profile.isError ? 'common.error' : 'common.loading')}</p>
+        {(catalogue.isError || profile.isError) && (
+          <Button variant="outline" onClick={() => void refresh()}>
+            {t('common.retry')}
+          </Button>
+        )}
+      </div>
+    );
+
+  const selection = packSelection(catalogue.data, profile.data);
+  const choice =
+    selectedChoice ??
+    (profile.data.global === 'auto' && selection.activeTier === selection.tier
+      ? 'auto'
+      : selection.tier);
+  const tier = choice === 'auto' ? (selection.activeTier ?? selection.tier) : choice;
+  const pack = resolvePerformanceModelPack(catalogue.data.models, tier);
+  if (pack.models.length === 0) return null;
+  const packRepos = new Set(pack.models.map((model) => model.repo_id));
+  const activeJobs =
+    jobs.data?.jobs.filter(
+      (job) => packRepos.has(job.repo_id) && !TERMINAL_MODEL_INSTALL_STATES.has(job.state),
+    ) ?? [];
+  const packView = describeInstallGroup(activeJobs);
+  const diskShortfall = modelDiskShortfall(
+    pack.downloadGb,
+    catalogue.data.disk_free_gb,
+    catalogue.data.disk_headroom_gb,
+  );
+  const lowDisk = diskShortfall !== null;
+  const busy = starting || profile.isSaving || activeJobs.length > 0;
+  // Licences gate use, not downloads. Installing never grants consent.
+  const installed = pack.missing.length === 0;
+  const needsReview = installed && pack.models.some(needsLicenceReview);
+  const isActive = tier === selection.activeTier && installed && !needsReview && !activeJobs.length;
+  const disabled = busy || lowDisk || needsReview || isActive;
+  const actionLabel = installed ? 'models.pack_use' : 'models.pack_install';
+
   const installPack = async () => {
-    if (!profile.data || lowDisk) return;
+    if (inFlight.current || disabled || !profile.data) return;
+    inFlight.current = true;
     setStarting(true);
     try {
-      // Persist the requested policy before starting downloads. The backend
-      // reconciles this profile after each successful model install, making
-      // the pack active without another selection or an app restart.
-      await profile.setTier({
-        tier:
-          selectedTier === null && profile.data.global === 'auto' && tier === profileTier
-            ? 'auto'
-            : tier,
-        family: null,
-      });
-      if (pack.missing.length === 0) {
+      // The PUT returns the saved profile and updates the shared query. A repair
+      // only needs downloads: rewriting the global tier clears family overrides.
+      if (selection.firstInstall || tier !== selection.activeTier) {
+        const saved = await profile.setTier({ tier: choice, family: null });
+        if (saved.global !== choice) {
+          toast.error(t('common.error'));
+          return;
+        }
+        // A poll started before the PUT must not overwrite its confirmed result.
+        await client.cancelQueries({ queryKey: ['performance-profile'] });
+        // Free space shrinks during downloads. Keep showing the confirmed pack.
+        setSelectedChoice(choice);
+      }
+      if (installed) {
         toast.success(t('models.pack_ready', { tier: t('performanceProfile.' + tier) }));
         return;
       }
@@ -151,22 +175,10 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
     } catch (error) {
       toast.error(t('models.install_failed', { message: describeError(error) }));
     } finally {
+      inFlight.current = false;
       setStarting(false);
     }
   };
-
-  if (!catalogue.data || !profile.data)
-    return (
-      <div role="status" className="space-y-3 p-4">
-        <p>{t(catalogue.isError || profile.isError ? 'common.error' : 'common.loading')}</p>
-        {(catalogue.isError || profile.isError) && (
-          <Button variant="outline" onClick={() => void refresh()}>
-            {t('common.retry')}
-          </Button>
-        )}
-      </div>
-    );
-  if (pack.models.length === 0) return null;
 
   return (
     <SettingsSection
@@ -206,14 +218,23 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
           value={[tier]}
           onValueChange={(values) => {
             const next = performanceTiers.find((candidate) => candidate === values[0]);
-            if (next) setSelectedTier(next);
+            if (next) setSelectedChoice(next);
           }}
           disabled={busy}
           className="grid w-full grid-cols-2 rounded-xl border border-border/60 bg-muted/45 p-1 sm:grid-cols-4"
         >
           {performanceTiers.map((candidate) => (
-            <ToggleGroupItem key={candidate} value={candidate}>
-              {t('performanceProfile.' + candidate)}
+            <ToggleGroupItem
+              key={candidate}
+              value={candidate}
+              className="h-auto min-h-10 flex-col gap-0 py-1 whitespace-normal"
+            >
+              <span>{t('performanceProfile.' + candidate)}</span>
+              {candidate === selection.recommended && (
+                <span className="text-[11px] leading-4 text-muted-foreground">
+                  {t('firstrun.chip_recommended')}
+                </span>
+              )}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -225,10 +246,10 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
             return (
               <div
                 key={model.repo_id}
-                className="flex min-w-0 items-center gap-2.5 border-b border-border/40 px-1 py-2"
+                className="flex min-w-0 flex-wrap items-center gap-2.5 border-b border-border/40 px-1 py-2"
               >
                 <ModelBrandMark id={model.repo_id} />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 basis-32">
                   {/* Name the model even in the compact setup view: a pack can
                       hold two models of one family (two dictation engines). */}
                   <span
@@ -247,6 +268,17 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
                 </span>
                 {active ? (
                   <LoaderCircleIcon className="size-3.5 shrink-0 animate-spin text-primary" />
+                ) : needsLicenceReview(model) ? (
+                  <ModelLicense
+                    repoId={model.repo_id}
+                    label={model.label}
+                    info={model.license_info}
+                    acceptance={model.license_acceptance}
+                    dependencies={model.license_dependencies}
+                    triggerLabel={t(
+                      model.installed ? 'modelLicense.acceptNeeded' : 'modelLicense.terms',
+                    )}
+                  />
                 ) : model.installed ? (
                   <CheckIcon className="size-3.5 shrink-0 text-primary" />
                 ) : (
@@ -275,7 +307,7 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
           <p className="text-xs text-muted-foreground">
             {t('models.pack_total', { count: pack.models.length, size: pack.totalGb.toFixed(1) })}
           </p>
-          <Button disabled={busy || lowDisk} onClick={() => void installPack()}>
+          <Button disabled={disabled} onClick={() => void installPack()}>
             {busy ? (
               <LoaderCircleIcon className="animate-spin" />
             ) : pack.missing.length ? (
@@ -283,7 +315,7 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
             ) : (
               <CheckIcon />
             )}
-            {t(pack.missing.length ? 'models.pack_install' : 'models.pack_use', {
+            {t(isActive ? 'models.pack_ready' : actionLabel, {
               tier: t('performanceProfile.' + tier),
               size: pack.downloadGb.toFixed(1),
             })}

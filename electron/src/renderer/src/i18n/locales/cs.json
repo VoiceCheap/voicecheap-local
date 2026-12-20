@@ -1001,6 +1001,10 @@
     "engine_cannot_reuse_sample": "{{engine}} nemůže použít referenční zvuk, takže nemůže znovu vykreslit tento uložený hlas ze svého vzorku.Přepněte na engine, který podporuje klonování hlasu, jako je OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Přeložit do jazyka {{language}}",
+    "quick_advanced": "Pokročilý editor",
+    "quick_simple": "Jednoduchý režim",
+    "quick_auto": "Automatický překlad po přepisu",
     "project_setup": "Nastavení projektu",
     "clip_takes": "Výběr snímku pro export klipu",
     "clip_latest": "Sledujte nejnovější render",

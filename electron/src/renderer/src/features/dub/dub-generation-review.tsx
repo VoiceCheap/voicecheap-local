@@ -51,9 +51,11 @@ function OpenDubGenerationReview({
   onConfirm,
   onFix,
   inline = false,
+  compact = false,
   readinessMessage,
 }: {
   inline?: boolean;
+  compact?: boolean;
   readinessMessage?: string;
   open: boolean;
   session: DubSession;
@@ -181,6 +183,16 @@ function OpenDubGenerationReview({
             : 'dub.flow_generate_count',
           { amount: totalNew },
         );
+  // A single, preflighted language can proceed without the expert plan.
+  // Show the full review whenever something needs attention or consent.
+  if (compact && inline && current && !current.error && !blocked && !readinessMessage &&
+      session.quality === 'fast' && !options.preview && !force &&
+      current.plans.length === 1 && current.plans[0].plan &&
+      !current.plans[0].needsTranslation && !current.plans[0].plan.silence) {
+    return <Button data-slot="dub-generation-plan" className="w-full" size="lg" onClick={onConfirm}>
+      <SparklesIcon />{t(mixOnly ? 'dub.assemble_track' : 'dub.generate_dub')}
+    </Button>;
+  }
   const Title = inline ? 'h2' : DialogTitle;
   const Description = inline ? 'p' : DialogDescription;
   const content = (

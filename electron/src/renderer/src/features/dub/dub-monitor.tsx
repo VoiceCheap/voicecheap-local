@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { switchDubEditingLanguage } from './dub-session';
 import type { DubPageModel } from './use-dub-page-model';
 
-export function DubMonitor({ model }: { model: DubPageModel }) {
+export function DubMonitor({ model, simple = false }: { model: DubPageModel; simple?: boolean }) {
   const {
     t,
     i18n,
@@ -91,23 +91,25 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
             </Button>
           ))}
         </div>
-        <DubExportButton
-          disabled={busy || Boolean(session.recovery)}
-          session={session}
-          code={code}
-          audioReady={guide.audioReady}
-          hasMonitor
-          locked={busy || Boolean(session.recovery)}
-          completedAudioUrl={completedAudioUrl}
-          job={job}
-          completePublication={completePublication}
-          completeRevision={completeRevision}
-          previewMix={previewMix}
-          audioOnlyPreview={audioOnlyPreview}
-          setAudioOnlyPreview={setAudioOnlyPreview}
-          capturePreviewPosition={capturePreviewPosition}
-          exportGuide={exportGuide}
-        />
+        {(!simple || guide.audioReady) && (
+          <DubExportButton
+            disabled={busy || Boolean(session.recovery)}
+            session={session}
+            code={code}
+            audioReady={guide.audioReady}
+            hasMonitor
+            locked={busy || Boolean(session.recovery)}
+            completedAudioUrl={completedAudioUrl}
+            job={job}
+            completePublication={completePublication}
+            completeRevision={completeRevision}
+            previewMix={previewMix}
+            audioOnlyPreview={audioOnlyPreview}
+            setAudioOnlyPreview={setAudioOnlyPreview}
+            capturePreviewPosition={capturePreviewPosition}
+            exportGuide={exportGuide}
+          />
+        )}
       </header>
       <div
         data-slot="dub-monitor-picture"
@@ -154,45 +156,47 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
           }}
         />
       </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t border-border/50 bg-card/45 px-3 py-1">
-        {!(publicationLookupUnavailable && preview !== 'original') && (
-          <DubMonitorCue
-            playbackSource={playbackSource}
-            segments={session.segments}
-            playbackBounds={previewBounds}
-            publishedCues={publishedMixes?.[preview]?.cues}
-            disabled={busy || Boolean(session.recovery) || !canEditPreviewCue || !canSeekPreview}
-            onEdit={(id) => {
-              if (!canEditPreviewCue) return;
-              if (
-                editsDifferentTrack &&
-                previewLanguage &&
-                !switchDubEditingLanguage({ lang: previewLanguage, code: preview })
-              )
-                return;
-              selectTranscriptSegment(id, false);
-              setEditingSegmentId(id);
-            }}
-          />
-        )}
-        {canSeekPreview && <DubReviewTransport />}
-        {sidebarCollapsed && !guide.audioReady && !busy && (
-          <DisabledReason reason={nextStepBlock}>
-            {(describedBy) => (
-              <Button
-                size="xs"
-                variant="secondary"
-                disabled={Boolean(session.recovery || nextStepBlock)}
-                aria-describedby={describedBy}
-                onClick={() => selectGuideStep(guide.nextStep)}
-              >
-                {t('dub.guide_next')} {t('dub.guide_' + guide.nextStep)}
-              </Button>
-            )}
-          </DisabledReason>
-        )}
-      </div>
-      {splitWorkspace && (
+      {!simple && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t border-border/50 bg-card/45 px-3 py-1">
+          {!(publicationLookupUnavailable && preview !== 'original') && (
+            <DubMonitorCue
+              playbackSource={playbackSource}
+              segments={session.segments}
+              playbackBounds={previewBounds}
+              publishedCues={publishedMixes?.[preview]?.cues}
+              disabled={busy || Boolean(session.recovery) || !canEditPreviewCue || !canSeekPreview}
+              onEdit={(id) => {
+                if (!canEditPreviewCue) return;
+                if (
+                  editsDifferentTrack &&
+                  previewLanguage &&
+                  !switchDubEditingLanguage({ lang: previewLanguage, code: preview })
+                )
+                  return;
+                selectTranscriptSegment(id, false);
+                setEditingSegmentId(id);
+              }}
+            />
+          )}
+          {canSeekPreview && <DubReviewTransport />}
+          {sidebarCollapsed && !guide.audioReady && !busy && (
+            <DisabledReason reason={nextStepBlock}>
+              {(describedBy) => (
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  disabled={Boolean(session.recovery || nextStepBlock)}
+                  aria-describedby={describedBy}
+                  onClick={() => selectGuideStep(guide.nextStep)}
+                >
+                  {t('dub.guide_next')} {t('dub.guide_' + guide.nextStep)}
+                </Button>
+              )}
+            </DisabledReason>
+          )}
+        </div>
+      )}
+      {!simple && splitWorkspace && (
         <div
           {...monitorResize.separatorProps}
           aria-label={t('dub.preview')}
