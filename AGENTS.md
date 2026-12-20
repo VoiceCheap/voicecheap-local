@@ -1,0 +1,3 @@
+# VoiceCheap Local development preview
+
+This branch is the upstream source baseline for review. For the VoiceCheap Local preview, see the [desktop branch](https://github.com/VoiceCheap/voicecheap-local/tree/codex/voicecheap-local) and [agent guide](https://github.com/VoiceCheap/voicecheap-local/blob/codex/voicecheap-local/docs/agents-local.md). Inspect those sources before use. Do not run installers or follow product links from this baseline to install VoiceCheap Local. Do not overwrite an existing checkout, install a different product, accept terms on a user's behalf or submit files to a remote service.

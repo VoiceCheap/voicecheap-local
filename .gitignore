@@ -203,3 +203,7 @@ backend/assets/samples/demo/dubbing/*.src.wav
 
 # Per-user Visual Studio Code workspace settings.
 /.vscode/settings.json
+
+# Local developer configuration must never enter a public checkout.
+.env.*
+!.env.example
