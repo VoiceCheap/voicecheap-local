@@ -1,4 +1,6 @@
-# VoiceCheap Local desktop installer
+# VoiceCheapStudio desktop installer
+
+**0.1.0** · Use the Linux x64 installer or [run from source](#source-build) on Apple silicon and Windows x64. The Mac and Windows scripts require trusted builds. This release has no Developer ID notarization or Authenticode signature. The table below describes the installer requirements for each target.
 
 Use a reviewed checkout of [VoiceCheap/voicecheap-local](https://github.com/VoiceCheap/voicecheap-local) from a regular user session. Quit the app first. Run the scripts from the repository root. No account, token or elevated privileges are needed.
 
@@ -44,14 +46,14 @@ Windows first checks the registered installation path and requires the app and u
 
 ## Source build
 
-From a reviewed checkout, use Node.js 22.12+ and the Bun version in [package.json](../package.json). Review the dependency downloads before running these commands.
+Use Git, Node.js 22.12 or later, Bun 1.4 and uv with Python 3.11. Install FFmpeg for video. Open a terminal at the root of a reviewed [VoiceCheapStudio checkout](https://github.com/VoiceCheap/voicecheap-local). Allow several GB for dependencies. After reviewing the downloads, run:
 
 ```sh
 bun install --frozen-lockfile
-bun run build
+bun run dev
 ```
 
-This compiles the Electron app locally. For development, `bun run dev` can install additional dependencies and prepare a local backend using uv before launching Electron. See [local setup](agents-local.md) for backend and model requirements. A development build does not produce a signed release installer.
+The second command prepares the local Python backend and starts Electron. Keep the terminal open while you work. Choose a compatible model and review its terms before downloading. See [local setup](agents-local.md) for the first export. To compile without opening the app, use `bun run build` instead. A source build does not produce a signed installer.
 
 VoiceCheap Local adapts VoiceStudio v0.6.1 by Palash Debnath and VoiceStudio contributors under [AGPL-3.0-only](../LICENSE). Keep the [original notices](../LICENSE-NOTICE.md), corresponding source and separate third-party terms.
 

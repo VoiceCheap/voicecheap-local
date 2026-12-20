@@ -4,7 +4,11 @@ Crée une voix off, transcris un enregistrement ou double une vidéo sur ton ord
 
 VoiceCheapStudio s’installe sous le nom **VoiceCheap Local**. La commande `voicecheap` et les dossiers de données restent les mêmes.
 
-**Aperçu du code source.** [Voir les versions disponibles](https://github.com/VoiceCheap/voicecheap-local/releases) · [Guide de compilation](../../README.md#build-the-desktop-app)
+[Écouter la démo](https://www.voicecheap.ai/fr/studio) · [Comparer le local et le web](https://www.voicecheap.ai/fr/studio/local-vs-cloud)
+
+- **Linux x64** · [Télécharge l’AppImage ou le paquet Debian](https://github.com/VoiceCheap/voicecheap-local/releases/latest). Vérifie son empreinte dans SHA256SUMS.txt.
+- **Mac avec puce Apple et Windows x64** · [Lance le studio depuis les sources](../../README.md#build-the-desktop-app). La version Mac n’est pas notariée et la version Windows ne dispose pas d’une signature de confiance. Garde les protections du système actives.
+- **Assistant IA** · Utilise la consigne ci-dessous ou génère une première voix off sans ouvrir l’application.
 
 ## À donner à ton agent
 
