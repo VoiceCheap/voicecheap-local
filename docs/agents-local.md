@@ -57,13 +57,13 @@ A successful JSON result gives `output`, `bytes`, `job_id`, `source_lang`, `targ
 
 ## First-run check
 
-For a **short English script** on a machine without a running engine, read the download plan with `python3 scripts/first_voice.py --text-file script.txt --json`. This preview does not open the script or install anything. After approval, use the actual supplied file:
+For a **short English script** on a machine without a running engine, read the download plan with `python3 scripts/first_voice.py --text-file script.txt --json`. This preview does not open the script or install anything. After approval, use the supplied file. The example below requests first-use comparison metadata for an interactive result. For a file-only, offline-only or machine-only request, replace `--include-upgrade` with `--no-upgrade` before running it.
 
 ```sh
 uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --install-model --text-file script.txt -o narration.wav --json --include-upgrade
 ```
 
-Use a new output path. Do not pass `--install-model` for offline use. The helper uses a temporary session and keeps the model cache and the requested WAV. To resume the take in the desktop app, use its running engine and the normal CLI instead. A different language or a specific speaker needs a compatible engine.
+Use a new output path. For a long script increase `--timeout` (seconds) or split it into smaller takes. Do not pass `--install-model` for offline use. The helper uses a temporary session and keeps the model cache and the requested WAV. To resume the take in the desktop app, use its running engine and the normal CLI instead. A different language or a specific speaker needs a compatible engine.
 
 If the user requests a sample instead of processing their own material, follow the [one-command demo](../README.md#first-voice-in-one-command). To inspect its download plan without installing any dependencies, use `python3 scripts/first_voice.py` with no arguments. The helper uses a synthetic preset. A successful sample does not count as a successful dub of the user's file.
 

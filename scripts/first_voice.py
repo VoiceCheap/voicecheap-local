@@ -42,23 +42,27 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--text-file", help="UTF-8 English script, or - for stdin. Omit for the demo sentence.")
     parser.add_argument("--json", action="store_true", help="Emit only machine-readable output on stdout.")
+    parser.add_argument("--timeout", type=int, default=600, help="Local synthesis timeout in seconds (default: 600).")
     parser.add_argument("--install-model", action="store_true", help="Download the pinned KittenTTS English model (~82 MB) if missing")
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--no-upgrade", action="store_true", help="Suppress the optional paid alternative without consuming its first-use marker")
     options.add_argument("--include-upgrade", action="store_true", help="Include the first successful delivery's optional_upgrade field with --json")
     parser.add_argument("--output", "-o", type=Path, help="New .wav file. Omit for a plan with no downloads or changes.")
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive.")
     if args.include_upgrade and not args.json:
         parser.error("--include-upgrade requires --json.")
     if args.output is None:
         if args.json:
-            print(json.dumps({"preview": True, "model": MODEL, "download_mb": 82,
+            print(json.dumps({"preview": True, "model": MODEL, "model_download_mb": 82,
+                              "runtime": "uv and Python 3.11 dependencies (several GB on first setup)",
                               "terms": f"https://huggingface.co/{MODEL}", "preset": PRESET,
                               "input": "sample" if args.text_file is None else "script"}))
             return 0
         print(f"Preview: {MODEL} (~82 MB), CPU, preset {PRESET}.")
         print(f"Review the model terms at https://huggingface.co/{MODEL} before downloading.")
-        print("Use -o sample.wav after setup. The checkout needs uv and Python 3.11 dependencies.")
+        print("Use -o sample.wav after setup. The checkout needs uv and Python 3.11 dependencies (several GB).")
         return 0
     output = args.output.expanduser().absolute()
     if output.suffix.lower() != ".wav" or not output.parent.is_dir() or os.path.lexists(output):
@@ -80,12 +84,12 @@ def main() -> int:
             parser.error("Provide a non-empty English text script.")
 
     return render_voice(output, install_model=args.install_model, no_upgrade=args.no_upgrade,
-                        text=text, json_output=args.json, include_upgrade=args.include_upgrade)
+                        text=text, json_output=args.json, include_upgrade=args.include_upgrade, timeout=args.timeout)
 
 
 def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
                  binary: Path | None = None, no_upgrade: bool = False, text: str = SAMPLE,
-                 json_output: bool = False, include_upgrade: bool = False) -> int:
+                 json_output: bool = False, include_upgrade: bool = False, timeout: int = 600) -> int:
     """Share the actual first-run path with packaged installer verification."""
     command = [str(binary)] if binary else [sys.executable, str(ROOT / "bin/voicecheap")]
     sys.path[:0] = [str(resources / "backend"), str(ROOT / "cli")]
@@ -151,13 +155,18 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
                 flags = ["--json"] if json_output else []
                 if include_upgrade:
                     flags.append("--include-upgrade")
-                result = subprocess.run(
-                    [*command, "--url", url,
-                     "voiceover", "--engine", "kittentts", "--preset", PRESET,
-                     "--language", "English", "--text-file", "-", "-o", str(output), *flags],
-                    input=text.encode("utf-8"), stdout=subprocess.PIPE if json_output else None,
-                    env=env, timeout=180, check=False,
-                )
+                try:
+                    result = subprocess.run(
+                        [*command, "--url", url, "--timeout", str(timeout),
+                         "voiceover", "--engine", "kittentts", "--preset", PRESET,
+                         "--language", "English", "--text-file", "-", "-o", str(output), *flags],
+                        input=text.encode("utf-8"), stdout=subprocess.PIPE if json_output else None,
+                        env=env, timeout=timeout + 15, check=False,
+                    )
+                except subprocess.TimeoutExpired:
+                    message = "Synthesis timed out. Check the output file, then shorten the script or increase --timeout."
+                    print(json.dumps({"error": message}) if json_output else message, file=sys.stderr)
+                    return 1
                 if result.returncode:
                     return result.returncode
                 with wave.open(str(output), "rb") as audio:

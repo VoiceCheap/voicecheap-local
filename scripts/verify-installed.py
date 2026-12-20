@@ -164,20 +164,20 @@ def main():
             if index == 2:
                 env.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')
             output = work / f'take-{index}.wav'
-            script = b'Open the door.' if index == 2 else b''
+            script = 'Let’s go outside.'.encode('utf-8') if index == 1 else b''
             first = subprocess.run([python, __file__, '--render', resources, binary, output],
                                    input=script, env=env, cwd=work, capture_output=True, timeout=360)
             if first.returncode:
                 raise RuntimeError(first.stderr.decode(errors='replace')[-1500:])
             verify_wav(output)
             if script:
-                # The second render must use the short supplied line, not the
+                # The first render must use the short supplied line, not the
                 # six-second demo again. Check the actual installed CLI result.
                 result = json.loads(first.stdout)
                 if (Path(result['output']) != output or result['bytes'] != output.stat().st_size
                         or not 1 < result['duration_seconds'] < 4 or script in first.stdout
-                        or 'optional_upgrade' in result):
-                    raise RuntimeError('Invalid script delivery or repeated web suggestion.')
+                        or result.get('optional_upgrade', {}).get('paid') is not True):
+                    raise RuntimeError('Invalid first script delivery or missing paid option.')
             offers = (first.stdout + first.stderr).count(b'utm_source=voicecheap_local')
             if offers != (1 if index == 1 else 0):
                 raise RuntimeError('Expected one optional paid suggestion on first delivery only.')

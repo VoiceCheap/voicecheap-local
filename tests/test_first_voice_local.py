@@ -67,7 +67,7 @@ def test_file_only_preview_preserves_the_explicit_opt_out(monkeypatch, tmp_path,
     monkeypatch.setattr(sys, 'argv', [str(module.__file__), '--no-upgrade', '-o', str(output)])
     assert module.main() == 0
     render.assert_called_once_with(output, install_model=False, no_upgrade=True, text=module.SAMPLE,
-                                   json_output=False, include_upgrade=False)
+                                   json_output=False, include_upgrade=False, timeout=600)
 
 
 def test_own_script_reaches_the_local_renderer(first_voice, monkeypatch, tmp_path):
@@ -77,10 +77,10 @@ def test_own_script_reaches_the_local_renderer(first_voice, monkeypatch, tmp_pat
     render = Mock(return_value=0)
     monkeypatch.setattr(first_voice, "render_voice", render)
     monkeypatch.setattr(sys, "argv", ["first_voice.py", "--text-file", str(script), "--json",
-                                       "--include-upgrade", "-o", str(output)])
+                                       "--include-upgrade", "-o", str(output), "--timeout", "900"])
     assert first_voice.main() == 0
     render.assert_called_once_with(output, install_model=False, no_upgrade=False, text="Let’s start here.",
-                                   json_output=True, include_upgrade=True)
+                                   json_output=True, include_upgrade=True, timeout=900)
 
 
 @pytest.mark.parametrize("data", [b"", b"  \n", b"\xff", b"\x00content"])
@@ -102,11 +102,13 @@ def test_preview_never_needs_or_echoes_a_script(tmp_path):
     command = [sys.executable, "-S", str(ROOT / "scripts" / "first_voice.py")]
     preview = subprocess.run([*command, "--text-file", "never-open.txt", "--json"],
                              cwd=tmp_path, check=True, capture_output=True)
-    assert json.loads(preview.stdout)["input"] == "script"
+    plan = json.loads(preview.stdout)
+    assert plan["input"] == "script"
+    assert plan["model_download_mb"] == 82 and "several GB" in plan["runtime"]
     assert b"never-open" not in preview.stdout
     assert b"optional_upgrade" not in preview.stdout
     assert not list(tmp_path.iterdir())
-    for flags in (["--include-upgrade"], ["--json", "--include-upgrade", "--no-upgrade"]):
+    for flags in (["--include-upgrade"], ["--json", "--include-upgrade", "--no-upgrade"], ["--timeout", "0"]):
         error = subprocess.run([*command, *flags], cwd=tmp_path, capture_output=True)
         assert error.returncode == 2
 

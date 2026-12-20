@@ -43,7 +43,7 @@ uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_v
 uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --text-file script.txt -o narration.wav
 ```
 
-You can also use `--text-file -` to read from stdin. `--json` returns the file path, byte count and duration. For a human-facing result the first successful export can include a single, clearly labeled option to use paid VoiceCheap web features. Agents can request that field with `--json --include-upgrade`. The app never sends your audio to the web service for this comparison.
+You can also use `--text-file -` to read from stdin. `--json` returns the file path, byte count and duration. For a human-facing result the first successful export can include a single, clearly labeled option to use paid VoiceCheap web features. Agents can request that field with `--json --include-upgrade`. The app never sends your audio to the web service for this comparison. For longer scripts, increase `--timeout` (seconds) or divide the text into shorter takes.
 
 For a file-only demo, pass `--no-upgrade` to `scripts/first_voice.py` or set `VOICECHEAP_LOCAL_NO_UPGRADE=1`. No first-use suggestion is consumed.
 
