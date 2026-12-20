@@ -476,6 +476,7 @@ try {
         };
       });
       console.log('System check:', JSON.stringify(checks));
+      await assertEmptyModelStore(window);
       if (checks.ok) {
         assert.deepEqual(checks.blockers, []);
         await next.click({ timeout: 120_000 });
@@ -505,6 +506,7 @@ try {
       );
       await window.getByRole('link', { name: 'Home', exact: true }).last().click();
       await home.waitFor();
+      await assertEmptyModelStore(window);
       console.log('PASS: no login or model required to open Home, Dubbing and the optional web plans, then return');
     } else if (!firstSound) {
       await window.getByText('VoiceCheap Local', { exact: true }).first().waitFor({ timeout: 120_000 });
@@ -601,6 +603,28 @@ try {
     if (!existing && !keepProfile)
       rmSync(profile, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 });
   }
+}
+
+async function assertEmptyModelStore(window) {
+  const state = await window.evaluate(async () => {
+    const [catalogue, installs] = await Promise.all([
+      fetch('/api/models'),
+      fetch('/api/models/install/status'),
+    ]);
+    if (!catalogue.ok || !installs.ok) throw new Error('Cannot verify installed models');
+    const snapshot = await catalogue.json();
+    return {
+      known: snapshot.models.length,
+      cached: snapshot.models.filter((model) => model.installed !== false || model.incomplete).length,
+      bytes: snapshot.total_installed_bytes,
+      jobs: (await installs.json()).jobs.length,
+    };
+  });
+  assert(state.known > 0);
+  assert.equal(state.cached, 0);
+  assert.equal(state.bytes, 0);
+  assert.equal(state.jobs, 0);
+  console.log('Model store:', JSON.stringify(state));
 }
 
 async function assertInstallVisible(button) {

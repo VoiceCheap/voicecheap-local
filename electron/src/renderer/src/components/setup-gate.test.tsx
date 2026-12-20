@@ -2,17 +2,23 @@ import { useEffect } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-const mock = vi.hoisted(() => ({ ready: true, preflight: { ok: false }, accountRequired: false }));
+const mock = vi.hoisted(() => ({
+  ready: true,
+  preflight: { ok: false },
+  accountRequired: false,
+  catalogue: { total_installed_bytes: 0, models: [{ installed: false, incomplete: false }] },
+  jobs: [] as { state: string }[],
+}));
 vi.mock('@/lib/api/client', () => ({
-  apiJson: (path: string) =>
-    Promise.resolve(
-      path.endsWith('/setup/preflight')
-        ? mock.preflight
-        : {
-            models_ready: mock.ready,
-            missing: mock.ready ? [] : [{ label: 'Required voice model' }],
-          },
-    ),
+  apiJson: async (path: string) => {
+    if (path === '/models') return mock.catalogue;
+    if (path === '/models/install/status') return { jobs: mock.jobs };
+    if (path.endsWith('/setup/preflight')) return mock.preflight;
+    return {
+      models_ready: mock.ready,
+      missing: mock.ready ? [] : [{ label: 'Required voice model' }],
+    };
+  },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
 vi.mock('@/features/settings/system-preflight', () => ({
@@ -61,6 +67,8 @@ afterEach(() => {
   mock.ready = true;
   mock.preflight = { ok: false };
   mock.accountRequired = false;
+  mock.catalogue = { total_installed_bytes: 0, models: [{ installed: false, incomplete: false }] };
+  mock.jobs = [];
 });
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -99,6 +107,30 @@ it('can open an empty studio on a low-memory computer without entering the model
   expect(screen.queryByText('Model packs')).not.toBeInTheDocument();
   fireEvent.click(open);
   await screen.findByText('Studio');
+});
+
+it('keeps low-memory setup blocked when only a non-required ASR model is cached', async () => {
+  mock.ready = false;
+  mock.catalogue.models.push({ installed: true, incomplete: false });
+  const client = mount();
+  await screen.findByText('Preflight');
+  client.setQueryData(['setup-preflight'], { ok: false, checks: [{ id: 'ram', status: 'fail' }] });
+  await waitFor(() => expect(client.getQueryData(['setup-empty-model-store'])).toBe(false));
+  expect(screen.getByRole('button', { name: 'setup.continue_ok' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'setup.open_without_models' })).toBeNull();
+});
+
+it('rechecks for a new download before entering an empty studio', async () => {
+  mock.ready = false;
+  const client = mount();
+  await screen.findByText('Preflight');
+  client.setQueryData(['setup-preflight'], { ok: false, checks: [{ id: 'ram', status: 'fail' }] });
+  const open = await screen.findByRole('button', { name: 'setup.open_without_models' });
+  mock.jobs.push({ state: 'downloading' });
+  fireEvent.click(open);
+  await waitFor(() => expect(client.getQueryData(['setup-empty-model-store'])).toBe(false));
+  expect(screen.queryByText('Studio')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'setup.open_without_models' })).toBeNull();
 });
 
 it.each([

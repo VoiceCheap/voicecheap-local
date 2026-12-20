@@ -19,6 +19,22 @@ import { isMac } from './bridge';
 import { rememberSetupCompleted } from '@/lib/setup-progress';
 import { CheckIcon } from 'lucide-react';
 import { SettingsStepTitleContext } from '@/features/settings/settings-layout';
+import type { ModelCatalogueResponse } from '@/features/settings/model-catalogue-query';
+
+async function hasEmptyModelStore(signal: AbortSignal) {
+  const [catalogue, installs] = await Promise.all([
+    apiJson<ModelCatalogueResponse>('/models', { signal }),
+    apiJson<{ jobs: unknown[] }>('/models/install/status', { signal }),
+  ]);
+  return (
+    catalogue.total_installed_bytes === 0 &&
+    Array.isArray(catalogue.models) &&
+    catalogue.models.length > 0 &&
+    catalogue.models.every((model) => model.installed === false && !model.incomplete) &&
+    Array.isArray(installs.jobs) &&
+    installs.jobs.length === 0
+  );
+}
 
 export interface SetupStatus {
   models_ready: boolean;
@@ -57,11 +73,24 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
   // The memory check describes full dubbing. A new user can still inspect the
   // editor without loading models. Never open the model packs on a failed check.
   const failures = preflight.data?.checks?.filter((check) => check.status === 'fail');
-  const withoutModels =
+  const memoryOnly =
     step === 0 &&
-    preflight.isSuccess && !preflight.isFetching && preflight.data.ok === false &&
-    status.isSuccess && status.data.models_ready === false &&
-    failures?.length === 1 && failures[0]?.id === 'ram';
+    preflight.isSuccess &&
+    !preflight.isFetching &&
+    preflight.data.ok === false &&
+    status.isSuccess &&
+    status.data.models_ready === false &&
+    failures?.length === 1 &&
+    failures[0]?.id === 'ram';
+  // models_ready describes only the required voice. A transcription model
+  // can already be installed even when that flag is false.
+  const store = useQuery({
+    queryKey: ['setup-empty-model-store'],
+    queryFn: ({ signal }) => hasEmptyModelStore(signal),
+    enabled: memoryOnly,
+    retry: false,
+  });
+  const withoutModels = memoryOnly && store.isSuccess && store.data && !store.isFetching;
   const canContinue = !enteringStudio && (step !== 0 || preflight.data?.ok || withoutModels);
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -219,6 +248,10 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
                 }
                 setEnteringStudio(true);
                 try {
+                  if (withoutModels) {
+                    const latest = await store.refetch();
+                    if (!latest.isSuccess || !latest.data) return;
+                  }
                   // The model job can mark setup ready just before its library
                   // invalidations settle. Refresh both gates before handing off
                   // so the workspaces see the newly installed models.
