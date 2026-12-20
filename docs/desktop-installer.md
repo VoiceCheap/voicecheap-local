@@ -1,6 +1,6 @@
 # VoiceCheapStudio desktop installer
 
-**0.1.1** · Use the [Apple silicon DMG or Linux x64 packages](https://github.com/VoiceCheap/voicecheap-local/releases/tag/v0.1.1). On Mac, open the signed and notarized DMG and drag **VoiceCheap Local** to Applications. On Windows x64, [run from source](#source-build) since the current build has no trusted Authenticode signature. The table below describes the installer scripts and the platforms they can target when a matching package exists.
+Choose the [latest published Apple silicon DMG or Linux x64 package](https://github.com/VoiceCheap/voicecheap-local/releases/latest). The default branch may be ahead of the published version. On Mac, open the signed and notarized DMG and drag **VoiceCheap Local** to Applications. On Windows x64, [run from source](#source-build) since the current build has no trusted Authenticode signature. The table below describes the installer scripts and the platforms they can target when a matching package exists.
 
 Use a reviewed checkout of [VoiceCheap/voicecheap-local](https://github.com/VoiceCheap/voicecheap-local) from a regular user session. Quit the app first. Run the scripts from the repository root. No account, token or elevated privileges are needed.
 
