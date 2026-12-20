@@ -20,6 +20,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  localStorage.removeItem('voicecheap.dub.advanced');
   vi.restoreAllMocks();
   actions.dubSession.setState(() => initial);
   dubInputSelection.setState(() => input);
@@ -44,7 +45,7 @@ function useModel({
     longform: { active: false },
     guide: { textReady: alreadyTranslated },
     translationReady: ready,
-    argosPacks: { isPending: pending },
+    argosPacks: { isLoading: pending, isPending: pending },
     provider: { id: engine, category: 'offline' },
     startUpload: async (file: File, captions?: File) => {
       expect(file).toBe(original);
@@ -142,4 +143,14 @@ it('keeps caption and recovery workflows in the advanced workspace', () => {
     patch({ recovery: 'transcribing' });
   });
   expect(result.current.simple).toBe(false);
+});
+
+it('remembers the advanced editor but allows a return to the simple view', () => {
+  const page = renderHook(() => useModel());
+  act(() => page.result.current.switchMode(true));
+  page.unmount();
+  const next = renderHook(() => useModel());
+  expect(next.result.current.simple).toBe(false);
+  act(() => next.result.current.switchMode(false));
+  expect(next.result.current.simple).toBe(true);
 });

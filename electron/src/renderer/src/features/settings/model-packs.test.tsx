@@ -325,3 +325,15 @@ it('keeps an explicit Balanced choice on an empty high-memory Mac', async () => 
   expect(screen.queryByText('firstrun.chip_recommended')).toBeNull();
   expect(mock.save).not.toHaveBeenCalled();
 });
+
+it('retains a saved Auto choice when inspecting another pack and coming back', async () => {
+  renderPacks({ configured: true, global: 'auto', plan: { resolved: 'max' } });
+  expect((await screen.findByText('performanceProfile.max')).closest('button')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  select('fast');
+  select('max');
+  fireEvent.click(action('install'));
+  await waitFor(() => expect(mock.save).toHaveBeenCalledWith('auto'));
+});

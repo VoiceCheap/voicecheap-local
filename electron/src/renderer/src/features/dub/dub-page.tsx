@@ -354,7 +354,7 @@ export function DubPage() {
           <Button
             size="sm"
             variant="outline"
-            disabled={projectLocked || flow.opening || flow.pending}
+            disabled={projectLocked || flow.opening}
             onClick={() => flow.switchMode(flow.simple)}
           >
             {t(flow.simple ? 'dub.quick_advanced' : 'dub.quick_simple')}

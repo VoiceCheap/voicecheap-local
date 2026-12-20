@@ -3,16 +3,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoaderCircleIcon, RefreshCwIcon, SparklesIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ApiError, apiJson, describeError, isAbortError } from '@/lib/api/client';
 import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { DubSession } from './dub-session';
-import { dubGenerationRequest, dubTextForLanguage, type DubGenerationOptions } from './dub-generation-request';
+import {
+  dubGenerationRequest,
+  dubTextForLanguage,
+  type DubGenerationOptions,
+} from './dub-generation-request';
 
 export interface DubGenerationPlan {
   total: number;
@@ -92,9 +91,10 @@ function OpenDubGenerationReview({
   );
   const jobId = session.jobId;
   const [revision, setRevision] = useState(0);
-  const request = useMemo(() => ({ encoded, jobId, open }), [
-    encoded, jobId, open, readinessMessage, revision,
-  ]);
+  const request = useMemo(
+    () => ({ encoded, jobId, open }),
+    [encoded, jobId, open, readinessMessage, revision],
+  );
   const [result, setResult] = useState<{
     request: typeof request;
     plans: TargetPlan[];
@@ -141,18 +141,25 @@ function OpenDubGenerationReview({
       if (!isAbortError(error) && !controller.signal.aborted) {
         setResult((previous) => ({
           request,
-          plans: previous?.request.encoded === encoded && previous.request.jobId === jobId
-            ? previous.plans : [],
+          plans:
+            previous?.request.encoded === encoded && previous.request.jobId === jobId
+              ? previous.plans
+              : [],
           error: describeError(error),
         }));
       }
     });
     return () => controller.abort();
   }, [request]);
-  const current = result && (
-    result.request === request ||
-    (readinessMessage && !result.error && result.request.encoded === encoded && result.request.jobId === jobId)
-  ) ? result : null;
+  const current =
+    result &&
+    (result.request === request ||
+      (readinessMessage &&
+        !result.error &&
+        result.request.encoded === encoded &&
+        result.request.jobId === jobId))
+      ? result
+      : null;
   const pending = !current;
   const localIssues = dubCueIssues(session);
   const serverIssues = current?.plans.flatMap((row) => row.plan?.issues || []) || [];
@@ -174,24 +181,38 @@ function OpenDubGenerationReview({
     : current?.plans.some((row) => row.needsTranslation || row.unplanned)
       ? t('dub.generate_needed')
       : mixOnly
-    ? t('dub.assemble_track')
-    : force
-      ? t('dub.regen_changed', { count: totalNew })
-      : t(
-          current?.plans.some((row) => (row.plan?.reuse || 0) > 0)
-            ? 'dub.flow_continue_count'
-            : 'dub.flow_generate_count',
-          { amount: totalNew },
-        );
+        ? t('dub.assemble_track')
+        : force
+          ? t('dub.regen_changed', { count: totalNew })
+          : t(
+              current?.plans.some((row) => (row.plan?.reuse || 0) > 0)
+                ? 'dub.flow_continue_count'
+                : 'dub.flow_generate_count',
+              { amount: totalNew },
+            );
   // A single, preflighted language can proceed without the expert plan.
   // Show the full review whenever something needs attention or consent.
-  if (compact && inline && current && !current.error && !blocked && !readinessMessage &&
-      session.quality === 'fast' && !options.preview && !force &&
-      current.plans.length === 1 && current.plans[0].plan &&
-      !current.plans[0].needsTranslation && !current.plans[0].plan.silence) {
-    return <Button data-slot="dub-generation-plan" className="w-full" size="lg" onClick={onConfirm}>
-      <SparklesIcon />{t(mixOnly ? 'dub.assemble_track' : 'dub.generate_dub')}
-    </Button>;
+  if (
+    compact &&
+    inline &&
+    current &&
+    !current.error &&
+    !blocked &&
+    !readinessMessage &&
+    session.quality === 'fast' &&
+    !options.preview &&
+    !force &&
+    current.plans.length === 1 &&
+    current.plans[0].plan &&
+    !current.plans[0].needsTranslation &&
+    !current.plans[0].plan.silence
+  ) {
+    return (
+      <Button data-slot="dub-generation-plan" className="w-full" size="lg" onClick={onConfirm}>
+        <SparklesIcon />
+        {t(mixOnly ? 'dub.assemble_track' : 'dub.generate_dub')}
+      </Button>
+    );
   }
   const Title = inline ? 'h2' : DialogTitle;
   const Description = inline ? 'p' : DialogDescription;
@@ -223,19 +244,21 @@ function OpenDubGenerationReview({
           <LoaderCircleIcon className="size-4 animate-spin" />
           {t('dub.plan_checking')}
         </p>
-      ) : current.error && (
-        <div role="alert" className="space-y-2 text-sm">
-          <p>{current.error}</p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setResult(null);
-              setRevision((value) => value + 1);
-            }}
-          >
-            {t('common.retry')}
-          </Button>
-        </div>
+      ) : (
+        current.error && (
+          <div role="alert" className="space-y-2 text-sm">
+            <p>{current.error}</p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setResult(null);
+                setRevision((value) => value + 1);
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          </div>
+        )
       )}
       {current && (!current.error || (readinessMessage && current.plans.length > 0)) && (
         <div className="max-h-[45vh] space-y-3 overflow-auto">

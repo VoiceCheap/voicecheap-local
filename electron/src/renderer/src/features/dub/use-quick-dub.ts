@@ -1,5 +1,6 @@
 import { useStore } from '@tanstack/react-store';
 import { useEffect, useRef, useState } from 'react';
+import { useStickyOpen } from '@/hooks/use-sticky-open';
 import { toast } from 'sonner';
 import { describeError } from '@/lib/api/client';
 import { dubInputSelection, submitDubInput, useDubProjectOpening } from './dub-input-selection';
@@ -22,7 +23,7 @@ export function isQuickLocal(model: DubPageModel) {
 }
 
 export function useQuickDub(model: DubPageModel) {
-  const [advanced, setAdvanced] = useState(false);
+  const [advanced, toggleAdvanced] = useStickyOpen('voicecheap.dub.advanced');
   const input = useStore(dubInputSelection, (state) => state);
   const opening = useDubProjectOpening();
   const { session, longform, code, guide, provider, batchTargets, busy, cancelling } = model;
@@ -55,7 +56,7 @@ export function useQuickDub(model: DubPageModel) {
   function switchMode(nextAdvanced: boolean) {
     handoff.current = null;
     setIntent(null);
-    setAdvanced(nextAdvanced);
+    if (advanced !== nextAdvanced) toggleAdvanced();
   }
 
   async function start() {
@@ -101,6 +102,25 @@ export function useQuickDub(model: DubPageModel) {
     }
   }
 
+  function translate() {
+    if (
+      !simple ||
+      busy ||
+      opening ||
+      cancelling ||
+      guide.textReady ||
+      !code ||
+      !provider ||
+      !model.translationReady ||
+      !isQuickLocal(model) ||
+      dubSession.state !== session
+    )
+      return;
+    void translateDub(code, provider.id, { forGeneration: true, inlineProgress: true }).catch(
+      (error) => toast.error(describeError(error)),
+    );
+  }
+
   const used = useRef<Intent | null>(null);
   useEffect(() => {
     if (!intent || used.current === intent) return;
@@ -118,14 +138,10 @@ export function useQuickDub(model: DubPageModel) {
       !guide.textReady;
     // Wait only for this job's language-pack check. Missing models, errors and
     // consent prompts always need an explicit action. Never retry by effect.
-    if (valid && provider?.id === 'argos' && model.argosPacks.isPending) return;
+    if (valid && provider?.id === 'argos' && model.argosPacks.isLoading) return;
     used.current = intent;
     setIntent(null);
-    if (valid && code && provider && model.translationReady && dubSession.state === session) {
-      void translateDub(code, provider.id, { forGeneration: true, inlineProgress: true }).catch(
-        (error) => toast.error(describeError(error)),
-      );
-    }
+    if (valid) translate();
   }, [
     intent,
     simple,
@@ -140,5 +156,5 @@ export function useQuickDub(model: DubPageModel) {
     guide.textReady,
   ]);
 
-  return { simple, available, start, switchMode, pending: Boolean(intent), opening };
+  return { simple, available, start, translate, switchMode, pending: Boolean(intent), opening };
 }

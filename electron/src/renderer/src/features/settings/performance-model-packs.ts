@@ -109,11 +109,7 @@ export function packSelection(
   const activeTier = global === 'auto' ? plan?.resolved : global;
   const firstInstall =
     !models.some((model) => model.installed) && Object.keys(profile.overrides ?? {}).length === 0;
-  if (
-    !firstInstall ||
-    (profile.global_configured && global !== 'auto') ||
-    (global !== 'balanced' && global !== 'auto')
-  ) {
+  if (!firstInstall || profile.global_configured || (global !== 'balanced' && global !== 'auto')) {
     return { activeTier, tier: activeTier ?? 'balanced', recommended: null, firstInstall };
   }
 

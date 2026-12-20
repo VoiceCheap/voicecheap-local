@@ -14,7 +14,7 @@ import { DubGenerationReview } from './dub-generation-review';
 import { dubTextForLanguage } from './dub-generation-request';
 import { DubMonitor } from './dub-monitor';
 import { DubQuickSource } from './dub-quick-source';
-import { setDubTarget, translateDub } from './dub-session';
+import { setDubTarget } from './dub-session';
 import type { DubPageModel } from './use-dub-page-model';
 import { isQuickLocal, type useQuickDub } from './use-quick-dub';
 
@@ -49,7 +49,12 @@ export function DubQuickWorkspace({ model, flow }: QuickProps) {
           <h2 className="text-center text-xl font-semibold tracking-tight">
             {t('dub.generate_dub')}
           </h2>
-          <DubQuickSource model={model} onStart={() => void flow.start()} onAdvanced={advanced} />
+          <DubQuickSource
+            local={local}
+            model={model}
+            onStart={() => void flow.start()}
+            onAdvanced={advanced}
+          />
         </div>
       </section>
     );
@@ -121,16 +126,7 @@ export function DubQuickWorkspace({ model, flow }: QuickProps) {
                   .join(', ')}
               </Button>
             ) : model.translationReady ? (
-              <Button
-                size="lg"
-                className="w-full"
-                onClick={() =>
-                  void translateDub(code, provider!.id, {
-                    forGeneration: true,
-                    inlineProgress: true,
-                  })
-                }
-              >
+              <Button size="lg" className="w-full" onClick={flow.translate} disabled={locked}>
                 <LanguagesIcon />
                 {translate}
               </Button>

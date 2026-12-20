@@ -145,8 +145,10 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
       // The PUT returns the saved profile and updates the shared query. A repair
       // only needs downloads: rewriting the global tier clears family overrides.
       if (selection.firstInstall || tier !== selection.activeTier) {
-        const saved = await profile.setTier({ tier: choice, family: null });
-        if (saved.global !== choice) {
+        const requested =
+          profile.data.global === 'auto' && tier === selection.activeTier ? 'auto' : choice;
+        const saved = await profile.setTier({ tier: requested, family: null });
+        if (saved.global !== requested) {
           toast.error(t('common.error'));
           return;
         }

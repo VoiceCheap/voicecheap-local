@@ -40,10 +40,12 @@ function mediaSize(bytes: number, locale: string) {
 export function DubQuickSource({
   model,
   onStart,
+  local = true,
   onAdvanced,
 }: {
   model: DubPageModel;
   onStart: () => void;
+  local?: boolean;
   onAdvanced: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -189,7 +191,9 @@ export function DubQuickSource({
           onClick={() => onStart()}
         >
           <LanguagesIcon aria-hidden="true" />
-          {t('dub.quick_translate_to', { language: target.label })}
+          {local
+            ? t('dub.quick_translate_to', { language: target.label })
+            : t('dub.prepare_project')}
         </Button>
         <Button
           variant="link"
