@@ -1263,7 +1263,7 @@ def delete_model(repo_id: str):
         raise HTTPException(
             status_code=404,
             detail=(
-                f"Model {repo_id!r} isn't in the VoiceStudio catalogue. Nothing to "
+                f"Model {repo_id!r} isn't in the model catalogue. Nothing to "
                 "delete — run POST /models/install first if you want a fresh download."
             ),
         )

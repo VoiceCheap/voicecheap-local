@@ -133,7 +133,7 @@ def stream_failure(code: str, *, device: str | None = None) -> dict[str, object]
             "code": "transcription_memory",
             "detail": (
                 "Transcription ran out of GPU memory. Close other GPU apps or "
-                "Flush models, then try again; VoiceStudio will use CPU when "
+                "Flush models, then try again; VoiceCheapStudio will use CPU when "
                 "the remaining GPU memory is too low."
             ),
             "retryable": True,
@@ -150,11 +150,11 @@ def stream_failure(code: str, *, device: str | None = None) -> dict[str, object]
         "transcription_media_tool": {
             "code": "transcription_media_tool",
             "detail": (
-                "Transcription needs ffmpeg, which VoiceStudio could not find or "
+                "Transcription needs ffmpeg, which VoiceCheapStudio could not find or "
                 "run. Open Settings → Audio tools and use Download/Repair, or "
                 "install ffmpeg (macOS: brew install ffmpeg; Windows: winget "
                 "install Gyan.FFmpeg; Linux: your package manager) and restart "
-                "VoiceStudio. You can also point FFMPEG_PATH at an ffmpeg binary."
+                "the app. You can also point FFMPEG_PATH at an ffmpeg binary."
             ),
             "retryable": True,
         },
@@ -162,7 +162,7 @@ def stream_failure(code: str, *, device: str | None = None) -> dict[str, object]
             "code": "transcription_disk_full",
             "detail": (
                 "Transcription stopped because the disk is full. Free space on "
-                "the drive that holds VoiceStudio's data, model cache or temp "
+                "the drive that holds VoiceCheapStudio's data, model cache or temp "
                 "folder (Settings → Storage shows disk usage and clears "
                 "temporary files), then try again."
             ),
@@ -172,7 +172,7 @@ def stream_failure(code: str, *, device: str | None = None) -> dict[str, object]
             "code": "transcription_pipe_lost",
             "detail": (
                 "The backend lost its output pipe to the app while transcribing "
-                "(broken pipe). Restart VoiceStudio and try again."
+                "(broken pipe). Restart VoiceCheapStudio and try again."
             ),
             "retryable": True,
         },

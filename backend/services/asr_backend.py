@@ -3364,12 +3364,12 @@ _INSTALL_HINTS: dict[str, str] = {
     "whisper-cpp":     "Place whisper-cli in backend/engines/whisper_cpp/bin/ (Vulkan/CUDA/CPU)",
     "nemo-parakeet":   (
         "No safe install path in this app yet — nemo_toolkit's ASR extras pin "
-        "transformers>=4.57,<4.58, which conflicts with VoiceCheap Local's own "
+        "transformers>=4.57,<4.58, which conflicts with the app's own "
         "transformers>=5.3 requirement and WILL break the backend "
         "(ImportError on startup) if installed into this shared venv. Do NOT "
         "install nemo_toolkit here. If you want to try Parakeet TDT, set it "
         "up in a separate/dedicated Python environment — not the one "
-        "VoiceStudio manages; in-app isolation for this engine is tracked "
+        "the app manages; in-app isolation for this engine is tracked "
         "separately."
     ),
     "parakeet-mlx":    (
@@ -3426,7 +3426,7 @@ def _deep_import_reason(cls: type["ASRBackend"], exc: ImportError) -> str:
     )
     return (
         f"{cls.display_name} failed to load: {what}. The app environment "
-        "looks partially installed — reinstall VoiceStudio (or run "
+        "looks partially installed — reinstall the app (or run "
         "`uv sync --reinstall` on a source checkout; plain `uv sync` "
         "trusts the intact package metadata and skips the broken files) "
         "to repair it."

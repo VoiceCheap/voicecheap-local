@@ -49,8 +49,8 @@ class DataDirectoryLease:
                 if time.monotonic() >= deadline:
                     self.stream.close()
                     raise DataDirectoryBusy(
-                        f'Another VoiceStudio backend is already using {self.directory}. '
-                        'Quit VoiceStudio (or run "voicestudio stop"), or set OMNIVOICE_DATA_DIR '
+                        f'Another VoiceCheapStudio backend is already using {self.directory}. '
+                        'Quit the app (or run "voicestudio stop"), or set OMNIVOICE_DATA_DIR '
                         'to a different folder, then start this backend again.') from None
                 time.sleep(.05)
 

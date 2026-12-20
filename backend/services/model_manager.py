@@ -1388,7 +1388,7 @@ def _timeout_guidance(
         return (
             f"{what} was abandoned after {timeout:.0f}s without doing any "
             "work — it spent the whole time waiting on an internal lock, not "
-            "computing. This is a bug in VoiceStudio, not a limit of your "
+            "computing. This is a bug in VoiceCheapStudio, not a limit of your "
             "machine, so shorter text or a lighter engine won't help. "
             "Restart the backend to clear it (Settings → Logs → Backend has "
             "the stack trace that was captured), and please report it with "
@@ -2553,7 +2553,7 @@ def _manual_cache_delete_hint(checkpoint: str) -> str:
             return ""
         from services.hf_cache_repair import repo_cache_dir
         return (
-            f" If the problem persists, quit VoiceStudio, delete "
+            f" If the problem persists, quit VoiceCheapStudio, delete "
             f"{repo_cache_dir(checkpoint)} and restart — the model "
             "re-downloads automatically."
         )
@@ -2911,7 +2911,7 @@ def _load_model_sync():
 
     lid = register_listener(_on_hf_progress)
     try:
-        _set_loading("importing", "Importing PyTorch & VoiceStudio runtime…")
+        _set_loading("importing", "Importing PyTorch & the speech runtime…")
         logger.info("Importing PyTorch & VoiceStudio runtime…")
         torch = _lazy_torch()
         VoiceStudio = _lazy_omnivoice()

@@ -357,7 +357,7 @@ def uninstall_blocker(engine_id: str) -> "tuple[int, str] | None":
         return None
     if entry.get("builtin") or _normalize(pkg) in _app_dependency_names():
         return 400, (
-            f"{entry['display_name']} uses {pkg}, which VoiceStudio itself "
+            f"{entry['display_name']} uses {pkg}, which VoiceCheapStudio itself "
             "depends on. Uninstalling it would break the app."
         )
     sharing = [

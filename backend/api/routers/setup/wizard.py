@@ -747,7 +747,7 @@ def preflight():
             )
             gpu_fix = (
                 "A driver update will not help. Set OMNIVOICE_TORCH_VARIANT=cuda "
-                "and restart VoiceStudio (from source: run bun run setup:api "
+                "and restart VoiceCheapStudio (from source: run bun run setup:api "
                 "again) to install the CUDA build of PyTorch, or continue on CPU "
                 "(slower)."
             )
@@ -768,7 +768,7 @@ def preflight():
                     gpu_fix += (
                         " Add the folder holding libcuda.so.1 to LD_LIBRARY_PATH "
                         "(the Nix package does this on NixOS) and restart "
-                        "VoiceStudio: setup then reinstalls the CUDA build. Or "
+                        "VoiceCheapStudio: setup then reinstalls the CUDA build. Or "
                         "continue on CPU (slower)."
                     )
                 else:

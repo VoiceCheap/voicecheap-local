@@ -129,6 +129,8 @@ def test_every_tool_declares_annotations_and_title(stub):
         assert tool.annotations.destructiveHint is False, tool.name
         assert tool.title, tool.name
         assert tool.description, tool.name
+        if tool.name in {"check_health", "list_engines", "start_dub_prep"}:
+            assert "VoiceCheapStudio" in tool.description, tool.name
 
 
 def test_read_only_hint_matches_side_effects(stub):
@@ -273,6 +275,7 @@ def test_prompts_reference_real_tools(stub):
     narrate = render("narrate_script", script="Hello world", voice="Morgan", style="calm")
     assert "Hello world" in narrate and "Morgan" in narrate and "generate_speech" in narrate
     dub = render("dub_video", media_path="a.mp4", target_language="es")
+    assert "VoiceCheapStudio" in narrate and "VoiceCheapStudio" in dub
     assert "start_dub_prep" in dub and "get_job_status" in dub
     clone = render("clone_voice_from_sample", sample_path="me.wav", name="Me")
     assert "clone_voice" in clone and "transcribe" in clone

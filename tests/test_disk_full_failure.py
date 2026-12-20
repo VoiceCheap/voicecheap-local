@@ -105,13 +105,14 @@ def test_neighbouring_codes_are_not_read_as_a_full_disk(failure, reason):
 def test_it_is_a_context_free_class_with_a_voicestudio_hint(failure):
     assert "DISK_FULL" in failure._CONTEXT_FREE_HINT_CLASSES
     hint = failure._HINTS["DISK_FULL"]
+    assert "VoiceCheapStudio" in hint
     assert "disk is full" in hint.lower()
     assert "Settings → Storage" in hint
 
 
 def test_the_500_payload_names_the_class_and_hint(public):
     payload = public.public_exception_response(
-        ENOSPC, fallback="VoiceStudio hit an internal error; check the backend log for details."
+        ENOSPC, fallback="VoiceCheapStudio hit an internal error; check the backend log for details."
     )
     assert payload["docs_topic"] == "DISK_FULL"
     assert "disk is full" in payload["hint"].lower()
