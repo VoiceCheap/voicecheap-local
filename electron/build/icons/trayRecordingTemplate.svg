@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <title>VoiceCheapStudio</title>
-  <rect x="1" y="1" width="126" height="126" rx="28" fill="#09090b"/>
-  <g transform="translate(15.445 36.03466) scale(.117)" fill="#f7f7f7">
+  <g transform="translate(9.22 22.5) scale(.132)" fill="#ffffff">
     <path d="M830,0l-58.65,159.1h-89c-10.31,0-19.84,5.5-25,14.43l-49.91,86.45h-183.39L565.49,14.45c5.15-8.94,14.68-14.45,25.01-14.45h239.5Z"/>
     <path d="M713.33,315.3l-60.22,162.74h-271.44c-48.73,0-93.77-26-118.13-68.2L127.1,173.53c-5.16-8.94-14.68-14.43-25-14.43H0V0h193.95c10.31,0,19.85,5.5,25.01,14.44l173.61,300.86h320.76Z"/>
   </g>
-  <circle cx="102" cy="104" r="10" fill="#ef4444" stroke="#f7f7f7" stroke-width="3"/>
+  <circle cx="110" cy="110" r="16" fill="#ffffff"/>
 </svg>

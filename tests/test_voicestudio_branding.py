@@ -172,6 +172,49 @@ def test_raster_icons_have_no_black_band(name: str) -> None:
     assert center[:3] != (0, 0, 0)
 
 
+@pytest.mark.parametrize("size", (40, 18, 36))
+def test_macos_tray_alpha_keeps_the_emblem_and_adds_a_separate_dot(size: int) -> None:
+    from PIL import Image, ImageChops
+
+    def alpha(name: str) -> Image.Image:
+        with Image.open(ROOT / "electron/build/icons" / name) as image:
+            return image.getchannel("A").resize((size, size), Image.Resampling.LANCZOS)
+
+    idle = alpha("trayTemplate.png")
+    live = alpha("trayRecordingTemplate.png")
+    # Ignore faint antialiasing when comparing the 1x and 2x silhouettes.
+    emblem = idle.point(lambda a: 255 if a >= 128 else 0)
+    recording = live.point(lambda a: 255 if a >= 128 else 0)
+    assert 0.15 < emblem.histogram()[255] / size**2 < 0.30  # No solid tile.
+    assert ImageChops.subtract(emblem, recording).getbbox() is None
+
+    dot = ImageChops.subtract(recording, emblem)
+    assert 0.035 < dot.histogram()[255] / size**2 < 0.06
+    left, top, _, _ = dot.getbbox()
+    assert left >= size * 0.7
+    bottom = emblem.getbbox()[3]
+    assert top > bottom
+    # At least one clear row, allowing only resize fringes at display sizes.
+    row_peaks = [live.crop((0, y, size, y + 1)).getextrema()[1] for y in range(bottom, top)]
+    assert min(row_peaks) <= (0 if size == 40 else 40)
+
+
+def test_color_tray_recording_has_a_visible_red_badge() -> None:
+    from PIL import Image
+
+    for name in ("32x32.png", "tray-recording.png"):
+        with Image.open(ROOT / "electron/build/icons" / name) as icon:
+            assert icon.size == (32, 32)
+            red = sum(
+                1 for r, g, b, a in icon.crop((20, 20, 32, 32)).get_flattened_data()
+                if r > 200 and g < 110 and b < 110 and a > 200
+            )
+            if name == "32x32.png":
+                assert red == 0
+            else:
+                assert red >= 25
+
+
 @requires_mobile
 @pytest.mark.parametrize("name", ("vs_logo", "vs_launcher_foreground", "vs_launcher_monochrome"))
 def test_android_vectors_keep_unpainted_waveform_transparent(tmp_path: Path, name: str) -> None:

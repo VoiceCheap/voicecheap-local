@@ -16,7 +16,7 @@ import { createTrayIcon } from './tray-icon';
 
 const icons = resolve(import.meta.dirname, '../../build/icons');
 
-it('uses the original VoiceCheapStudio paths on the same tile in both tray states', () => {
+it('keeps the original paths on the app tile and both transparent macOS templates', () => {
   const logo = readFileSync(resolve(import.meta.dirname, '../../public/favicon.svg'), 'utf8');
   const normal = readFileSync(resolve(icons, 'trayTemplate.svg'), 'utf8');
   const recording = readFileSync(resolve(icons, 'trayRecordingTemplate.svg'), 'utf8');
@@ -29,12 +29,17 @@ it('uses the original VoiceCheapStudio paths on the same tile in both tray state
     expect(template).toContain('<title>VoiceCheapStudio</title>');
     expect(template).toContain('viewBox="0 0 128 128"');
     expect(paths(template)).toEqual(emblem);
-    expect(template).toContain('fill="#09090b"');
-    expect(template).toContain('fill="#f7f7f7"');
+  }
+  expect(logo).toContain('<rect');
+  expect(logo).toContain('fill="#09090b"');
+  expect(logo).toContain('fill="#f7f7f7"');
+  for (const template of [normal, recording]) {
+    expect(template).not.toContain('<rect');
+    expect(template).toContain('fill="#ffffff"');
   }
   expect(normal).not.toContain('<circle');
   expect(recording.match(/<circle\b/g)).toHaveLength(1);
-  expect(recording).toContain('<circle cx="102" cy="104" r="10"');
+  expect(recording).toContain('<circle cx="110" cy="110" r="16" fill="#ffffff"');
 });
 
 it.each([
@@ -58,10 +63,11 @@ it.each([
 it.each([
   ['32x32.png', 'trayTemplate.png'],
   ['tray-recording.png', 'trayRecordingTemplate.png'],
-])('uses an untinted 18-point macOS icon for %s', (file, template) => {
+])('uses a tintable 18-point macOS template for %s', (file, template) => {
   mocks.createFromPath.mockClear();
   mocks.source.resize.mockClear();
   mocks.resized.setTemplateImage.mockClear();
+  mocks.resized.addRepresentation.mockClear();
   createTrayIcon(file, 'darwin');
   expect(mocks.createFromPath).toHaveBeenCalledWith(template);
   expect(mocks.source.resize).toHaveBeenCalledWith({ width: 18, height: 18, quality: 'best' });
@@ -70,7 +76,7 @@ it.each([
     scaleFactor: 2,
     buffer: Buffer.from('retina'),
   });
-  expect(mocks.resized.setTemplateImage).toHaveBeenCalledWith(false);
+  expect(mocks.resized.setTemplateImage).toHaveBeenCalledWith(true);
 });
 
 it('rejects an unknown macOS tray state instead of showing the idle glyph', () => {
@@ -82,7 +88,9 @@ it('rejects an unknown macOS tray state instead of showing the idle glyph', () =
 it.each(['win32', 'linux'] as const)('preserves the existing %s tray image', (platform) => {
   mocks.createFromPath.mockClear();
   mocks.source.resize.mockClear();
-  expect(createTrayIcon('32x32.png', platform)).toBe(mocks.source);
-  expect(mocks.createFromPath).toHaveBeenCalledWith('32x32.png');
+  for (const file of ['32x32.png', 'tray-recording.png']) {
+    expect(createTrayIcon(file, platform)).toBe(mocks.source);
+    expect(mocks.createFromPath).toHaveBeenLastCalledWith(file);
+  }
   expect(mocks.source.resize).not.toHaveBeenCalled();
 });

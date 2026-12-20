@@ -1,7 +1,7 @@
 # VoiceCheapStudio
 
 VoiceCheapStudio is the public name of VoiceCheap Local. Keep the installer, package identity,
-CLI and repository names stable. The desktop, tray and README use the light Studio
+CLI and repository names stable. The app icon, Windows and Linux tray, and README use the light Studio
 emblem (`#f7f7f7`) on a dark tile (`#09090b`). Keep at least a quarter of the
 logo height clear around the artwork.
 
@@ -14,13 +14,22 @@ logo height clear around the artwork.
 | Original Studio emblem | `electron/public/brand/emblem-light.svg` and `emblem-black.svg` |
 | Desktop and README emblem | `electron/public/favicon.svg` |
 | Desktop/platform icons | `electron/build/icons/` |
+| Windows and Linux tray | `electron/build/icons/32x32.png` and `tray-recording.png` |
 | macOS menu-bar icons | `electron/build/icons/trayTemplate.svg` and `trayRecordingTemplate.svg` |
 | Electron sidebar and browser icon | `electron/public/favicon.svg` via `electron/src/renderer/src/lib/brand.ts` |
 | Sidebar/launchpad artwork | `electron/public/signal-field.webp` |
 | macOS DMG window background | `electron/build/dmg/background.svg` |
 
 Keep the four supplied Studio SVGs unchanged. To regenerate the favicon, tray
-artwork and platform icons from the two paths in `emblem-light.svg`, run
+artwork and platform icons from the two paths in `emblem-light.svg`, run the
+renderer from the repository root. With a cold uv cache, the first run needs
+network access to fetch the script dependencies.
+
+```sh
+uv run scripts/render_brand_icons.py
+```
+
+With those dependencies cached, regenerate offline.
 
 ```sh
 uv run --offline scripts/render_brand_icons.py
@@ -54,12 +63,18 @@ Launchpad and Finder. `tests/test_macos_icon_grid.py` checks it.
 
 Use `electron/src/renderer/src/lib/brand.ts` in React to share the desktop emblem across screens.
 
-Electron uses the shared multi-resolution ICO for Windows window/taskbar and tray
-icons, the shared PNG for Linux runtime icons, `icon-macos.png` for the macOS Dock at
-runtime, and the ICNS for the macOS bundle. The macOS menu bar keeps the tile in full
-color despite the legacy Template filenames. All platforms add a red dot while
-recording. The tray icon restores the window; closing the app retains its existing
-quit behavior. Installed executable icons are applied when building the installer.
+Electron uses the multi-resolution ICO for Windows window and taskbar icons,
+the shared PNG for Linux runtime icons, `icon-macos.png` for the macOS Dock,
+and the ICNS for the macOS bundle. Installed executable icons are applied when
+building the installer.
+
+Windows and Linux use full-color 32 px tray PNGs. Recording adds an 8 px red
+badge with a light outline. The macOS menu bar uses 40 px monochrome templates
+resized to 18 pt (18 and 36 px). macOS tints the alpha mask, so both templates
+keep the same two emblem paths on transparency. Recording adds a separate dot
+with a transparent gap. A solid tile would hide both the emblem and the state
+change under tinting. The tray icon restores the window, and closing the app
+retains its existing quit behavior.
 
 ## VoiceStudio brand
 
