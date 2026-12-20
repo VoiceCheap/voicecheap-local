@@ -149,6 +149,19 @@ class LocalTest(unittest.TestCase):
         self.assertNotIn('output_path', result)
         self.assertNotIn('wav_base64', result)
 
+    def test_docker_playback_and_confined_output(self):
+        env = {'VOICECHEAP_LOCAL_MCP_OUTPUT_MODE': 'files',
+               'VOICECHEAP_LOCAL_MCP_BASE_PATH': str(self.work),
+               'VOICECHEAP_LOCAL_MCP_AUDIO_ORIGIN': 'http://127.0.0.1:49370'}
+        with patch.dict(os.environ, env, clear=True):
+            result = asyncio.run(mcp_server._speech_result('abc123', 1, 1, WAV, ''))
+            self.assertEqual(result['audio_url'], 'http://127.0.0.1:49370/audio/abc123.wav')
+            self.assertEqual(result['output_path'], 'abc123.wav')
+            self.assertEqual((self.work / 'abc123.wav').read_bytes(), WAV)
+            for bad in ['https://user:pw@example.org', 'http://example.org', 'https://example.org/?foo']:
+                os.environ['VOICECHEAP_LOCAL_MCP_AUDIO_ORIGIN'] = bad
+                self.assertEqual(mcp_server._shared_audio_origin(), '')
+
     def test_from_checkout_and_isolation(self):
         version = self.cli('--version')
         self.assertEqual(version.returncode, 0, version.stderr)

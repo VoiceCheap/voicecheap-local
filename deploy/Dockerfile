@@ -85,6 +85,8 @@ ENV VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data
 ENV VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models
 ENV VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env
 ENV OMNIVOICE_PORT=49370
+# Default local port mapping. Override this for a different client-facing origin.
+ENV VOICECHEAP_LOCAL_MCP_AUDIO_ORIGIN=http://127.0.0.1:49370
 # Allow bare imports (from core.config, from services.*, etc.) when
 # uvicorn is started as `backend.main:app` from WORKDIR /app.
 ENV PYTHONPATH=/app/backend

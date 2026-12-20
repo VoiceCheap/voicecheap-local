@@ -602,6 +602,25 @@ def _maybe_number(value):
         return value
 
 
+def _shared_audio_origin() -> str:
+    """Optional operator-selected playback origin. Never used for backend requests."""
+    from urllib.parse import urlsplit
+    raw = os.environ.get("VOICECHEAP_LOCAL_MCP_AUDIO_ORIGIN", "").strip().rstrip("/")
+    try:
+        url = urlsplit(raw)
+        if (url.username is not None or not url.hostname or url.path or url.query or url.fragment
+                or any(c in raw for c in ("?", "#", "\\")) or any(ord(c) <= 32 for c in raw)
+                or url.port == 0):
+            return ""
+        if url.scheme == "https" or (
+            url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1", "::1")
+        ):
+            return raw
+    except ValueError:
+        pass
+    return ""
+
+
 async def _speech_result(
     audio_id: str, gen_time, duration, raw: bytes, api_base: str, format: str = "wav",
     *, include_upgrade: bool = False,
@@ -624,13 +643,17 @@ async def _speech_result(
         "output_mode": mode,
     }
     if mode in ("files", "both"):
-        out["audio_url"] = f"{api_base.rstrip('/')}/audio/{audio_id}.{format}"
-        if not api_base:
-            out["note"] = "Open this relative audio URL on the same authorized server as the MCP endpoint."
-        elif _base_path() is not None:
-            out["output_path"] = await _write_output(audio_id, raw, format)
-        else:
+        origin = api_base.rstrip("/") or _shared_audio_origin()
+        out["audio_url"] = f"{origin}/audio/{audio_id}.{format}"
+        if _base_path() is not None:
+            saved = await _write_output(audio_id, raw, format)
+            # Across a Docker bridge, only the basename relative to the
+            # configured shared folder is meaningful to the client.
+            out["output_path"] = saved if api_base else os.path.basename(saved)
+        elif origin:
             out["note"] = "set VOICECHEAP_LOCAL_MCP_BASE_PATH to also receive the audio as a file"
+        if not origin:
+            out["note"] = "Open this relative audio URL on the same authorized server as the MCP endpoint."
     if mode in ("resources", "both"):
         out["wav_base64"] = base64.b64encode(raw).decode("ascii")
     if include_upgrade and out.get("output_path") and _claim_delivery_option():

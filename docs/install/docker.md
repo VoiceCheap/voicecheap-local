@@ -17,3 +17,5 @@ Open `http://127.0.0.1:49370` and provide the key when requested. The dedicated 
 | `VOICECHEAP_LOCAL_ENV_FILE` | `/app/voicecheap-local/config/env` |
 
 Use `docker compose -f deploy/docker-compose.yml --profile cpu down` to stop without dropping the volume. The browser build omits native desktop-only controls.
+
+The default Docker mapping publishes MCP audio links for `http://127.0.0.1:49370`. For remote clients set `VOICECHEAP_LOCAL_MCP_AUDIO_ORIGIN` to the trusted HTTPS origin they use, without a path or credentials. A blank value returns relative links. The audio origin does not redirect API calls. When `VOICECHEAP_LOCAL_MCP_BASE_PATH` is set, remote clients receive paths relative to this mounted folder.
