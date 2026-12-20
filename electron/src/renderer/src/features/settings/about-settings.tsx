@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { DubPopWordmark } from '@/components/dubpop-wordmark';
 import { getBridge } from '@/components/bridge';
 import { ExternalLink } from '@/components/external-link';
 import { REPO_URL } from '@shared/utils/contactLinks';
@@ -15,7 +16,7 @@ export function AboutSettings() {
         <SettingsRow id="about-app" title={t('about.app')}>
           <span className="inline-flex items-center gap-2 text-sm font-medium" translate="no">
             <img src={brandIcon} alt="" className="size-5" />
-            VoiceCheap Local
+            <DubPopWordmark />
           </span>
         </SettingsRow>
         <SettingsRow id="about-version" title={t('about.version')}>

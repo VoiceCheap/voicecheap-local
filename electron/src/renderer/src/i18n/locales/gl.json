@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB libres · {{needed}} GiB necesarios",
     "usage_stats": "Estatísticas de uso anónimas",
-    "welcome_title": "Benvido a VoiceCheap Local",
+    "welcome_title": "Benvido a DubPop",
     "welcome_runtime": "Descarga o ambiente de execución local (varios GB) para comezar. Podes engadir modelos de voz máis adiante.",
     "reports_summary": "Compartir informes de erros técnicos con Supermetry.",
     "analytics_summary": "Compartir estatísticas anónimas de uso e configuración.",

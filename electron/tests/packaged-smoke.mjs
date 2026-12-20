@@ -206,7 +206,7 @@ try {
     verifyManagedShutdown = true;
     console.log('PASS: packaged backend reached deferred startup before deliberate quit');
   } else if (setup) {
-    await window.locator('header.workspace-titlebar').getByText('VoiceCheap Local', { exact: true }).first().waitFor();
+    await window.locator('header.workspace-titlebar').getByText('DubPop by VoiceCheap', { exact: true }).first().waitFor();
     // On Windows the native frame can include invisible resize borders.
     // Size and measure the actual renderer, not the OS frame around it.
     const nativeWindow = await app.browserWindow(window);
@@ -229,7 +229,7 @@ try {
     const setupLayout = await window.evaluate(() => {
       const header = document.querySelector('header.workspace-titlebar');
       const scroller = document.querySelector('[data-testid="backend-gate-scroll"]');
-      const brand = header?.textContent?.includes('VoiceCheap Local') ? header : null;
+      const brand = header?.textContent?.includes('DubPop by VoiceCheap') ? header : null;
       const headerRect = header?.getBoundingClientRect();
       const scrollRect = scroller?.getBoundingClientRect();
       return {
@@ -498,7 +498,7 @@ try {
         assert.equal(await later.count(), 0);
         console.log('PASS: low memory, explicit entry into an empty studio without installing models');
       }
-      await home.getByRole('heading', { name: 'VoiceCheap Local' }).waitFor();
+      await home.getByRole('heading', { name: 'DubPop by VoiceCheap', exact: true }).waitFor();
       for (const route of ['/dub', '/clone', '/design', '/transcriptions', '/tools', '/audiobook', '/gallery', '/workflows', '/stories']) {
         await window.locator('[data-destination="' + route + '"]').waitFor();
       }
@@ -517,7 +517,7 @@ try {
       await assertEmptyModelStore(window);
       console.log('PASS: no login or model required to open Home, Dubbing and the optional web plans, then return');
     } else if (!firstSound) {
-      await window.getByText('VoiceCheap Local', { exact: true }).first().waitFor({ timeout: 120_000 });
+      await window.getByText('DubPop by VoiceCheap', { exact: true }).first().waitFor({ timeout: 120_000 });
     }
     if (existing) {
       const deadline = Date.now() + 120_000;

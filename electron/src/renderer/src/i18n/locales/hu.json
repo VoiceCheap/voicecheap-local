@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB ingyenes · {{needed}} GiB szükséges",
     "usage_stats": "Névtelen használati statisztikák",
-    "welcome_title": "Üdvözlünk a VoiceCheap Local alkalmazásban!",
+    "welcome_title": "Üdvözlünk a DubPop alkalmazásban!",
     "welcome_runtime": "Töltsd le a helyi futtatókörnyezetet (several GB) a kezdéshez, később hozzáadhatsz hangmodelleket.",
     "reports_summary": "Műszaki hibajelentések küldése a Supermetrynek.",
     "analytics_summary": "Névtelen használati és beállítási statisztikák megosztása.",

@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "{{free}} GiB vrij · {{needed}} GiB nodig",
     "usage_stats": "Anonieme gebruiksstatistieken",
-    "welcome_title": "Welkom bij VoiceCheap Local",
+    "welcome_title": "Welkom bij DubPop",
     "welcome_runtime": "Download de lokale runtime (enkele GB) om te beginnen. Je kunt later stemmodellen toevoegen.",
     "reports_summary": "Deel technische foutrapporten met Supermetry.",
     "analytics_summary": "Deel anonieme statistieken over gebruik en installatie.",

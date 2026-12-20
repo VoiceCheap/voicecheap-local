@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB vry · {{needed}} GiB nodig",
     "usage_stats": "Anonieme gebruikstatistiek",
-    "welcome_title": "Welkom by VoiceCheap Local",
+    "welcome_title": "Welkom by DubPop",
     "welcome_runtime": "Laai die plaaslike uitvoertyd (verskeie GB) af om te begin. Jy kan later stemmodelle byvoeg.",
     "reports_summary": "Deel tegniese foutverslae met Supermetry.",
     "analytics_summary": "Deel anonieme gebruik- en opstellingstatistiek.",

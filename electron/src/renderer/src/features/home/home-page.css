@@ -987,7 +987,7 @@
   line-height: 1.12;
   text-wrap: balance;
 }
-.vc-local-banner h2 span { color: var(--vc-jade); }
+.vc-local-banner h2 small { font-size: .875rem; color: var(--vc-jade); }
 .vc-local-banner a, .vc-footer a {
   display: inline-flex;
   gap: .55rem;

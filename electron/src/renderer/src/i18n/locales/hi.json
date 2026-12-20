@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "{{free}} GiB खाली · {{needed}} GiB चाहिए",
     "usage_stats": "इस्तेमाल के गुमनाम आँकड़े",
-    "welcome_title": "VoiceCheap Local में आपका स्वागत है",
+    "welcome_title": "DubPop में आपका स्वागत है",
     "welcome_runtime": "शुरू करने के लिए स्थानीय रनटाइम डाउनलोड करें (कई GB)। वॉइस मॉडल बाद में जोड़ सकते हैं।",
     "reports_summary": "तकनीकी विफलताओं की रिपोर्ट Supermetry के साथ साझा करें।",
     "analytics_summary": "इस्तेमाल और सेटअप के गुमनाम आँकड़े साझा करें।",

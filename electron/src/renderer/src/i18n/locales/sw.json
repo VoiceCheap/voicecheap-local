@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB bure · {{needed}} GiB inahitajika",
     "usage_stats": "Takwimu za matumizi zisizokutambulisha",
-    "welcome_title": "Kukaribisha kwa VoiceCheap Local",
+    "welcome_title": "Kukaribisha kwa DubPop",
     "welcome_runtime": "Pakua runtime mitaa (katika GB) kuanza. Unaweza kuongeza sauti mifano baadaye.",
     "reports_summary": "Tuma ripoti za kiufundi kuhusu hitilafu kwa Supermetry.",
     "analytics_summary": "Tuma takwimu za matumizi na usanidi zisizokutambulisha.",

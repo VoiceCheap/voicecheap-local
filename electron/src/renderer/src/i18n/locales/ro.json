@@ -2619,7 +2619,7 @@
   "setup": {
     "drive_space": "{{free}} GiB gratuit · {{needed}} GiB necesar",
     "usage_stats": "Statistici anonime de utilizare",
-    "welcome_title": "Bine ati venit la VoiceCheap Local",
+    "welcome_title": "Bine ati venit la DubPop",
     "welcome_runtime": "Descărcați runtime-ul local (mai multe GB) pentru a începe. Puteți adăuga modele de voce mai târziu.",
     "reports_summary": "Trimite rapoarte tehnice despre erori către Supermetry.",
     "analytics_summary": "Trimite statistici anonime despre utilizare și configurare.",

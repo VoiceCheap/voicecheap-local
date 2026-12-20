@@ -1,10 +1,12 @@
-"""VoiceStudio release-brand and source-launch contracts."""
+"""DubPop desktop branding, VoiceCheap Local distribution and upstream contracts."""
 
 from __future__ import annotations
 
 import json
 import re
 import subprocess
+import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -12,32 +14,41 @@ from packaging.version import Version
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CURRENT_VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
+PACKAGE = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+DESKTOP = json.loads((ROOT / "electron/package.json").read_text(encoding="utf-8"))
+PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+REPO_URL = "https://github.com/VoiceCheap/voicecheap-local"
+UPSTREAM_URL = "https://github.com/debpalash/VoiceStudio"
+requires_mobile = pytest.mark.skipif(
+    not (ROOT / "mobile").exists(),
+    reason="Desktop-only fork excludes the optional upstream mobile tree and its build workflow",
+)
 
 
-def test_current_version_is_in_lockstep_everywhere() -> None:
-    package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    assert package["version"] == CURRENT_VERSION
+def test_desktop_version_matches_python_metadata_and_backend() -> None:
+    from core.version import APP_VERSION, _fallback_version, _source_version
 
-    mirrors = {
-        "pyproject.toml": r'(?m)^version = "([^"]+)"',
-        "backend/core/version.py": r'(?m)^_FALLBACK_VERSION = "([^"]+)"',
-    }
-    for path, pattern in mirrors.items():
-        match = re.search(pattern, (ROOT / path).read_text(encoding="utf-8"))
-        assert match and match.group(1) == CURRENT_VERSION, path
+    # Electron uses SemVer (0.1.0-beta.1), Python uses PEP 440 (0.1.0b1).
+    desktop_version = Version(PACKAGE["version"])
+    assert Version(PROJECT["version"]) == desktop_version
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    (local_package,) = [p for p in lock["package"] if p["source"].get("editable") == "."]
+    assert local_package["name"] == PROJECT["name"]
+    assert Version(local_package["version"]) == desktop_version
 
-    lock_contracts = {"uv.lock": r'name = "omnivoice"\s+version = "([^"]+)"'}
-    for path, pattern in lock_contracts.items():
-        match = re.search(pattern, (ROOT / path).read_text(encoding="utf-8"))
-        # uv writes the PEP 440 form of a beta (0.5.9b1 for 0.5.9-beta.1).
-        assert match and Version(match.group(1)) == Version(CURRENT_VERSION), path
+    # Electron ships the source backend with its manifest. Even without installed
+    # metadata it must resolve that manifest, never the frozen upstream literal.
+    builder = (ROOT / "electron/electron-builder.config.mjs").read_text(encoding="utf-8")
+    for name in ("pyproject.toml", "uv.lock"):
+        assert f"from: '../{name}', to: '{name}'" in builder
+    assert _source_version() == PROJECT["version"]
+    assert APP_VERSION == _fallback_version() == PROJECT["version"]
 
 
-def test_visible_brand_surfaces_say_voicestudio() -> None:
+def test_dubpop_preserves_voicecheap_local_identity() -> None:
     visible_files = ("electron/build/Info.plist", "electron/src/renderer/index.html")
     product_name = json.loads((ROOT / "config/app.json").read_text(encoding="utf-8"))["productName"]
-    assert product_name == "VoiceStudio"
+    assert product_name == "VoiceCheap Local"
     for path in visible_files:
         text = (ROOT / path).read_text(encoding="utf-8")
         assert "__APP_PRODUCT_NAME__" in text, path
@@ -46,8 +57,32 @@ def test_visible_brand_surfaces_say_voicestudio() -> None:
         assert "OmniVoice Gallery" not in text, path
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "**VoiceStudio** (default, powered by k2-fsa/OmniVoice)" in readme
+    introductions = (
+        "README.md", "docs/local/fr.md", "AGENTS.md",
+        "docs/agents-local.md", "skills/voicecheap-local/SKILL.md",
+    )
+    for path in introductions:
+        intro = (ROOT / path).read_text(encoding="utf-8").split("## ", 1)[0]
+        assert "DubPop by VoiceCheap" in intro and product_name in intro, path
+        assert "`voicecheap`" in intro, path
+    assert f"[VoiceStudio 0.6.1]({UPSTREAM_URL}/tree/v0.6.1)" in readme
+    assert "Palash Debnath and contributors" in readme
+    assert "[AGPL-3.0-only](LICENSE)" in readme
     assert "**OmniVoice** (default)" not in readme
+
+
+def test_source_and_upstream_credits_are_available_from_the_desktop() -> None:
+    notice = (ROOT / "LICENSE-NOTICE.md").read_text(encoding="utf-8")
+    assert f"({REPO_URL})" in notice
+    assert f"[VoiceStudio 0.6.1]({UPSTREAM_URL}/tree/" in notice
+    assert "Palash Debnath and VoiceStudio contributors" in notice
+    links = (ROOT / "electron/src/shared/utils/contactLinks.js").read_text(encoding="utf-8")
+    assert f"export const REPO_URL = '{REPO_URL}'" in links
+    about = (ROOT / "electron/src/renderer/src/features/settings/about-settings.tsx").read_text(encoding="utf-8")
+    assert "href={REPO_URL}" in about
+    assert "LICENSE-NOTICE.md" in about
+    assert f'href="{UPSTREAM_URL}"' in about
+    assert "Palash Debnath and VoiceStudio contributors" in about
 
 
 def test_brand_mark_fills_the_icon() -> None:
@@ -56,41 +91,72 @@ def test_brand_mark_fills_the_icon() -> None:
 
     signature = "M6 34c4 0 5-7 9-7"
     assert signature in logo
-    assert signature in favicon
+    assert 'fill="#102d29"' in favicon and 'fill="#7ee4bc"' in favicon
+    assert favicon.count("<path ") == 4
+    assert 'src="electron/public/favicon.svg"' in (ROOT / "README.md").read_text(encoding="utf-8")
 
     # The previous icon devoted most of its canvas to an empty ring. The new
     # mark uses the full tile and keeps only a narrow 2-unit outer margin.
     assert 'x="2" y="2" width="60" height="60"' in logo
     assert "<circle" not in logo
-    assert 'src="docs/logo.png"' in (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+def test_tray_templates_use_the_desktop_emblem() -> None:
+    def emblem_paths(path: Path) -> list[str]:
+        return [p.attrib["d"] for p in ET.parse(path).iter("{http://www.w3.org/2000/svg}path")]
+
+    emblem = emblem_paths(ROOT / "electron/public/favicon.svg")
+    assert len(set(emblem)) == 4
+    for name in ("trayTemplate.svg", "trayRecordingTemplate.svg"):
+        assert emblem_paths(ROOT / "electron/build/icons" / name) == emblem, name
 
 
 def test_waveform_stroke_is_never_filled() -> None:
     # An SVG path fills black unless told otherwise; without fill="none" the
     # waveform's closed curves painted a black band across every icon.
     signature = "M6 34c4 0 5-7 9-7"
-    tracked = subprocess.run(["git", "ls-files", "*.svg"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z", "*.svg"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.rstrip("\0").split("\0")
     svgs = [ROOT / name for name in tracked if signature in (ROOT / name).read_text(encoding="utf-8")]
-    assert len(svgs) >= 3
+    assert {
+        ROOT / "docs/logo.svg",
+        ROOT / "docs/assets/voicestudio-cloud.svg",
+        ROOT / "docs/assets/voicestudio-pro.svg",
+        ROOT / "electron/src/shared/assets/integrations/voicestudio.svg",
+    } <= set(svgs)
     for svg in svgs:
         stroke = re.search(rf'<path d="{re.escape(signature)}[^>]*>', svg.read_text(encoding="utf-8"))
         assert stroke and 'fill="none"' in stroke.group(0), svg
 
 
-def test_raster_icons_have_no_black_band() -> None:
+@pytest.mark.parametrize("name", (
+    "docs/logo.png",
+    "docs/logo-256.png",
+    "electron/build/icons/icon.png",
+    "electron/build/icons/32x32.png",
+    "electron/build/icons/icon-macos.png",
+    "electron/build/icons/icon.icns",
+    "electron/build/icons/icon.ico",
+    "electron/build/icons/tray-recording.png",
+    "electron/build/icons/trayTemplate.png",
+    "electron/build/icons/trayRecordingTemplate.png",
+))
+def test_raster_icons_have_no_black_band(name: str) -> None:
     from PIL import Image
 
-    # Regenerated from docs/logo.svg by scripts/render_brand_icons.py.
-    for name in ("docs/logo.png", "docs/logo-256.png", "electron/build/icons/icon.png", "electron/build/icons/32x32.png"):
-        icon = Image.open(ROOT / name).convert("RGBA")
-        width, height = icon.size
-        assert icon.getpixel((width // 2, int(height * 0.53)))[:3] != (0, 0, 0), name
+    # The upstream artwork and the desktop emblem use separate source SVGs.
+    with Image.open(ROOT / name) as image:
+        icon = image.convert("RGBA")
+    center = icon.getpixel((icon.width // 2, int(icon.height * 0.53)))
+    assert center[3] > 0
+    assert center[:3] != (0, 0, 0)
 
 
+@requires_mobile
 @pytest.mark.parametrize("name", ("vs_logo", "vs_launcher_foreground", "vs_launcher_monochrome"))
 def test_android_vectors_keep_unpainted_waveform_transparent(tmp_path: Path, name: str) -> None:
     import runpy
-    import xml.etree.ElementTree as ET
 
     generator = runpy.run_path(str(ROOT / "mobile/android/scripts/generate_brand_resources.py"))
     generator["generate"](ROOT, tmp_path)
@@ -104,6 +170,7 @@ def test_android_vectors_keep_unpainted_waveform_transparent(tmp_path: Path, nam
     )
 
 
+@requires_mobile
 @pytest.mark.parametrize("event", ("push", "pull_request"))
 def test_canonical_logo_changes_run_mobile_builds(event: str) -> None:
     from fnmatch import fnmatchcase
@@ -114,11 +181,13 @@ def test_canonical_logo_changes_run_mobile_builds(event: str) -> None:
     assert any(fnmatchcase("docs/logo.svg", pattern) for pattern in workflow["on"][event]["paths"])
 
 
-def test_python_package_metadata_points_to_voicestudio() -> None:
-    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'Homepage = "https://github.com/debpalash/VoiceStudio"' in pyproject
-    assert 'Repository = "https://github.com/debpalash/VoiceStudio"' in pyproject
-    assert '"Upstream TTS Model" = "https://github.com/k2-fsa/OmniVoice"' in pyproject
+def test_package_metadata_points_to_the_published_fork_and_upstream_model() -> None:
+    urls = PROJECT["urls"]
+    assert urls["Homepage"] == urls["Repository"] == DESKTOP["homepage"] == REPO_URL
+    assert urls["Documentation"] == f"{REPO_URL}/tree/main/docs"
+    assert urls["Bug Tracker"] == f"{REPO_URL}/issues"
+    assert urls["Upstream TTS Model"] == "https://github.com/k2-fsa/OmniVoice"
+    assert PROJECT["license"] == PACKAGE["license"] == DESKTOP["license"] == "AGPL-3.0-only"
 
 
 def test_engine_help_names_the_app_not_the_upstream_model() -> None:
@@ -141,15 +210,34 @@ def test_engine_help_names_the_app_not_the_upstream_model() -> None:
 
 
 def test_compatibility_identifiers_stay_stable() -> None:
-    package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    assert package["name"] == "omnivoice-studio-monorepo"
-    assert 'name = "omnivoice"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert PACKAGE["name"] == "voicecheap-local"
+    assert DESKTOP["name"] == "voicecheap-local-desktop"
     app_config = json.loads((ROOT / "config/app.json").read_text(encoding="utf-8"))
-    assert app_config["appId"] == "com.voicestudio.desktop"
+    assert app_config["appId"] == "ai.voicecheap.local"
+    store = json.loads((ROOT / "store/metadata.json").read_text(encoding="utf-8"))
+    assert store["identity"]["applicationId"] == "com.voicestudio.desktop"
+
+    # The Python distribution and CLI module keep their upstream import names.
+    assert PROJECT["name"] == "omnivoice"
+    cli = tomllib.loads((ROOT / "cli/pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert cli["name"] == "voicecheap-local-cli"
+    assert cli["scripts"]["voicecheap"] == "voicestudio_cli.__main__:main"
+    assert "from voicestudio_cli.__main__ import main" in (ROOT / "bin/voicecheap").read_text(encoding="utf-8")
+
+
+def test_cli_keeps_desktop_launch_flags_and_backend_marker() -> None:
+    launcher = (ROOT / "cli/voicestudio_cli/desktop.py").read_text(encoding="utf-8")
+    electron = (ROOT / "electron/src/main/headless.ts").read_text(encoding="utf-8")
+    for flag in ("--voicestudio-background", "--voicestudio-stop"):
+        assert f"'{flag}'" in launcher and f"'{flag}'" in electron
+    backend = (ROOT / "backend/main.py").read_text(encoding="utf-8")
+    transport = (ROOT / "cli/voicestudio_cli/transport.py").read_text(encoding="utf-8")
+    assert 'BACKEND_MARKER_HEADER = "x-omnivoice-backend"' in backend
+    assert "response.headers.get('X-OmniVoice-Backend')" in transport
 
 
 def test_active_source_launch_is_electron_and_web_ports_clean_quietly() -> None:
-    scripts = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
+    scripts = PACKAGE["scripts"]
     assert scripts["dev"] == "bun run --cwd electron dev"
     assert not any("tauri" in name for name in scripts)
     command = scripts["predev:web"]
@@ -158,7 +246,7 @@ def test_active_source_launch_is_electron_and_web_ports_clean_quietly() -> None:
 
 
 def test_electron_launch_preserves_an_existing_backend():
-    scripts = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
+    scripts = PACKAGE["scripts"]
     for name in ("predev", "predesktop"):
         assert "clear-dev-ports" not in scripts[name]
         assert "desktop-runtime-preflight" not in scripts[name]
@@ -167,9 +255,9 @@ def test_electron_launch_preserves_an_existing_backend():
     assert scripts["start"] == "bun run --cwd electron start"
 
 
+@requires_mobile
 def test_android_launcher_uses_the_ios_tile_not_a_flat_canvas(tmp_path: Path) -> None:
     import runpy
-    import xml.etree.ElementTree as ET
 
     runpy.run_path(str(ROOT / "mobile/android/scripts/generate_brand_resources.py"))["generate"](ROOT, tmp_path)
     android = "{http://schemas.android.com/apk/res/android}"
@@ -186,6 +274,7 @@ def test_android_launcher_uses_the_ios_tile_not_a_flat_canvas(tmp_path: Path) ->
     assert ">@mipmap/ic_launcher<" in splash
 
 
+@requires_mobile
 def test_play_icon_is_the_full_bleed_ios_icon() -> None:
     from PIL import Image, ImageChops
 
@@ -196,6 +285,7 @@ def test_play_icon_is_the_full_bleed_ios_icon() -> None:
     assert max(channel for band in ImageChops.difference(play, expected).getextrema() for channel in band) <= 8
 
 
+@requires_mobile
 def test_android_radial_gradients_without_translate_and_scale(tmp_path: Path) -> None:
     import runpy
     import shutil

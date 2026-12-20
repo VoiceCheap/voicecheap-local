@@ -16,20 +16,21 @@ import { createTrayIcon } from './tray-icon';
 
 const icons = resolve(import.meta.dirname, '../../build/icons');
 
-it('uses the VoiceCheap Local monogram without its tile and only adds a dot when recording', () => {
+it('uses the VoiceCheap emblem without its tile and only adds a dot when recording', () => {
   const logo = readFileSync(resolve(import.meta.dirname, '../../public/favicon.svg'), 'utf8');
   const normal = readFileSync(resolve(icons, 'trayTemplate.svg'), 'utf8');
   const recording = readFileSync(resolve(icons, 'trayRecordingTemplate.svg'), 'utf8');
   const paths = (svg: string) =>
     [...svg.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)].map((match) => match[1]);
-  const monogram = paths(logo);
-  expect(monogram).toHaveLength(2);
+  const emblem = paths(logo);
+  expect(emblem).toHaveLength(4);
+  expect(logo).toContain('fill="#7ee4bc"');
   for (const template of [normal, recording]) {
     expect(template).toContain('<title>VoiceCheap Local</title>');
     expect(template).toContain('viewBox="0 0 128 128"');
-    expect(paths(template)).toEqual(monogram);
+    expect(paths(template)).toEqual(emblem);
     expect(template).not.toContain('<rect');
-    expect(template.match(/stroke="#111111"/g)).toHaveLength(2);
+    expect(template).toContain('fill="#111111"');
   }
   expect(normal).not.toContain('<circle');
   expect(recording.match(/<circle\b/g)).toHaveLength(1);

@@ -3,7 +3,9 @@ name: voicecheap-local
 description: Help a creator dub a local video to a target-language MP4 or narrate a script as WAV with VoiceCheap Local. Use for the VoiceCheap/voicecheap-local repository and its voicecheap CLI.
 ---
 
-# VoiceCheap Local
+# DubPop by VoiceCheap
+
+**DubPop** is the public name of VoiceCheap Local. Both names use the same `voicecheap` CLI and MCP configuration.
 
 Use a reviewed checkout of [VoiceCheap Local](https://github.com/VoiceCheap/voicecheap-local). Read its [agent guide](../../docs/agents-local.md). If given only a URL, check for an existing checkout and ask before downloading or installing anything. Do not change the source for a media task. No VoiceStudio or Yupcha login is needed.
 

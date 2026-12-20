@@ -1,3 +1,13 @@
+# Releasing DubPop by VoiceCheap
+
+The VoiceCheap Local build is a source preview. Version bumps are manual and require owner approval. The desktop checks build packages for testing only. Distribution signing, notarization and publication are separate steps.
+
+---
+
+## Archived upstream release guide
+
+The following instructions describe the upstream project and its infrastructure. See [the fork README](../README.md) for current build instructions.
+
 # Releasing VoiceStudio
 
 Electron is the only maintained desktop distribution. Tauri ended at v0.5.3;

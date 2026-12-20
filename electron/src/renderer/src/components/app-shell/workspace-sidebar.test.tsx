@@ -67,7 +67,7 @@ describe('expanded sidebar', () => {
     show();
     expect(versionTranslationKey(true)).toBe('app.version_dev');
     expect(versionTranslationKey(false)).toBe('app.version');
-    const link = screen.getByRole('link', { name: /app\.name app\.version/ });
+    const link = screen.getByRole('link', { name: /DubPop app\.version/ });
     expect(link.getAttribute('href')).toBe('/');
     expect(link).toHaveAccessibleName(/@7\.1\.0/);
   });

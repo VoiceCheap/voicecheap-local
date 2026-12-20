@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB निःशुल्क · {{needed}} GiB आवश्यक",
     "usage_stats": "प्रयोगको बेनामी तथ्याङ्क",
-    "welcome_title": "VoiceCheap Local मा स्वागत छ",
+    "welcome_title": "DubPop मा स्वागत छ",
     "welcome_runtime": "सुरु गर्न स्थानीय रनटाइम (केही GB) डाउनलोड गर्नुहोस् । तपाईँले पछि आवाज नमूना थप्न सक्नुहुन्छ ।",
     "reports_summary": "प्राविधिक विफलताका रिपोर्टहरू Supermetry सँग साझा गर्नुहोस्।",
     "analytics_summary": "प्रयोग र सेटअपका बेनामी तथ्याङ्क साझा गर्नुहोस्।",

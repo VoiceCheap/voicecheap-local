@@ -2,7 +2,7 @@
 # /// script
 # dependencies = ["pillow>=12.1.0", "resvg-py==0.5.0"]
 # ///
-"""Regenerate every raster brand icon from the canonical docs/logo.svg.
+"""Regenerate every raster brand icon from the VoiceCheap desktop SVGs.
 
 Run after changing the mark: uv run scripts/render_brand_icons.py
 resvg rasterizes the SVG on any OS; the macOS ICNS needs iconutil, so it is
@@ -19,7 +19,7 @@ import resvg_py
 from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs/logo.svg"
+SOURCE = ROOT / "electron/public/favicon.svg"
 ICONS = ROOT / "electron/build/icons"
 ICO_SIZES = [16, 24, 32, 48, 64, 256]
 RECORDING = (0xEF, 0x44, 0x44, 255)
@@ -50,8 +50,8 @@ def macos_master(master):
 def recording(master):
     # The tray shows capture state with a red dot over the mark's lower right.
     icon = scaled(master, 128)
-    ImageDraw.Draw(icon).ellipse((40, 40, 124, 124), fill=RECORDING, outline=(255, 255, 255, 255), width=6)
-    return icon.resize((32, 32), Image.LANCZOS)
+    ImageDraw.Draw(icon).ellipse((87, 81, 117, 111), fill=RECORDING, outline=(255, 255, 255, 255), width=4)
+    return scaled(icon, 48)
 
 
 def icns(master, work, target):
@@ -65,13 +65,13 @@ def icns(master, work, target):
 
 def main():
     master = rasterize(SOURCE)
-    scaled(master, 512).save(ROOT / "docs/logo.png")
-    scaled(master, 256).save(ROOT / "docs/logo-256.png")
     scaled(master, 512).save(ICONS / "icon.png")
     scaled(master, 32).save(ICONS / "32x32.png")
     mac = macos_master(master)
-    scaled(mac, 512).save(ICONS / "icon-macos.png")
+    mac.save(ICONS / "icon-macos.png")
     recording(master).save(ICONS / "tray-recording.png")
+    for template in ("trayTemplate", "trayRecordingTemplate"):
+        scaled(rasterize(ICONS / f"{template}.svg"), 40).save(ICONS / f"{template}.png")
     master.save(ICONS / "icon.ico", sizes=[(size, size) for size in ICO_SIZES])
     if sys.platform == "darwin" and shutil.which("iconutil"):
         with tempfile.TemporaryDirectory() as tmp:

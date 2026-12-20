@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB বিনামূল্যে · {{needed}} GiB প্রয়োজন",
     "usage_stats": "ব্যবহারের বেনামি পরিসংখ্যান",
-    "welcome_title": "VoiceCheap Local এ স্বাগতম",
+    "welcome_title": "DubPop এ স্বাগতম",
     "welcome_runtime": "শুরু করার জন্য স্থানীয় র‍্যান্ডম (অনেক GB) ডাউনলোড করুন। আপনি পরে শব্দের মডেল যোগ করতে পারেন।",
     "reports_summary": "প্রযুক্তিগত ত্রুটির রিপোর্ট Supermetry-তে পাঠান।",
     "analytics_summary": "ব্যবহার ও সেটআপের বেনামি পরিসংখ্যান পাঠান।",

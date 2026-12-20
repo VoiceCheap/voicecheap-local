@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "{{free}} GiB frei · {{needed}} GiB benötigt",
     "usage_stats": "Anonyme Nutzungsstatistik",
-    "welcome_title": "Willkommen bei VoiceCheap Local",
+    "welcome_title": "Willkommen bei DubPop",
     "welcome_runtime": "Lade zuerst die lokale Laufzeitumgebung herunter (mehrere GB). Sprachmodelle kannst du später hinzufügen.",
     "reports_summary": "Technische Fehlerberichte mit Supermetry teilen.",
     "analytics_summary": "Anonyme Nutzungs- und Einrichtungsstatistiken teilen.",

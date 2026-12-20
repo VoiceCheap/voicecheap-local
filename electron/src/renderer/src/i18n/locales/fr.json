@@ -2532,7 +2532,7 @@
   "setup": {
     "drive_space": "{{free}} Gio libres · {{needed}} Gio requis",
     "usage_stats": "Statistiques d’utilisation anonymes",
-    "welcome_title": "Bienvenue dans VoiceCheap Local",
+    "welcome_title": "Bienvenue dans DubPop",
     "welcome_runtime": "Installez le moteur (plusieurs Go). Vous pourrez ajouter vos voix plus tard.",
     "reports_summary": "Partager les rapports d’erreurs techniques avec Supermetry.",
     "analytics_summary": "Partager des statistiques anonymes sur l’utilisation et l’installation.",

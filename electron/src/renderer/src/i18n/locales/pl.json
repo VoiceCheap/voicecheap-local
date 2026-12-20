@@ -2552,7 +2552,7 @@
   "setup": {
     "drive_space": "Wolne {{free}} GiB · wymagane {{needed}} GiB",
     "usage_stats": "Anonimowe statystyki użytkowania",
-    "welcome_title": "Witamy w VoiceCheap Local",
+    "welcome_title": "Witamy w DubPop",
     "welcome_runtime": "Na początek pobierz lokalne środowisko uruchomieniowe (kilka GB). Modele głosu możesz dodać później.",
     "reports_summary": "Udostępniaj raporty o błędach technicznych usłudze Supermetry.",
     "analytics_summary": "Udostępniaj anonimowe statystyki użytkowania i konfiguracji.",

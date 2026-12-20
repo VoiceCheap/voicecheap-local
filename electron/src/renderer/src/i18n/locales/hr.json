@@ -2619,7 +2619,7 @@
   "setup": {
     "drive_space": "{{free}} GiB besplatno · {{needed}} GiB potrebno",
     "usage_stats": "Anonimne statistike upotrebe",
-    "welcome_title": "Dobro došli u VoiceCheap Local",
+    "welcome_title": "Dobro došli u DubPop",
     "welcome_runtime": "Preuzmite lokalno runtime (nekoliko GB) da biste započeli. Možete dodati glasovne modele kasnije.",
     "reports_summary": "Šalji tehničke prijave kvarova servisu Supermetry.",
     "analytics_summary": "Dijeli anonimne statistike upotrebe i postavljanja.",

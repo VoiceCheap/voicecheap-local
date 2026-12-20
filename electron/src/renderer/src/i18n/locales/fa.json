@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB آزاد · {{needed}} GiB لازم",
     "usage_stats": "آمار ناشناس استفاده",
-    "welcome_title": "به VoiceCheap Local خوش آمدید",
+    "welcome_title": "به DubPop خوش آمدید",
     "welcome_runtime": "برای شروع ، زمان اجرا محلی را بارگیری کنید) GB(. می‌توانید بعداً مدلهای صدا را اضافه کنید.",
     "reports_summary": "گزارش‌های فنی خطا را با Supermetry به اشتراک بگذارید.",
     "analytics_summary": "آمار ناشناس استفاده و راه‌اندازی را به اشتراک بگذارید.",

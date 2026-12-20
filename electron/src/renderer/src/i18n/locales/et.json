@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB tasuta · {{needed}} GiB vaja",
     "usage_stats": "Anonüümne kasutusstatistika",
-    "welcome_title": "VoiceCheap Local",
+    "welcome_title": "DubPop",
     "welcome_runtime": "Alustamiseks laadi alla kohalik käitus (mitu GB). Häälimudeleid saab lisada hiljem.",
     "reports_summary": "Saada Supermetryle tehnilisi tõrkearuandeid.",
     "analytics_summary": "Jaga anonüümset kasutus- ja seadistusstatistikat.",

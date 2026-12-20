@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "{{free}} GiB tersedia · perlu {{needed}} GiB",
     "usage_stats": "Statistik penggunaan anonim",
-    "welcome_title": "Selamat datang di VoiceCheap Local",
+    "welcome_title": "Selamat datang di DubPop",
     "welcome_runtime": "Unduh runtime lokal (beberapa GB) untuk memulai. Model suara dapat ditambahkan nanti.",
     "reports_summary": "Bagikan laporan kegagalan teknis dengan Supermetry.",
     "analytics_summary": "Bagikan statistik penggunaan dan penyiapan secara anonim.",

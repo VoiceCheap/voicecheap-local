@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "空き {{free}} GiB · 必要 {{needed}} GiB",
     "usage_stats": "匿名の利用統計",
-    "welcome_title": "VoiceCheap Local へようこそ",
+    "welcome_title": "DubPop へようこそ",
     "welcome_runtime": "まずローカルランタイム（数 GB）をダウンロードします。音声モデルは後から追加できます。",
     "reports_summary": "技術的なエラーのレポートを Supermetry と共有します。",
     "analytics_summary": "利用状況とセットアップの統計を匿名で共有します。",
