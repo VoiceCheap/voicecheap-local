@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { DubPopWordmark } from '@/components/dubpop-wordmark';
+import { wordmarkBlack, wordmarkLight } from '@/lib/brand';
 
 // Fixed phase, no random values or background timer. This is a brand illustration.
 const signal = Array.from({ length: 102 }, (_, index) => {
@@ -16,8 +16,9 @@ export function LocalHeader() {
   return (
     <div className="vc-local-banner">
       <div>
-        <h2>
-          <DubPopWordmark />
+        <h2 aria-label="VoiceCheapStudio" translate="no">
+          <img className="block w-full dark:hidden" src={wordmarkBlack} alt="" />
+          <img className="hidden w-full dark:block" src={wordmarkLight} alt="" />
         </h2>
         <Link to="/settings/models">
           <SlidersHorizontalIcon size={15} aria-hidden="true" />

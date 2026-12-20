@@ -21,7 +21,7 @@ assert.equal(desktop.license, source.license);
 assert.match(read("LICENSE-NOTICE.md"), /Palash Debnath/);
 assert.match(read("LICENSE-NOTICE.md"), /VoiceCheap Local/);
 assert.match(read("LICENSE"), /GNU AFFERO GENERAL PUBLIC LICENSE/);
-assert.match(read("electron/public/favicon.svg"), /VoiceCheap Local/);
+assert.match(read("electron/public/favicon.svg"), /<title>VoiceCheapStudio<\/title>/);
 assert.equal(manifest("config/analytics.json").host, "");
 assert.deepEqual(manifest("config/account.json").environments, {});
 for (const name of ["macos", "windows", "linux"]) {

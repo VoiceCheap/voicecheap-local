@@ -332,7 +332,7 @@
     "context_before": "પહેલાં {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "આછા થીમ પર બદલો",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB મુક્ત · {{needed}} GiB જરૂરી",
     "usage_stats": "વપરાશના અનામી આંકડા",
-    "welcome_title": "DubPop માં સ્વાગત છે",
+    "welcome_title": "VoiceCheapStudio માં સ્વાગત છે",
     "welcome_runtime": "શરૂઆત કરવા માટે સ્થાનિક રનટાઇમ ડાઉનલોડ કરો (બહુવિધ GB). તમે અવાજ મોડેલો પછી ઉમેરી શકો છો.",
     "reports_summary": "તકનીકી નિષ્ફળતાના અહેવાલો Supermetry સાથે શેર કરો.",
     "analytics_summary": "વપરાશ અને સેટઅપના અનામી આંકડા શેર કરો.",

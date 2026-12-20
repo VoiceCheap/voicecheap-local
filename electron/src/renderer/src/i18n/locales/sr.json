@@ -336,7 +336,7 @@
     "entries_count_few": "{{count}} уноса"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Пребацивање на светлу тему",
@@ -2619,7 +2619,7 @@
   "setup": {
     "drive_space": "{{free}} GiB слободно · {{needed}} GiB потребно",
     "usage_stats": "Анонимна статистика коришћења",
-    "welcome_title": "Добродошли у DubPop",
+    "welcome_title": "Добродошли у VoiceCheapStudio",
     "welcome_runtime": "Преузмите локално извршно окружење (неколико GB) да бисте почели. Модели гласова могу се додати касније.",
     "reports_summary": "Шаљите техничке извештаје о проблемима услузи Supermetry.",
     "analytics_summary": "Шаљите анонимне статистичке податке о коришћењу и почетном подешавању.",

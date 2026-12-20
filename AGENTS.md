@@ -1,6 +1,6 @@
-# DubPop by VoiceCheap
+# VoiceCheapStudio
 
-**DubPop** and [VoiceCheap Local](https://github.com/VoiceCheap/voicecheap-local) refer to the same desktop app. DubPop is its public name. The package and installer use VoiceCheap Local, and the command remains `voicecheap`.
+[VoiceCheapStudio](https://github.com/VoiceCheap/voicecheap-local) installs as **VoiceCheap Local**. Keep the `voicecheap` command and existing data paths.
 
 This is a desktop fork of VoiceStudio 0.6.1 for creators and developers. No VoiceStudio or Yupcha account is required. A request to dub a video or make a voiceover is a request to **use** the tool. Leave the source unchanged for those tasks.
 

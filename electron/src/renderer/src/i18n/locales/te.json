@@ -332,7 +332,7 @@
     "context_before": "ముందు {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "లేత థీమ్‌కు మార్చుము",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB ఖాళీ · {{needed}} GiB అవసరం",
     "usage_stats": "మీ గుర్తింపు తెలియని వినియోగ గణాంకాలు",
-    "welcome_title": "స్వాగతం DubPop",
+    "welcome_title": "స్వాగతం VoiceCheapStudio",
     "welcome_runtime": "ప్రారంభించుటకు స్థానిక రన్ టైం (అనంత GB) డౌన్ లోడ్ చేయుము. మీరు తరువాత వాయిస్ మాడ్యూల్స్ ను జతచేయవచ్చు.",
     "reports_summary": "సాంకేతిక వైఫల్యాల నివేదికలను Supermetryకి పంపండి.",
     "analytics_summary": "మీ గుర్తింపు తెలియని వినియోగ, సెటప్ గణాంకాలను పంచుకోండి.",

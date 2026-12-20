@@ -336,7 +336,7 @@
     "entries_count_many": "{{count}} entrades"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Canvia al tema lleuger",
@@ -2619,7 +2619,7 @@
   "setup": {
     "drive_space": "{{free}} GiB lliure · {{needed}} GiB necessari",
     "usage_stats": "Estadístiques d’ús anònimes",
-    "welcome_title": "Benvingut a DubPop",
+    "welcome_title": "Benvingut a VoiceCheapStudio",
     "welcome_runtime": "Baixeu l' execució local (diversos GB) per a començar. Podeu afegir models de veu més tard.",
     "reports_summary": "Comparteix informes tècnics d’errors amb Supermetry.",
     "analytics_summary": "Comparteix estadístiques anònimes d’ús i configuració.",

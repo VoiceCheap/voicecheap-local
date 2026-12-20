@@ -18,6 +18,7 @@ export function createTrayIcon(path: string, platform: NodeJS.Platform = process
     scaleFactor: 2,
     buffer: source.resize({ width: 36, height: 36, quality: 'best' }).toPNG(),
   });
-  icon.setTemplateImage(true);
+  // The legacy Template filenames trigger automatic tinting, which hides the light emblem.
+  icon.setTemplateImage(false);
   return icon;
 }

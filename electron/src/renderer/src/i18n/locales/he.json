@@ -336,7 +336,7 @@
     "entries_count_two": "{{count}} רשומות"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "מעבר לערכת נושא בהירה",
@@ -2619,7 +2619,7 @@
   "setup": {
     "drive_space": "{{free}} GiB חופשי · {{needed}} GiB נדרש",
     "usage_stats": "נתוני שימוש אנונימיים",
-    "welcome_title": "ברוכים הבאים ל־DubPop",
+    "welcome_title": "ברוכים הבאים ל־VoiceCheapStudio",
     "welcome_runtime": "הורד את זמן ההפעלה המקומי (כמה GB) כדי להתחיל. תוכל להוסיף מודלים קוליים מאוחר יותר.",
     "reports_summary": "שיתוף דיווחים טכניים על כשלים עם Supermetry.",
     "analytics_summary": "שיתוף נתונים אנונימיים על השימוש וההתקנה.",

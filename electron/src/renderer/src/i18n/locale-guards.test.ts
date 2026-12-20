@@ -30,6 +30,20 @@ describe('selectable UI languages', () => {
     });
   });
 
+  it('keeps the desktop name intact in every menu and welcome message', () => {
+    for (const code of SUPPORTED_LOCALES) {
+      const catalog = catalogs[`./locales/${code}.json`].default;
+      expect(catalog, code).toMatchObject({
+        app: { name: 'VoiceCheapStudio' },
+        setup: {
+          welcome_title: code === 'tr'
+            ? 'VoiceCheapStudio’ya hoş geldiniz'
+            : expect.stringContaining('VoiceCheapStudio'),
+        },
+      });
+    }
+  });
+
   it('ships a catalog file for each supported locale', () => {
     for (const code of SUPPORTED_LOCALES)
       expect(catalogs[`./locales/${code}.json`], code).toBeTruthy();

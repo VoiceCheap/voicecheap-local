@@ -64,7 +64,10 @@ afterEach(() => {
 
 it('shows model settings and credits and a separate, optional cloud page', () => {
   render(<HomePage />);
-  expect(screen.getByRole('heading', { name: 'DubPop by VoiceCheap', level: 2 })).toBeVisible();
+  const brand = screen.getByRole('heading', { name: 'VoiceCheapStudio', level: 2 });
+  expect(brand).toBeVisible();
+  expect(brand.querySelector('img[src*="wordmark-black"]')).toHaveClass('dark:hidden');
+  expect(brand.querySelector('img[src*="wordmark-light"]')).toHaveClass('hidden', 'dark:block');
   expect(screen.getByRole('link', { name: 'models.pack_title' })).toHaveAttribute('href', '/settings/models');
   expect(screen.getByRole('link', { name: /AGPL/ })).toHaveAttribute('href', '/settings/about');
   expect(screen.getByRole('link', { name: /Lip Sync Pro/ })).toHaveAttribute('href', '/pro');

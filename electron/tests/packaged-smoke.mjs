@@ -206,7 +206,8 @@ try {
     verifyManagedShutdown = true;
     console.log('PASS: packaged backend reached deferred startup before deliberate quit');
   } else if (setup) {
-    await window.locator('header.workspace-titlebar').getByText('DubPop by VoiceCheap', { exact: true }).first().waitFor();
+    const wordmark = window.locator('header.setup-window-header').getByText('VoiceCheapStudio', { exact: true });
+    await wordmark.waitFor();
     // On Windows the native frame can include invisible resize borders.
     // Size and measure the actual renderer, not the OS frame around it.
     const nativeWindow = await app.browserWindow(window);
@@ -226,14 +227,15 @@ try {
     if (process.env.VOICESTUDIO_SCREENSHOT) {
       await window.screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT });
     }
-    const setupLayout = await window.evaluate(() => {
-      const header = document.querySelector('header.workspace-titlebar');
+    const setupLayout = await wordmark.evaluate((brand) => {
+      const header = brand.closest('header');
+      const rect = brand.getBoundingClientRect();
       const scroller = document.querySelector('[data-testid="backend-gate-scroll"]');
-      const brand = header?.textContent?.includes('DubPop by VoiceCheap') ? header : null;
       const headerRect = header?.getBoundingClientRect();
       const scrollRect = scroller?.getBoundingClientRect();
       return {
-        brandVisible: Boolean(brand && headerRect && headerRect.height > 0),
+        brandVisible: rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth &&
+          rect.top >= headerRect.top && rect.bottom <= headerRect.bottom,
         headerTop: headerRect?.top,
         headerBottom: headerRect?.bottom,
         scrollTop: scrollRect?.top,
@@ -367,6 +369,17 @@ try {
         true,
       );
     }
+    // A loading splash or a workspace with the same wordmark is not onboarding.
+    const returning = existing && !workspace && !firstSound && await window.evaluate(
+      () => localStorage.getItem('voicestudio.setup.complete.v1') === '1',
+    );
+    if (returning) {
+      await window.locator('.brand-sidebar').waitFor({ timeout: 120_000 });
+    } else {
+      await window.getByRole('heading', { name: 'VoiceCheapStudio', level: 1, exact: true })
+        .waitFor({ timeout: 120_000 });
+      await window.locator('nav [aria-current="step"] [data-setup-step-label]').waitFor();
+    }
     if (firstSound) {
       const continueButton = window.getByRole('button', {
         name: 'Continue',
@@ -498,7 +511,7 @@ try {
         assert.equal(await later.count(), 0);
         console.log('PASS: low memory, explicit entry into an empty studio without installing models');
       }
-      await home.getByRole('heading', { name: 'DubPop by VoiceCheap', exact: true }).waitFor();
+      await home.getByRole('heading', { name: 'VoiceCheapStudio', exact: true }).waitFor();
       for (const route of ['/dub', '/clone', '/design', '/transcriptions', '/tools', '/audiobook', '/gallery', '/workflows', '/stories']) {
         await window.locator('[data-destination="' + route + '"]').waitFor();
       }
@@ -516,8 +529,6 @@ try {
       await home.waitFor();
       await assertEmptyModelStore(window);
       console.log('PASS: no login or model required to open Home, Dubbing and the optional web plans, then return');
-    } else if (!firstSound) {
-      await window.getByText('DubPop by VoiceCheap', { exact: true }).first().waitFor({ timeout: 120_000 });
     }
     if (existing) {
       const deadline = Date.now() + 120_000;

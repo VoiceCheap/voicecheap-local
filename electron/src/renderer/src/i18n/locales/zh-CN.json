@@ -1805,7 +1805,7 @@
     "toast_flushed": "刷新 — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· 模型卸载",
     "toast_flush_failed": "刷新失败：{{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · 开发版",
     "switch_to_light": "切换到浅色主题",
@@ -2508,7 +2508,7 @@
   "setup": {
     "drive_space": "可用 {{free}} GiB · 需要 {{needed}} GiB",
     "usage_stats": "匿名使用统计",
-    "welcome_title": "欢迎使用 DubPop",
+    "welcome_title": "欢迎使用 VoiceCheapStudio",
     "welcome_runtime": "先下载本地运行环境（数 GB）即可开始使用。语音模型可以稍后添加。",
     "reports_summary": "与 Supermetry 分享技术故障报告。",
     "analytics_summary": "分享匿名的使用和安装统计数据。",

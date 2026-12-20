@@ -332,7 +332,7 @@
     "context_before": "before {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Switch to light theme",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB free · {{needed}} GiB needed",
     "usage_stats": "Anonymous usage statistics",
-    "welcome_title": "Welcome to DubPop",
+    "welcome_title": "Welcome to VoiceCheapStudio",
     "welcome_runtime": "Install the engine (several GB). Add voices when you need them.",
     "reports_summary": "Share technical failure reports with Supermetry.",
     "analytics_summary": "Share anonymous usage and setup statistics.",

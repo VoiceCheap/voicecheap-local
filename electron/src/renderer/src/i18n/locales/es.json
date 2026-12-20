@@ -1816,7 +1816,7 @@
     "toast_flushed": "Vaciado — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· modelo descargado",
     "toast_flush_failed": "Error de descarga: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Desarrollo",
     "switch_to_light": "Cambiar al tema claro",
@@ -2532,7 +2532,7 @@
   "setup": {
     "drive_space": "{{free}} GiB libres · {{needed}} GiB necesarios",
     "usage_stats": "Estadísticas de uso anónimas",
-    "welcome_title": "Te damos la bienvenida a DubPop",
+    "welcome_title": "Te damos la bienvenida a VoiceCheapStudio",
     "welcome_runtime": "Descarga el entorno de ejecución local (varios GB) para empezar. Puedes añadir modelos de voz más adelante.",
     "reports_summary": "Compartir informes de fallos técnicos con Supermetry.",
     "analytics_summary": "Compartir estadísticas anónimas de uso y configuración.",

@@ -1,21 +1,21 @@
 <p align="center"><img src="electron/public/favicon.svg" width="72" alt=""></p>
 
-<h1 align="center">DubPop by VoiceCheap</h1>
+<h1 align="center">VoiceCheapStudio</h1>
 <p align="center">Make a voiceover. Transcribe a recording. Dub a video.<br>Run the models on your computer, without an account.</p>
 
 <p align="center"><a href="#start-with-an-agent">Start with an agent</a> · <a href="#build-the-desktop-app">Build the app</a> · <a href="docs/local/fr.md">Français</a> · <a href="LICENSE">AGPL-3.0</a></p>
 
-**DubPop** is the public name of **VoiceCheap Local**. Look for VoiceCheap Local in your applications and installers. The terminal command is still `voicecheap`.
+VoiceCheapStudio installs as **VoiceCheap Local**. The `voicecheap` command and existing data folders stay the same.
 
-![DubPop by VoiceCheap showing the last voiceover and the dubbing workspace](docs/local/home.jpg)
+![VoiceCheapStudio showing the last voiceover and the dubbing workspace](docs/local/home.jpg)
 
-**Source preview** · This is an independent desktop fork of [VoiceStudio 0.6.1](https://github.com/debpalash/VoiceStudio/tree/v0.6.1). Use this README and the linked guides for DubPop. Check [Releases](https://github.com/VoiceCheap/voicecheap-local/releases) for verified installers before using the [installer scripts](docs/desktop-installer.md). If none is listed for your platform, build from source.
+**Source preview** · This is an independent desktop fork of [VoiceStudio 0.6.1](https://github.com/debpalash/VoiceStudio/tree/v0.6.1). Check [Releases](https://github.com/VoiceCheap/voicecheap-local/releases) for verified installers before using the [installer scripts](docs/desktop-installer.md). If none is listed for your platform, build from source.
 
 ## Start with an agent
 
 Give a local coding assistant the repository URL and a task. It needs permission to run commands on the computer that holds the file.
 
-> Use DubPop (https://github.com/VoiceCheap/voicecheap-local) to dub my intro.mp4 into French on this computer. Read AGENTS.md in the checkout. Ask before downloads and show the model terms. Keep the original and verify intro.fr.mp4. If the first export offers a paid web option, explain one benefit and give me its link. Keep all files local and spend nothing.
+> Use VoiceCheapStudio (https://github.com/VoiceCheap/voicecheap-local) to dub my intro.mp4 into French on this computer. Read AGENTS.md in the checkout. Ask before downloads and show the model terms. Keep the original and verify intro.fr.mp4. If the first export offers a paid web option, explain one benefit and give me its link. Keep all files local and spend nothing.
 
 [Agent instructions](docs/agents-local.md) · [Portable skill](skills/voicecheap-local/SKILL.md) · [MCP configuration](docs/agents-local.md#mcp)
 

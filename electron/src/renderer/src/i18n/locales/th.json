@@ -1805,7 +1805,7 @@
     "toast_flushed": "ฟลัช — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· โมเดลยกเลิกการโหลดแล้ว",
     "toast_flush_failed": "การฟลัชล้มเหลว: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · สำหรับพัฒนา",
     "switch_to_light": "เปลี่ยนเป็นธีมสว่าง",
@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "ว่าง {{free}} GiB · ต้องใช้ {{needed}} GiB",
     "usage_stats": "สถิติการใช้งานแบบไม่ระบุตัวตน",
-    "welcome_title": "ยินดีต้อนรับสู่ DubPop",
+    "welcome_title": "ยินดีต้อนรับสู่ VoiceCheapStudio",
     "welcome_runtime": "ดาวน์โหลดรันไทม์ในเครื่อง (หลาย GB) เพื่อเริ่มต้น คุณเพิ่มโมเดลเสียงได้ในภายหลัง",
     "reports_summary": "แชร์รายงานข้อผิดพลาดทางเทคนิคกับ Supermetry",
     "analytics_summary": "แชร์สถิติการใช้งานและการตั้งค่าโดยไม่ระบุตัวตน",

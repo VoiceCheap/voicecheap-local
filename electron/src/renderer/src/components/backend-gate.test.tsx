@@ -84,7 +84,7 @@ it('keeps branded chrome outside the scrolling installer content', () => {
 
   const header = screen.getByRole('banner');
   const scrollRegion = screen.getByTestId('backend-gate-scroll');
-  expect(header).toHaveTextContent('DubPop by VoiceCheap');
+  expect(within(header).getByText('VoiceCheapStudio')).toBeVisible();
   expect(scrollRegion).not.toContainElement(header);
 });
 
@@ -924,7 +924,7 @@ it('places the release information in the scrolling content immediately before t
   const version = screen.getByTestId('setup-version');
   const notes = screen.getByRole('button', { name: i18n.t('update.whats_new') });
   const hero = screen.getByRole('heading', { name: i18n.t('setup.welcome_title') });
-  expect(hero).toHaveTextContent('DubPop');
+  expect(hero).toHaveTextContent('VoiceCheapStudio');
   const row = version.parentElement!;
   expect(screen.getByTestId('backend-gate-scroll')).toContainElement(row);
   expect(row).toHaveTextContent(i18n.t('update.channel_beta'));

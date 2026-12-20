@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { DubPopWordmark } from '@/components/dubpop-wordmark';
+import { AppWordmark } from '@/components/app-wordmark';
 import { Button } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
 import { brandIcon } from '@/lib/brand';
@@ -41,7 +41,7 @@ export function SetupGate({ children }: { children: ReactNode }) {
       <div className="flex items-center gap-2.5">
         <img src={brandIcon} alt="" className="size-9" />
         <span className="text-lg font-semibold tracking-tight">
-          <DubPopWordmark />
+          <AppWordmark />
         </span>
       </div>
       <Button variant="ghost" disabled={!status.isError} onClick={() => void status.refetch()}>

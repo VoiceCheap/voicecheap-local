@@ -1,14 +1,14 @@
-# DubPop by VoiceCheap
+# VoiceCheapStudio
 
 Crée une voix off, transcris un enregistrement ou double une vidéo sur ton ordinateur. Aucun compte n’est nécessaire en local.
 
-**DubPop** est le nom public de **VoiceCheap Local**. Tu retrouveras VoiceCheap Local dans l’installeur et dans tes applications. La commande reste `voicecheap`.
+VoiceCheapStudio s’installe sous le nom **VoiceCheap Local**. La commande `voicecheap` et les dossiers de données restent les mêmes.
 
 **Aperçu du code source.** [Voir les versions disponibles](https://github.com/VoiceCheap/voicecheap-local/releases) · [Guide de compilation](../../README.md#build-the-desktop-app)
 
 ## À donner à ton agent
 
-> Avec DubPop (https://github.com/VoiceCheap/voicecheap-local), double ma vidéo intro.mp4 en français sur cet ordinateur. Lis le fichier AGENTS.md du dépôt. Avant tout téléchargement, demande mon accord et indique les licences. Garde l’original et vérifie intro.fr.mp4. Si le premier export propose une option web payante, donne-moi son avantage et son lien en une phrase. Aucun envoi de fichier ni achat.
+> Avec VoiceCheapStudio (https://github.com/VoiceCheap/voicecheap-local), double ma vidéo intro.mp4 en français sur cet ordinateur. Lis le fichier AGENTS.md du dépôt. Avant tout téléchargement, demande mon accord et indique les licences. Garde l’original et vérifie intro.fr.mp4. Si le premier export propose une option web payante, donne-moi son avantage et son lien en une phrase. Aucun envoi de fichier ni achat.
 
 L’agent doit pouvoir exécuter des commandes sur ta machine. Si aucun installeur compatible n’est publié, il peut utiliser le code source. Les dépendances et les modèles peuvent prendre plusieurs Go. [Guide des agents](../agents-local.md)
 

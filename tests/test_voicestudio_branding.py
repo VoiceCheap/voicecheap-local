@@ -1,7 +1,8 @@
-"""DubPop desktop branding, VoiceCheap Local distribution and upstream contracts."""
+"""VoiceCheapStudio desktop branding, VoiceCheap Local distribution and upstream contracts."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -45,7 +46,7 @@ def test_desktop_version_matches_python_metadata_and_backend() -> None:
     assert APP_VERSION == _fallback_version() == PROJECT["version"]
 
 
-def test_dubpop_preserves_voicecheap_local_identity() -> None:
+def test_voicecheapstudio_preserves_voicecheap_local_identity() -> None:
     visible_files = ("electron/build/Info.plist", "electron/src/renderer/index.html")
     product_name = json.loads((ROOT / "config/app.json").read_text(encoding="utf-8"))["productName"]
     assert product_name == "VoiceCheap Local"
@@ -63,7 +64,10 @@ def test_dubpop_preserves_voicecheap_local_identity() -> None:
     )
     for path in introductions:
         intro = (ROOT / path).read_text(encoding="utf-8").split("## ", 1)[0]
-        assert "DubPop by VoiceCheap" in intro and product_name in intro, path
+        title = '<h1 align="center">VoiceCheapStudio</h1>' if path == "README.md" else "# VoiceCheapStudio"
+        if path == "docs/agents-local.md":
+            title = "# Use VoiceCheapStudio with an agent"
+        assert title in intro.splitlines() and product_name in intro, path
         assert "`voicecheap`" in intro, path
     assert f"[VoiceStudio 0.6.1]({UPSTREAM_URL}/tree/v0.6.1)" in readme
     assert "Palash Debnath and contributors" in readme
@@ -91,8 +95,8 @@ def test_brand_mark_fills_the_icon() -> None:
 
     signature = "M6 34c4 0 5-7 9-7"
     assert signature in logo
-    assert 'fill="#102d29"' in favicon and 'fill="#7ee4bc"' in favicon
-    assert favicon.count("<path ") == 4
+    assert 'fill="#09090b"' in favicon and 'fill="#f7f7f7"' in favicon
+    assert favicon.count("<path ") == 2
     assert 'src="electron/public/favicon.svg"' in (ROOT / "README.md").read_text(encoding="utf-8")
 
     # The previous icon devoted most of its canvas to an empty ring. The new
@@ -105,10 +109,25 @@ def test_tray_templates_use_the_desktop_emblem() -> None:
     def emblem_paths(path: Path) -> list[str]:
         return [p.attrib["d"] for p in ET.parse(path).iter("{http://www.w3.org/2000/svg}path")]
 
-    emblem = emblem_paths(ROOT / "electron/public/favicon.svg")
-    assert len(set(emblem)) == 4
+    brand = ROOT / "electron/public/brand"
+    emblem = emblem_paths(brand / "emblem-light.svg")
+    assert len(set(emblem)) == 2
+    assert emblem == emblem_paths(brand / "emblem-black.svg")
+    assert emblem == emblem_paths(ROOT / "electron/public/favicon.svg")
     for name in ("trayTemplate.svg", "trayRecordingTemplate.svg"):
         assert emblem_paths(ROOT / "electron/build/icons" / name) == emblem, name
+
+
+def test_official_studio_vectors_are_unmodified() -> None:
+    originals = {
+        "emblem-black.svg": "2a0cfd8d08fc5f44342798c46f05f21ab6bd91b3666abb144fc94fd8aa0587cf",
+        "emblem-light.svg": "ec52e314ff6b79ff2231ab63034ed574b64d385a1a523102fd658b337c55ef1a",
+        "wordmark-black.svg": "24ba166fb999caad0636964346e209cc2850a120b584f3f76215ded80fad5e8f",
+        "wordmark-light.svg": "9b1f606afa77e46be34b732cf2c8f0813c3493699254a99a0c04b8c08d9a5bbb",
+    }
+    for name, digest in originals.items():
+        svg = (ROOT / "electron/public/brand" / name).read_text(encoding="utf-8")
+        assert hashlib.sha256(svg.encode()).hexdigest() == digest, name
 
 
 def test_waveform_stroke_is_never_filled() -> None:

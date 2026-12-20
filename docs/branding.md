@@ -1,31 +1,32 @@
-# DubPop by VoiceCheap
+# VoiceCheapStudio
 
-DubPop is the public name of VoiceCheap Local. Keep the installer, package identity,
-CLI and repository names stable. The desktop and README use the VoiceCheap emblem
-in mint (`#7ee4bc`) on a dark tile (`#102d29`).
+VoiceCheapStudio is the public name of VoiceCheap Local. Keep the installer, package identity,
+CLI and repository names stable. The desktop, tray and README use the light Studio
+emblem (`#f7f7f7`) on a dark tile (`#09090b`). Keep at least a quarter of the
+logo height clear around the artwork.
 
 ## Assets
 
 | Surface | Source |
 |---|---|
 | Upstream VoiceStudio artwork | `docs/logo.svg`, `docs/logo.png` and `docs/logo-256.png` |
+| Home wordmark | `electron/public/brand/wordmark-black.svg` on light themes and `wordmark-light.svg` on dark themes |
+| Original Studio emblem | `electron/public/brand/emblem-light.svg` and `emblem-black.svg` |
 | Desktop and README emblem | `electron/public/favicon.svg` |
 | Desktop/platform icons | `electron/build/icons/` |
-| macOS menu-bar templates | `electron/build/icons/trayTemplate.svg` and `trayRecordingTemplate.svg` |
+| macOS menu-bar icons | `electron/build/icons/trayTemplate.svg` and `trayRecordingTemplate.svg` |
 | Electron sidebar and browser icon | `electron/public/favicon.svg` via `electron/src/renderer/src/lib/brand.ts` |
 | Sidebar/launchpad artwork | `electron/public/signal-field.webp` |
 | macOS DMG window background | `electron/build/dmg/background.svg` |
 
-Keep the four paths in the macOS tray templates in sync with the emblem.
-Regenerate the desktop icons after changing the SVGs.
+Keep the four supplied Studio SVGs unchanged. To regenerate the favicon, tray
+artwork and platform icons from the two paths in `emblem-light.svg`, run
 
 ```sh
-uv run scripts/render_brand_icons.py
+uv run --offline scripts/render_brand_icons.py
 ```
 
-The script renders the emblem and tray templates to the PNG, ICO and ICNS files
-in `electron/build/icons/`. ICNS generation requires macOS and `iconutil`.
-Then run the Electron packaging contract.
+ICNS generation requires macOS and `iconutil`. Then run the Electron packaging contract.
 
 The DMG install window uses the brand palette on the dark plum tile, with one
 headline and one footer line. After editing its SVG, re-render the 1x and 2x
@@ -55,10 +56,9 @@ Use `electron/src/renderer/src/lib/brand.ts` in React to share the desktop emble
 
 Electron uses the shared multi-resolution ICO for Windows window/taskbar and tray
 icons, the shared PNG for Linux runtime icons, `icon-macos.png` for the macOS Dock at
-runtime, and the ICNS for the macOS bundle. The macOS menu bar uses monochrome template
-images so the system can tint the VoiceCheap emblem for the current
-appearance; its recording state adds a monochrome dot. Windows and Linux keep the color
-tray artwork. The tray icon restores the window; closing the app retains its existing
+runtime, and the ICNS for the macOS bundle. The macOS menu bar keeps the tile in full
+color despite the legacy Template filenames. All platforms add a red dot while
+recording. The tray icon restores the window; closing the app retains its existing
 quit behavior. Installed executable icons are applied when building the installer.
 
 ## VoiceStudio brand

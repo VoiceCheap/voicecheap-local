@@ -332,7 +332,7 @@
     "context_before": "ennen {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Vaihda vaaleaan teemaan",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB ilmainen · {{needed}} GiB tarvitaan",
     "usage_stats": "Anonyymit käyttötilastot",
-    "welcome_title": "Tervetuloa DubPop",
+    "welcome_title": "Tervetuloa VoiceCheapStudio",
     "welcome_runtime": "Lataa paikallinen runtime (useita GB) päästäksesi alkuun. Voit lisätä äänimalleja myöhemmin.",
     "reports_summary": "Jaa tekniset virheraportit Supermetryn kanssa.",
     "analytics_summary": "Jaa anonyymejä käyttö- ja asennustilastoja.",

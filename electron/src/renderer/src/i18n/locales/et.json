@@ -332,7 +332,7 @@
     "context_before": "enne {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Lülitumine heledale kujundusele",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB tasuta · {{needed}} GiB vaja",
     "usage_stats": "Anonüümne kasutusstatistika",
-    "welcome_title": "DubPop",
+    "welcome_title": "VoiceCheapStudio",
     "welcome_runtime": "Alustamiseks laadi alla kohalik käitus (mitu GB). Häälimudeleid saab lisada hiljem.",
     "reports_summary": "Saada Supermetryle tehnilisi tõrkearuandeid.",
     "analytics_summary": "Jaga anonüümset kasutus- ja seadistusstatistikat.",

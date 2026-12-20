@@ -1849,7 +1849,7 @@
     "toast_flushed": "متدفق — ذاكرة الوصول العشوائي {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· تم تفريغ النموذج",
     "toast_flush_failed": "فشل التدفق: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · تطوير",
     "switch_to_light": "التبديل إلى موضوع الضوء",
@@ -2592,7 +2592,7 @@
   "setup": {
     "drive_space": "{{free}} غيبيبايت متاحة · {{needed}} غيبيبايت مطلوبة",
     "usage_stats": "إحصاءات استخدام مجهولة الهوية",
-    "welcome_title": "مرحبًا بك في DubPop",
+    "welcome_title": "مرحبًا بك في VoiceCheapStudio",
     "welcome_runtime": "نزّل بيئة التشغيل المحلية (عدة غيغابايت) للبدء. يمكنك إضافة نماذج الصوت لاحقًا.",
     "reports_summary": "شارك تقارير الأعطال التقنية مع Supermetry.",
     "analytics_summary": "شارك إحصاءات مجهولة الهوية عن الاستخدام والإعداد.",

@@ -2,27 +2,52 @@
 # /// script
 # dependencies = ["pillow>=12.1.0", "resvg-py==0.5.0"]
 # ///
-"""Regenerate every raster brand icon from the VoiceCheap desktop SVGs.
+"""Regenerate every raster brand icon from the supplied VoiceCheapStudio emblem.
 
-Run after changing the mark: uv run scripts/render_brand_icons.py
+Run after changing the mark: uv run --offline scripts/render_brand_icons.py
 resvg rasterizes the SVG on any OS; the macOS ICNS needs iconutil, so it is
 rebuilt only on macOS.
 """
+import hashlib
 import io
 import pathlib
 import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
 import resvg_py
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "electron/public/favicon.svg"
 ICONS = ROOT / "electron/build/icons"
 ICO_SIZES = [16, 24, 32, 48, 64, 256]
-RECORDING = (0xEF, 0x44, 0x44, 255)
+EMBLEM = SOURCE.parent / "brand/emblem-light.svg"
+
+
+def write_tiles():
+    root = ET.parse(EMBLEM).getroot()
+    paths = [path.attrib["d"] for path in root.findall(".//{*}path")]
+    digest = hashlib.sha256("\n".join(paths).encode()).hexdigest()
+    if (root.get("viewBox") != "0 0 830 478.04" or len(paths) != 2 or
+            digest != "05dc3bd4e8b87f3f1e5e61f343b33ca7062d6ae61cc840e6f68080f467a70057"):
+        raise ValueError("Expected the two original VoiceCheapStudio emblem paths")
+
+    # Centre the original curves with just over 1/4 of their height clear on each side.
+    artwork = "\n".join(f'    <path d="{d}"/>' for d in paths)
+    tile = f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>VoiceCheapStudio</title>
+  <rect x="1" y="1" width="126" height="126" rx="28" fill="#09090b"/>
+  <g transform="translate(15.445 36.03466) scale(.117)" fill="#f7f7f7">
+{artwork}
+  </g>
+'''
+    dot = '  <circle cx="102" cy="104" r="10" fill="#ef4444" stroke="#f7f7f7" stroke-width="3"/>\n'
+    SOURCE.write_text(tile + "</svg>\n", encoding="utf-8")
+    (ICONS / "trayTemplate.svg").write_text(tile + "</svg>\n", encoding="utf-8")
+    (ICONS / "trayRecordingTemplate.svg").write_text(tile + dot + "</svg>\n", encoding="utf-8")
 
 
 def rasterize(svg):
@@ -47,13 +72,6 @@ def macos_master(master):
     return canvas
 
 
-def recording(master):
-    # The tray shows capture state with a red dot over the mark's lower right.
-    icon = scaled(master, 128)
-    ImageDraw.Draw(icon).ellipse((80, 74, 122, 116), fill=RECORDING, outline=(255, 255, 255, 255), width=4)
-    return scaled(icon, 32)
-
-
 def icns(master, work, target):
     iconset = work / "icon.iconset"
     iconset.mkdir()
@@ -64,12 +82,13 @@ def icns(master, work, target):
 
 
 def main():
+    write_tiles()
     master = rasterize(SOURCE)
     scaled(master, 512).save(ICONS / "icon.png")
     scaled(master, 32).save(ICONS / "32x32.png")
     mac = macos_master(master)
     mac.save(ICONS / "icon-macos.png")
-    recording(master).save(ICONS / "tray-recording.png")
+    scaled(rasterize(ICONS / "trayRecordingTemplate.svg"), 32).save(ICONS / "tray-recording.png")
     for template in ("trayTemplate", "trayRecordingTemplate"):
         scaled(rasterize(ICONS / f"{template}.svg"), 40).save(ICONS / f"{template}.png")
     master.save(ICONS / "icon.ico", sizes=[(size, size) for size in ICO_SIZES])

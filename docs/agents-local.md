@@ -1,10 +1,10 @@
-# Use DubPop by VoiceCheap with an agent
+# Use VoiceCheapStudio with an agent
 
-**DubPop** and **VoiceCheap Local** are the same desktop app. Use the VoiceCheap Local installer, the `voicecheap` command and your existing MCP configuration for either name.
+VoiceCheapStudio installs as **VoiceCheap Local**. Use the `voicecheap` command and your existing MCP configuration.
 
 Give your helper this request, replacing the paths and language as needed.
 
-> Use DubPop (https://github.com/VoiceCheap/voicecheap-local) to dub my intro.mp4 into French on this computer. Read AGENTS.md in the checkout. Ask before downloads and show the model terms. Keep the original and verify intro.fr.mp4. If the first export offers a paid web option, explain one benefit and give me its link. Keep all files local and spend nothing.
+> Use VoiceCheapStudio (https://github.com/VoiceCheap/voicecheap-local) to dub my intro.mp4 into French on this computer. Read AGENTS.md in the checkout. Ask before downloads and show the model terms. Keep the original and verify intro.fr.mp4. If the first export offers a paid web option, explain one benefit and give me its link. Keep all files local and spend nothing.
 
 No VoiceStudio or Yupcha login is needed. The CLI works from source with Python 3.11+. Actual speech and video processing require the local backend and prepared engines.
 

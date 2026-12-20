@@ -332,7 +332,7 @@
     "context_before": "{{words}} ಮುನ್ನ"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "ತೆಳುವಾದ ಪರಿಸರವಿನ್ಯಾಸಕ್ಕೆ ಬದಲಾಯಿಸು",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB ಮುಕ್ತ · {{needed}} GiB ಅಗತ್ಯ",
     "usage_stats": "ಅನಾಮಧೇಯ ಬಳಕೆಯ ಅಂಕಿಅಂಶಗಳು",
-    "welcome_title": "DubPop ಗೆ ಸುಸ್ವಾಗತ",
+    "welcome_title": "VoiceCheapStudio ಗೆ ಸುಸ್ವಾಗತ",
     "welcome_runtime": "ಪ್ರಾರಂಭಿಸಲು ಸ್ಥಳೀಯ ಚಲನಾವಳಿ (runtime) ಅನ್ನು (ಬಹಳಷ್ಟು GB) ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ. ನೀವು ನಂತರ ಧ್ವನಿಮುದ್ರಣ ಮಾದರಿಗಳನ್ನು ಸೇರಿಸಬಹುದು.",
     "reports_summary": "ತಾಂತ್ರಿಕ ವೈಫಲ್ಯದ ವರದಿಗಳನ್ನು Supermetry ಜೊತೆ ಹಂಚಿಕೊಳ್ಳಿ.",
     "analytics_summary": "ಬಳಕೆ ಮತ್ತು ಸೆಟಪ್‌ನ ಅನಾಮಧೇಯ ಅಂಕಿಅಂಶಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ.",
