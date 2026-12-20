@@ -69,7 +69,7 @@ const FIX_ROUTES: Record<string, string> = {
 function reportText(report: DiagnosticReport) {
   const marker: Record<CheckStatus, string> = { ok: '[ OK ]', warn: '[WARN]', fail: '[FAIL]' };
   const lines = [
-    `VoiceStudio diagnostics - v${report.app_version} on ${report.platform}`,
+    `VoiceCheap Local diagnostics - v${report.app_version} on ${report.platform}`,
     '',
     ...report.checks.flatMap((check) => [
       `${marker[check.status]} ${check.label}: ${check.detail}`,

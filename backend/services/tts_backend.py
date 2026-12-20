@@ -1889,7 +1889,7 @@ class OmniVoiceBackend(TTSBackend):
     """
 
     id = "omnivoice"
-    display_name = "VoiceStudio (k2-fsa/OmniVoice, 600+ languages)"
+    display_name = "OmniVoice (k2-fsa/OmniVoice, 600+ languages)"
     instruct_vocabulary = "tags"
     inline_tags = OMNIVOICE_INLINE_TAGS
     supports_voice_design = True
@@ -3008,7 +3008,7 @@ def _ensure_melotts_text_frontend() -> None:
         raise RuntimeError(
             "MeloTTS English needs the optional 'g2p_en' text package. "
             "Pick another MLX-Audio model or install it explicitly into "
-            "VoiceStudio's Python environment (uv pip install g2p_en)."
+            "VoiceCheap Local’s Python environment (uv pip install g2p_en)."
         )
     import nltk
     from core.config import DATA_DIR
@@ -3022,7 +3022,7 @@ def _ensure_melotts_text_frontend() -> None:
         except LookupError as exc:
             raise RuntimeError(
                 f"MeloTTS needs the local NLTK '{package}' data. "
-                "Install its resources explicitly in VoiceStudio's Python "
+                "Install its resources explicitly in VoiceCheap Local’s Python "
                 "environment: python -m nltk.downloader "
                 "averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict. "
                 "Generation does not download these resources."
@@ -4180,7 +4180,7 @@ class SherpaOnnxBackend(TTSBackend):
             return False, (
                 "OMNIVOICE_SHERPA_MODEL not set. Point it to a sherpa-onnx TTS "
                 "model directory (containing model.onnx + tokens.txt), then "
-                "restart VoiceStudio. Download models from "
+                "restart VoiceCheap Local. Download models from "
                 "https://github.com/k2-fsa/sherpa-onnx/releases"
             )
         if _sherpa_model_file(model_dir) is None:

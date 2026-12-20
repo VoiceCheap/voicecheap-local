@@ -126,7 +126,7 @@ it('names the selected model and its size before starting the first-run download
 });
 
 it('keeps the download button to one short line and the full description for hover', async () => {
-  const label = 'VoiceStudio TTS (k2-fsa/OmniVoice, 600+ languages, zero-shot)';
+  const label = 'OmniVoice TTS (k2-fsa/OmniVoice, 600+ languages, zero-shot)';
   mock.api.mockImplementation(async (path: string) => {
     if (path === '/engines')
       return {
@@ -144,7 +144,7 @@ it('keeps the download button to one short line and the full description for hov
   const download = await screen.findByRole('button', {
     name: new RegExp(label.replace(/[()+]/g, '\\$&')),
   });
-  expect(download).toHaveTextContent(/^modelMaintenance.download · VoiceStudio TTS · 2\.40 GB$/);
+  expect(download).toHaveTextContent(/^modelMaintenance.download · OmniVoice TTS · 2\.40 GB$/);
   expect(download).toHaveAttribute('title', expect.stringContaining('600+ languages'));
   expect(download.querySelector('span')).toHaveClass('truncate');
 });

@@ -1,11 +1,11 @@
 import { openSettingsSection } from './settings-disclosures.mjs';
 import { _electron as electron } from 'playwright';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:net';
+import { createConnection, createServer } from 'node:net';
 import { scrubText } from '../src/shared/utils/scrub.js';
 import { ROUTES } from './fixtures/routes.mjs';
 let lastBackendObservation = { stage: 'unknown', at: null };
@@ -64,6 +64,7 @@ const activate = (locator) =>
   extractAndRun || wayland ? locator.dispatchEvent('click') : locator.click();
 let env = { ...process.env, VOICECHEAP_LOCAL_ENV_FILE: resolve(profile, 'user-env') };
 let verifyManagedShutdown = false;
+let workspaceBackend;
 if (setup || install || existing) {
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -208,6 +209,11 @@ try {
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.setSize(960, 640);
     });
+    await window.waitForFunction(
+      () => outerWidth === 960 && outerHeight === 640 && innerWidth <= 960 && innerHeight <= 640,
+      undefined,
+      { timeout: 10_000 },
+    );
     if (process.env.VOICESTUDIO_SCREENSHOT) {
       await window.screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT });
     }
@@ -243,25 +249,15 @@ try {
       'Setup gate must not overflow horizontally',
     );
     const setupStatus = await waitForRuntimeGate(window, 30_000);
-    const installButton = window.getByRole('button', { name: 'Install local runtime', exact: true });
+    const installButton = window.getByRole('button', { name: 'Install local engine', exact: true });
     if (process.platform === 'darwin' && targetArch === 'x64') {
       assert.equal(setupStatus.setupIssue, 'unsupported_platform');
       await window.getByRole('textbox', { name: 'Backend URL', exact: true }).waitFor();
       await window.getByRole('button', { name: 'Test connection', exact: true }).waitFor();
       assert.equal(await installButton.count(), 0, 'Intel Macs must offer remote setup');
     } else {
-      await installButton.waitFor();
-      const unobscured = await installButton.evaluate((element) => {
-        const { top, bottom, left, right, width, height } = element.getBoundingClientRect();
-        return (
-          element.closest('footer') !== null &&
-          top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth &&
-          height >= 40 && width >= 100 &&
-          element.contains(document.elementFromPoint(left + width / 2, top + height / 2))
-        );
-      });
-      assert(unobscured, 'Install must be fully visible and clickable before any scrolling');
-      await window.getByRole('button', { name: 'Set up remote backend', exact: true }).waitFor();
+      await assertInstallVisible(installButton);
+      await window.getByRole('button', { name: 'Connect to a server', exact: true }).waitFor();
     }
     assert.equal(
       await window.evaluate(() => typeof window.voicestudio.backend.cleanSetupRuntime),
@@ -316,6 +312,15 @@ try {
       false,
       'Choosing a runtime location must not install before consent',
     );
+    if (!setupStatus.setupIssue) {
+      await window.getByRole('button', { name: 'Language', exact: true }).click();
+      await window.getByRole('option', { name: /Français/i }).click();
+      await assertInstallVisible(window.getByRole('button', { name: 'Installer le moteur local', exact: true }));
+      if (process.env.VOICECHEAP_LOCAL_FR_SCREENSHOT) {
+        await window.screenshot({ path: process.env.VOICECHEAP_LOCAL_FR_SCREENSHOT });
+      }
+      console.log('PASS: primary install button visible at 960 x 640 in English and French');
+    }
     assert.deepEqual(errors, []);
     console.log(
       'PASS: packaged first-run setup awaits explicit action and its native location picker changes/restores the destination without installing',
@@ -325,7 +330,7 @@ try {
       console.log('Testing explicit installation in', profile);
       let state = await waitForRuntimeGate(window, firstSound ? 120_000 : 30_000);
       if (state.stage !== 'ready') {
-        const installButton = window.getByRole('button', { name: 'Install local runtime', exact: true });
+        const installButton = window.getByRole('button', { name: 'Install local engine', exact: true });
         await activate(installButton);
         await window.waitForFunction(
           async () => (await window.voicestudio.backend.getStatus()).stage !== 'setup_required',
@@ -447,13 +452,18 @@ try {
       );
     }
     if (workspace) {
+      // This mode is for the installer's fresh profile. Never let a skipped
+      // setup wizard (or a profile left over from another run) count as a pass.
+      const { pid } = JSON.parse(readFileSync(join(profile, 'data', 'run_sentinel.json'), 'utf8'));
+      const port = Number(env.VOICECHEAP_LOCAL_PORT);
+      assert(Number.isSafeInteger(pid) && pid > 0 && processAlive(pid));
+      assert(await backendListening(port), 'Expected the isolated local engine to be listening');
+      workspaceBackend = { pid, port };
       const next = window.getByRole('button', { name: 'Continue', exact: true });
       const later = window.getByRole('button', { name: 'Choose later', exact: true });
       const home = window.locator('.vc-local-banner');
-      await next.or(later).or(home).first().waitFor({ timeout: 120_000 });
-      if (await next.isVisible()) await next.click({ timeout: 120_000 });
-      await later.or(home).first().waitFor();
-      if (await later.isVisible()) await later.click();
+      await next.click({ timeout: 120_000 });
+      await later.click();
       await home.getByRole('heading', { name: 'VoiceCheap Local' }).waitFor();
       for (const route of ['/dub', '/clone', '/design', '/transcriptions', '/tools', '/audiobook', '/gallery', '/workflows', '/stories']) {
         await window.locator('[data-destination="' + route + '"]').waitFor();
@@ -552,12 +562,59 @@ try {
         false,
         'A deliberate desktop shutdown must retire the backend run sentinel',
       );
+      if (workspaceBackend) {
+        const { pid, port } = workspaceBackend;
+        await assertEventually(
+          async () => !processAlive(pid) && !(await backendListening(port)),
+          20_000,
+          'Desktop closed without releasing its backend process and port',
+        );
+      }
       console.log('PASS: packaged managed backend shut down cleanly');
     }
   } finally {
     if (!existing && !keepProfile)
       rmSync(profile, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 });
   }
+}
+
+async function assertInstallVisible(button) {
+  await button.waitFor();
+  const unobscured = await button.evaluate((element) => {
+    const { top, bottom, left, right, width, height } = element.getBoundingClientRect();
+    return (
+      element.closest('footer') !== null &&
+      top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth &&
+      height >= 40 && width >= 100 &&
+      element.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+    );
+  });
+  assert(unobscured, 'Install must be fully visible and clickable before any scrolling');
+}
+
+function processAlive(pid) {
+  try {
+    process.kill(pid, 0); // Existence check only, no signal is sent.
+    return true;
+  } catch (error) {
+    if (error.code === 'ESRCH') return false;
+    throw error;
+  }
+}
+
+function backendListening(port) {
+  return new Promise((resolve, reject) => {
+    const socket = createConnection({ port, host: '127.0.0.1' });
+    socket.setTimeout(3000, () => socket.destroy(new Error('Engine probe timed out')));
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', (error) => {
+      if (error.code === 'ECONNREFUSED') resolve(false);
+      else reject(error);
+    });
+  });
 }
 
 async function assertEventually(check, timeout, message) {

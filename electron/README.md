@@ -206,7 +206,7 @@ voice previews and mirror options open expanded and can be collapsed individuall
 [Icon sources and attribution](src/renderer/src/features/settings/model-list/marks/README.md)
 
 
-The local palette library includes VoiceStudio Original, Canopy, Current, Hearth, and Orchid, with
+The local palette library includes Signal, Canopy, Current, Hearth, and Orchid, with
 upstream light/dark color definitions with VoiceStudio display names from T3 Code (MIT). VoiceStudio Classic is the default in both light and dark mode. Each appearance keeps
 its own selected palette. System mode follows live OS appearance changes; the
 sidebar toggle explicitly switches to light or dark. Choices persist under

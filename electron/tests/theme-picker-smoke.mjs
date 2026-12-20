@@ -16,7 +16,7 @@ try {
   );
   const dark = page.getByRole('group', { name: 'Dark', exact: true });
   const studioDark = dark.getByRole('button', { name: 'Studio', exact: true });
-  const original = dark.getByRole('button', { name: 'VoiceStudio Original', exact: true });
+  const original = dark.getByRole('button', { name: 'Signal', exact: true });
   assert.equal(
     await dark
       .getByRole('button', { name: 'VoiceStudio Classic', exact: true })

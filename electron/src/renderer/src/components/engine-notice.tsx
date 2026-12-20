@@ -202,7 +202,7 @@ export function EngineSetupProgress({
 
 /**
  * A model's name without the catalogue's parenthesised details
- * ("VoiceStudio TTS (k2-fsa/OmniVoice, 600+ languages, …)" → "VoiceStudio TTS"),
+ * ("OmniVoice TTS (k2-fsa/OmniVoice, 600+ languages, …)" → "OmniVoice TTS"),
  * so a fixed-height button never has to wrap a description.
  */
 export function shortModelName(model: { repo_id: string; label?: string }): string {
