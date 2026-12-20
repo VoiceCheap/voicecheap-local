@@ -102,7 +102,7 @@ def stub(monkeypatch):
         return [{"id": "v1", "name": "Morgan"}]
 
     monkeypatch.delenv("OMNIVOICE_API_URL", raising=False)
-    monkeypatch.delenv("OMNIVOICE_MCP_BASE_PATH", raising=False)
+    monkeypatch.delenv("VOICECHEAP_LOCAL_MCP_BASE_PATH", raising=False)
     return mcp_server.create_mcp_server(app=backend), seen
 
 
@@ -191,7 +191,7 @@ def test_jobs_are_summarised_and_validated(stub):
 
 def test_dub_prep_streams_a_confined_file(stub, monkeypatch, tmp_path):
     server, seen = stub
-    monkeypatch.setenv("OMNIVOICE_MCP_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("VOICECHEAP_LOCAL_MCP_BASE_PATH", str(tmp_path))
     (tmp_path / "clip.mp4").write_bytes(b"VIDEO-BYTES")
 
     result = _call(server, "start_dub_prep", media_path="clip.mp4",
@@ -204,13 +204,13 @@ def test_dub_prep_streams_a_confined_file(stub, monkeypatch, tmp_path):
 
 def test_dub_prep_refuses_paths_outside_or_without_base(stub, monkeypatch, tmp_path):
     server, seen = stub
-    assert "OMNIVOICE_MCP_BASE_PATH is not set" in _call(
+    assert "VOICECHEAP_LOCAL_MCP_BASE_PATH is not set" in _call(
         server, "start_dub_prep", media_path=str(tmp_path / "a.mp4"))["error"]
 
     base = tmp_path / "base"
     base.mkdir()
     (tmp_path / "secret.mp4").write_bytes(b"x")
-    monkeypatch.setenv("OMNIVOICE_MCP_BASE_PATH", str(base))
+    monkeypatch.setenv("VOICECHEAP_LOCAL_MCP_BASE_PATH", str(base))
     for attempt in ("../secret.mp4", str(tmp_path / "secret.mp4")):
         assert "outside" in _call(server, "start_dub_prep", media_path=attempt)["error"]
     assert "no such file" in _call(server, "start_dub_prep", media_path="gone.mp4")["error"]
@@ -233,7 +233,7 @@ def test_file_paths_refuse_a_fifo_without_blocking(stub, monkeypatch, tmp_path):
     import mcp_server
 
     server, seen = stub
-    monkeypatch.setenv("OMNIVOICE_MCP_BASE_PATH", str(tmp_path))
+    monkeypatch.setenv("VOICECHEAP_LOCAL_MCP_BASE_PATH", str(tmp_path))
     os.mkfifo(tmp_path / "pipe")
     results = {}
 
