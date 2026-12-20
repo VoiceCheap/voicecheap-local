@@ -2614,6 +2614,7 @@
     "install_models": "ಮಾದರಿಗಳನ್ನು ಸ್ಥಾಪಿಸಿ",
     "still_needed": "ಇನ್ನೂ ಅಗತ್ಯವಿದೆ:",
     "back": "ಹಿಂದೆ",
+    "open_without_models": "ಮಾದರಿಗಳಿಲ್ಲದೆ ತೆರೆಯಿರಿ",
     "enter_studio": "ಸ್ಟುಡಿಯೊ ಪ್ರವೇಶಿಸಿ",
     "continue_ok": "ಮುಂದುವರಿಸಿ",
     "check_arch_label": "Windows ಮೇಲೆ ARM",

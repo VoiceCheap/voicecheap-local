@@ -2614,6 +2614,7 @@
     "install_models": "मोडेलहरू स्थापना गर्नुहोस्",
     "still_needed": "अझै आवश्यक छ:",
     "back": "पछाडि",
+    "open_without_models": "मोडेलबिना खोल्नुहोस्",
     "enter_studio": "स्टुडियोमा प्रवेश गर्नुहोस्",
     "continue_ok": "अगाडि बढ्नुहोस्",
     "check_arch_label": "Windows मा ARM",

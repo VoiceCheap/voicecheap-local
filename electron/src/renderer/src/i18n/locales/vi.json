@@ -2527,6 +2527,7 @@
     "install_models": "Cài đặt mô hình",
     "still_needed": "Vẫn cần thiết:",
     "back": "Quay lại",
+    "open_without_models": "Mở không cần mô hình",
     "enter_studio": "Vào studio",
     "continue_ok": "Tất cả đều tốt - tiếp tục",
     "check_arch_label": "Windows trên ARM",

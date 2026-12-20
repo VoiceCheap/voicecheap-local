@@ -2567,6 +2567,7 @@
     "install_models": "Zainstaluj modele",
     "still_needed": "Nadal potrzebne:",
     "back": "Powrót",
+    "open_without_models": "Otwórz bez modeli",
     "enter_studio": "Wejdź do studia",
     "continue_ok": "Wszystko w porządku — kontynuuj",
     "check_arch_label": "Windows na ARM",

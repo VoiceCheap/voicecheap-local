@@ -2614,6 +2614,7 @@
     "install_models": "ਮਾਡਲ ਇੰਸਟਾਲ ਕਰੋ",
     "still_needed": "ਹਾਲੇ ਲੋੜੀਦਾ ਹੈ:",
     "back": "ਪਿੱਛੇ",
+    "open_without_models": "ਮਾਡਲਾਂ ਤੋਂ ਬਿਨਾਂ ਖੋਲ੍ਹੋ",
     "enter_studio": "ਸਟੂਡੀਓ ਖੋਲ੍ਹੋ",
     "continue_ok": "ਜਾਰੀ ਰੱਖੋ",
     "check_arch_label": "Windows ਉੱਤੇ ARM",

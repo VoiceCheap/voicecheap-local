@@ -2607,6 +2607,7 @@
     "install_models": "تثبيت النماذج",
     "still_needed": "لا تزال هناك حاجة:",
     "back": "العودة",
+    "open_without_models": "فتح بدون نماذج",
     "enter_studio": "أدخل الاستوديو",
     "continue_ok": "كل شيء جيد - استمر",
     "check_arch_label": "Windows على ARM",

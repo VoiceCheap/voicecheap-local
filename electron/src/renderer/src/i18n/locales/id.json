@@ -2527,6 +2527,7 @@
     "install_models": "Instal model",
     "still_needed": "Masih dibutuhkan:",
     "back": "Kembali",
+    "open_without_models": "Buka tanpa model",
     "enter_studio": "Masuk studio",
     "continue_ok": "Semuanya baik-baik saja — lanjutkan",
     "check_arch_label": "Windows di ARM",

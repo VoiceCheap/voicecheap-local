@@ -2527,6 +2527,7 @@
     "install_models": "安裝型號",
     "still_needed": "還需要：",
     "back": "返回",
+    "open_without_models": "不載入模型，直接開啟",
     "enter_studio": "進入工作室",
     "continue_ok": "一切順利——繼續",
     "check_arch_label": "ARM 版 Windows",

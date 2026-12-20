@@ -2527,6 +2527,7 @@
     "install_models": "모델 설치",
     "still_needed": "여전히 필요함:",
     "back": "뒤로",
+    "open_without_models": "모델 없이 열기",
     "enter_studio": "스튜디오 입장",
     "continue_ok": "모두 괜찮습니다 — 계속하세요",
     "check_arch_label": "ARM용 Windows",

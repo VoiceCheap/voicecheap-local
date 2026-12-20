@@ -2521,6 +2521,7 @@
     "check_arch_detail": "这是 ARM64 Windows 电脑：AI 后端在 Windows 仿真下以 x64 运行，仅使用 CPU（无 GPU/NPU 加速）。",
     "check_arch_fix": "语音生成可以使用，但速度较慢。建议选择轻量语音引擎（KittenTTS、Supertonic-3、PocketTTS）和小型 Whisper 模型。",
     "continue_ok": "继续",
+    "open_without_models": "不加载模型，直接打开",
     "enter_studio": "进入工作室",
     "install_models": "安装模型",
     "probing": "正在检查系统…",

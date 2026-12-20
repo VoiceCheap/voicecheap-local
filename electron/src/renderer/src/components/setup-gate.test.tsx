@@ -89,6 +89,34 @@ it('bypasses onboarding for a backend with required models present', async () =>
   await screen.findByText('Studio');
   expect(screen.queryByText('Preflight')).not.toBeInTheDocument();
 });
+it('can open an empty studio on a low-memory computer without entering the model installer', async () => {
+  mock.ready = false;
+  const client = mount();
+  await screen.findByText('Preflight');
+  client.setQueryData(['setup-preflight'], { ok: false, checks: [{ id: 'ram', status: 'fail' }] });
+  const open = await screen.findByRole('button', { name: 'setup.open_without_models' });
+  expect(screen.getByRole('button', { name: '2.models.pack_title' })).toBeDisabled();
+  expect(screen.queryByText('Model packs')).not.toBeInTheDocument();
+  fireEvent.click(open);
+  await screen.findByText('Studio');
+});
+
+it.each([
+  ['disk'],
+  ['ram', 'hf_cache_writable'],
+  ['ram', 'gpu_routing'],
+  ['ram', 'platform'],
+])('keeps blocking the studio on failed checks including %s', async (...ids) => {
+  mock.ready = false;
+  const client = mount();
+  await screen.findByText('Preflight');
+  const checks = ids.map((id) => ({ id, status: 'fail' }));
+  client.setQueryData(['setup-preflight'], { ok: false, checks });
+  await waitFor(() => expect(client.getQueryData(['setup-preflight'])).toEqual({ ok: false, checks }));
+  expect(screen.getByRole('button', { name: 'setup.continue_ok' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'setup.open_without_models' })).toBeNull();
+});
+
 it('requires passing preflight and refreshes the downloaded pack before entering', async () => {
   mock.ready = false;
   const client = mount();

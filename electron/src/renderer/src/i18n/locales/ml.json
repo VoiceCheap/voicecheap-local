@@ -2614,6 +2614,7 @@
     "install_models": "മോഡലുകൾ ഇൻസ്റ്റാൾ ചെയ്യുക",
     "still_needed": "ഇനിയും ആവശ്യമുണ്ട്:",
     "back": "തിരികെ",
+    "open_without_models": "മോഡലുകൾ ഇല്ലാതെ തുറക്കുക",
     "enter_studio": "സ്റ്റുഡിയോയിൽ പ്രവേശിക്കുക",
     "continue_ok": "തുടരുക",
     "check_arch_label": "Windows ARM ല്‍",

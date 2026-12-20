@@ -556,7 +556,7 @@ def preflight():
         ram_status, ram_detail, ram_fix = (
             "fail" if ram_gate else "warn",
             f"{ram:.1f} GB total (need ≥ {_RAM_FAIL_GB} GB)",
-            "The app will OOM on first dub. Close other apps or upgrade RAM."
+            "Dubbing may run out of memory. Use the editor without models or use a computer with more RAM."
             if ram_gate else
             "RAM check disabled via OMNIVOICE_RAM_PREFLIGHT=0 — dubbing may "
             "OOM on this machine.",

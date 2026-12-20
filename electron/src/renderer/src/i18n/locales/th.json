@@ -2527,6 +2527,7 @@
     "install_models": "ติดตั้งโมเดล",
     "still_needed": "ยังต้องการ:",
     "back": "กลับ",
+    "open_without_models": "เปิดโดยไม่ใช้โมเดล",
     "enter_studio": "เข้าสตูดิโอ",
     "continue_ok": "ดีไปหมด — ดำเนินการต่อ",
     "check_arch_label": "Windows บน ARM",

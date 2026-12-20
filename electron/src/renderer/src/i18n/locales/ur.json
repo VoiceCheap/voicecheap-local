@@ -2614,6 +2614,7 @@
     "install_models": "ماڈل انسٹال کریں",
     "still_needed": "اب بھی ضرورت ہے:",
     "back": "واپس",
+    "open_without_models": "ماڈلز کے بغیر کھولیں",
     "enter_studio": "Enter سٹوڈیو",
     "continue_ok": "جاری رکھیں",
     "check_arch_label": "Windows پر ARM",

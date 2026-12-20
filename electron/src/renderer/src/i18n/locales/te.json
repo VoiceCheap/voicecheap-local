@@ -2614,6 +2614,7 @@
     "install_models": "నమూనాలను ప్రతిస్థాపించు",
     "still_needed": "ఇంకా అవసరం:",
     "back": "వెనక్కి",
+    "open_without_models": "మోడళ్లు లేకుండా తెరవండి",
     "enter_studio": "Enter స్టూడియో",
     "continue_ok": "కొనసాగించు",
     "check_arch_label": "Windows on ARM",

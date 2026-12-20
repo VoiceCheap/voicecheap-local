@@ -2614,6 +2614,7 @@
     "install_models": "Installer modeller",
     "still_needed": "Der er stadig brug for:",
     "back": "Tilbage",
+    "open_without_models": "Åbn uden modeller",
     "enter_studio": "Enter studie",
     "continue_ok": "Fortsæt",
     "check_arch_label": "Windows på ARM",

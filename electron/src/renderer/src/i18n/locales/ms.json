@@ -2614,6 +2614,7 @@
     "install_models": "Pasang model",
     "still_needed": "Masih diperlukan:",
     "back": "Kembali",
+    "open_without_models": "Buka tanpa model",
     "enter_studio": "Masuk ke studio",
     "continue_ok": "Teruskan",
     "check_arch_label": "Windows pada ARM",

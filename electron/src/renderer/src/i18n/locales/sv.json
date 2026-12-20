@@ -2527,6 +2527,7 @@
     "install_models": "Installera modeller",
     "still_needed": "Behövs fortfarande:",
     "back": "Tillbaka",
+    "open_without_models": "Öppna utan modeller",
     "enter_studio": "Gå in i studion",
     "continue_ok": "Allt bra - fortsätt",
     "check_arch_label": "Windows på ARM",

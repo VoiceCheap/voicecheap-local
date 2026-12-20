@@ -2527,6 +2527,7 @@
     "install_models": "मॉडल स्थापित करें",
     "still_needed": "अभी भी जरूरत है:",
     "back": "वापस",
+    "open_without_models": "मॉडल के बिना खोलें",
     "enter_studio": "स्टूडियो में प्रवेश करें",
     "continue_ok": "सब ठीक है - जारी रखें",
     "check_arch_label": "ARM पर Windows",

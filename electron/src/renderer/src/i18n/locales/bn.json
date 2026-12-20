@@ -2614,6 +2614,7 @@
     "install_models": "মডেল ইনস্টল করুন",
     "still_needed": "এখনও প্রয়োজন:",
     "back": "ফিরে যান",
+    "open_without_models": "মডেল ছাড়াই খুলুন",
     "enter_studio": "Enter স্টুডিও",
     "continue_ok": "এগিয়ে যান",
     "check_arch_label": "Windows ARM",

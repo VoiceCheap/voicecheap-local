@@ -2614,6 +2614,7 @@
     "install_models": "نصب مدلها",
     "still_needed": "هنوز لازمه:",
     "back": "بازگشت",
+    "open_without_models": "باز کردن بدون مدل",
     "enter_studio": "Enter استودیو",
     "continue_ok": "ادامه",
     "check_arch_label": "Windows در ARM",

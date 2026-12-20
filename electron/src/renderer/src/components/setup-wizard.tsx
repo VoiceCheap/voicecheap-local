@@ -54,7 +54,15 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
     enabled: step === 0,
     retry: false,
   });
-  const canContinue = !enteringStudio && (step !== 0 || preflight.data?.ok);
+  // The memory check describes full dubbing. A new user can still inspect the
+  // editor without loading models. Never open the model packs on a failed check.
+  const failures = preflight.data?.checks?.filter((check) => check.status === 'fail');
+  const withoutModels =
+    step === 0 &&
+    preflight.isSuccess && !preflight.isFetching && preflight.data.ok === false &&
+    status.isSuccess && status.data.models_ready === false &&
+    failures?.length === 1 && failures[0]?.id === 'ram';
+  const canContinue = !enteringStudio && (step !== 0 || preflight.data?.ok || withoutModels);
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <header
@@ -205,7 +213,7 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
               className="h-auto min-h-8 min-w-0 max-w-[55%] whitespace-normal py-1.5 text-center"
               disabled={!canContinue}
               onClick={async () => {
-                if (step !== steps.length - 1) {
+                if (!withoutModels && step !== steps.length - 1) {
                   setStep((value) => value + 1);
                   return;
                 }
@@ -225,9 +233,13 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
                 }
               }}
             >
-              {step === 0 ? t('setup.continue_ok') : status.data?.models_ready
-                ? t('setup.enter_studio')
-                : i18n.language.startsWith('fr') ? 'Choisir plus tard' : 'Choose later'}
+              {withoutModels
+                ? t('setup.open_without_models')
+                : step === 0
+                  ? t('setup.continue_ok')
+                  : status.data?.models_ready
+                    ? t('setup.enter_studio')
+                    : i18n.language.startsWith('fr') ? 'Choisir plus tard' : 'Choose later'}
             </Button>
           </footer>
         </div>

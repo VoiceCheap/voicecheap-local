@@ -2614,6 +2614,7 @@
     "install_models": "Installeer modelle",
     "still_needed": "Nog benodig:",
     "back": "Terug",
+    "open_without_models": "Maak oop sonder modelle",
     "enter_studio": "in die studio",
     "continue_ok": "Gaan voort",
     "check_arch_label": "Windows op ARM",

@@ -2614,6 +2614,7 @@
     "install_models": "மாதிரிகளை நிறுவுக",
     "still_needed": "இன்னும் தேவை:",
     "back": "பின்செல்",
+    "open_without_models": "மாடல்கள் இல்லாமல் திற",
     "enter_studio": "Enter ஆய்வகம்",
     "continue_ok": "தொடரவும்",
     "check_arch_label": "Windows on ARM",

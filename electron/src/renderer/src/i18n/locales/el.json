@@ -2614,6 +2614,7 @@
     "install_models": "Εγκατάσταση μοντέλων",
     "still_needed": "Χρειάζεται ακόμα:",
     "back": "Πίσω",
+    "open_without_models": "Άνοιγμα χωρίς μοντέλα",
     "enter_studio": "Enter Στούντιο",
     "continue_ok": "Συνέχεια",
     "check_arch_label": "Windows σε ARM",

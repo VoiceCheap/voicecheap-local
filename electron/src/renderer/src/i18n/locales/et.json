@@ -2614,6 +2614,7 @@
     "install_models": "Mudelite installimine",
     "still_needed": "Vaja on veel:",
     "back": "Tagasi",
+    "open_without_models": "Ava ilma mudeliteta",
     "enter_studio": "Enter stuudio",
     "continue_ok": "Jätka",
     "check_arch_label": "Windows ARM-seadmes",

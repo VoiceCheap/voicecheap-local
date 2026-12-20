@@ -2527,6 +2527,7 @@
     "install_models": "Modelleri yükle",
     "still_needed": "Hala ihtiyaç var:",
     "back": "Geri",
+    "open_without_models": "Model olmadan aç",
     "enter_studio": "Stüdyoya girin",
     "continue_ok": "Her şey yolunda - devam et",
     "check_arch_label": "ARM üzerinde Windows",

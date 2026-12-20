@@ -2527,6 +2527,7 @@
     "install_models": "モデルのインストール",
     "still_needed": "まだ必要なもの:",
     "back": "戻る",
+    "open_without_models": "モデルなしで開く",
     "enter_studio": "スタジオに入る",
     "continue_ok": "大丈夫です — 続けてください",
     "check_arch_label": "ARM 版 Windows",

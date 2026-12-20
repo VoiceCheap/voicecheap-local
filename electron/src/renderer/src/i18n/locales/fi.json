@@ -2614,6 +2614,7 @@
     "install_models": "Asenna malleja",
     "still_needed": "Tarvitaan vielä:",
     "back": "Takaisin",
+    "open_without_models": "Avaa ilman malleja",
     "enter_studio": "Tule studioon",
     "continue_ok": "Jatka",
     "check_arch_label": "Windows on ARM",

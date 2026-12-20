@@ -2614,6 +2614,7 @@
     "install_models": "Modellek telepítése",
     "still_needed": "Még mindig szükség van:",
     "back": "Vissza",
+    "open_without_models": "Megnyitás modellek nélkül",
     "enter_studio": "Belépés a stúdióba",
     "continue_ok": "Folytatás",
     "check_arch_label": "Windows on ARM",

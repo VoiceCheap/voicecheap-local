@@ -102,6 +102,7 @@ const app = await electron.launch({
   executablePath,
   args: [
     '--user-data-dir=' + profile,
+    ...(setup || workspace ? ['--lang=en-US'] : []),
     ...(wayland ? ['--ozone-platform=wayland'] : []),
     ...(Number.isFinite(scaleFactor) && scaleFactor > 0
       ? [`--force-device-scale-factor=${scaleFactor}`]
@@ -461,9 +462,33 @@ try {
       workspaceBackend = { pid, port };
       const next = window.getByRole('button', { name: 'Continue', exact: true });
       const later = window.getByRole('button', { name: 'Choose later', exact: true });
+      const emptyStudio = window.getByRole('button', { name: 'Open without models', exact: true });
       const home = window.locator('.vc-local-banner');
-      await next.click({ timeout: 120_000 });
-      await later.click();
+      await next.or(emptyStudio).waitFor({ timeout: 120_000 });
+      const checks = await window.evaluate(async () => {
+        const response = await fetch('/api/setup/preflight');
+        if (!response.ok) throw new Error('Desktop preflight failed: ' + response.status);
+        const report = await response.json();
+        return {
+          ok: report.ok,
+          ramGB: report.device.ram_gb,
+          blockers: report.checks.filter((item) => item.status === 'fail').map((item) => item.id),
+        };
+      });
+      console.log('System check:', JSON.stringify(checks));
+      if (checks.ok) {
+        assert.deepEqual(checks.blockers, []);
+        await next.click({ timeout: 120_000 });
+        await later.click();
+        console.log('PASS: system check, model choice and explicit deferral');
+      } else {
+        // A low-memory machine must never see a model pack as the default action.
+        assert.deepEqual(checks.blockers, ['ram']);
+        assert(checks.ramGB > 0 && checks.ramGB < 8);
+        await emptyStudio.click();
+        assert.equal(await later.count(), 0);
+        console.log('PASS: low memory, explicit entry into an empty studio without installing models');
+      }
       await home.getByRole('heading', { name: 'VoiceCheap Local' }).waitFor();
       for (const route of ['/dub', '/clone', '/design', '/transcriptions', '/tools', '/audiobook', '/gallery', '/workflows', '/stories']) {
         await window.locator('[data-destination="' + route + '"]').waitFor();

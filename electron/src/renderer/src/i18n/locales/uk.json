@@ -2567,6 +2567,7 @@
     "install_models": "Встановити моделі",
     "still_needed": "Ще потрібно:",
     "back": "Назад",
+    "open_without_models": "Відкрити без моделей",
     "enter_studio": "Вхід в студію",
     "continue_ok": "Все добре — продовжуйте",
     "check_arch_label": "Windows на ARM",

@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 import platform
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import wave
 from array import array
 
@@ -112,11 +114,29 @@ def install_desktop_runtime(app: Path, work: Path) -> Path:
     return profile / 'runtime' / 'project' / '.venv'
 
 
+@contextmanager
+def disposable_profile():
+    """Wait for Windows to release loaded modules before removing this test install."""
+    directory = tempfile.TemporaryDirectory(prefix='vc-check-')
+    try:
+        yield Path(directory.name)
+    finally:
+        # A DLL in the app-managed Python distribution may remain mapped
+        # briefly after the child exits. No real app profile is ever targeted.
+        for attempt in range(9):
+            try:
+                directory.cleanup()
+                break
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) not in (5, 32, 33) or attempt == 8:
+                    raise
+                time.sleep(min(0.1 * 2**attempt, 3.0))
+
+
 def main():
     if not shutil.which('uv'):
         raise SystemExit('uv is required.')
-    with tempfile.TemporaryDirectory(prefix='vc-check-') as name:
-        work = Path(name)
+    with disposable_profile() as work:
         resources, app = install(work)
         for file in [app, resources / 'app.asar', resources / 'backend/main.py',
                      resources / 'LICENSE', resources / 'LICENSE-NOTICE.md',

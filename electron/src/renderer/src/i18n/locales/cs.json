@@ -2654,6 +2654,7 @@
     "install_models": "Instalace modelů",
     "still_needed": "Stále je potřeba:",
     "back": "Zpět",
+    "open_without_models": "Otevřít bez modelů",
     "enter_studio": "Vstup do studia",
     "continue_ok": "Pokračovat",
     "check_arch_label": "Windows on ARM",

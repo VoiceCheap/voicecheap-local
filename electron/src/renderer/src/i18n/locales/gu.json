@@ -2614,6 +2614,7 @@
     "install_models": "મોડેલો સ્થાપિત કરો",
     "still_needed": "હજુ જરૂરી છે:",
     "back": "પાછા જાઓ",
+    "open_without_models": "મૉડલ વિના ખોલો",
     "enter_studio": "Enter સ્ટુડિયો",
     "continue_ok": "આગળ વધો",
     "check_arch_label": "Windows પર ARM",

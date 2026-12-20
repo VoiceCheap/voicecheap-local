@@ -2634,6 +2634,7 @@
     "install_models": "Instalarea modelelor",
     "still_needed": "Încă mai este nevoie:",
     "back": "Înapoi",
+    "open_without_models": "Deschide fără modele",
     "enter_studio": "Intră în studio",
     "continue_ok": "Continuă",
     "check_arch_label": "Windows pe ARM",

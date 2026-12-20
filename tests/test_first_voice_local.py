@@ -89,3 +89,28 @@ def test_cleanup_retries_only_transient_windows_locks(
             assert work == directory
     assert remove.call_count == attempts
     assert all(call.args == (directory,) for call in remove.call_args_list)
+
+
+@pytest.mark.parametrize("winerror, failures, attempts", [(5, 2, 3), (32, 12, 9), (87, 1, 1)])
+def test_installed_profile_cleanup_waits_for_windows_dll_handles(
+    monkeypatch, tmp_path, winerror, failures, attempts
+):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    spec = importlib.util.spec_from_file_location("verify_installed", ROOT / "scripts/verify-installed.py")
+    installer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(installer)
+    directory = Mock()
+    directory.name = str(tmp_path / "vc-check-test")
+    failure = PermissionError("locked library")
+    failure.winerror = winerror
+    directory.cleanup.side_effect = [failure] * failures + [None]
+    monkeypatch.setattr(installer.tempfile, "TemporaryDirectory", Mock(return_value=directory))
+    monkeypatch.setattr(installer.time, "sleep", Mock())
+    if attempts <= failures:
+        with pytest.raises(PermissionError, match="locked library"):
+            with installer.disposable_profile():
+                pass
+    else:
+        with installer.disposable_profile() as work:
+            assert work == Path(directory.name)
+    assert directory.cleanup.call_count == attempts

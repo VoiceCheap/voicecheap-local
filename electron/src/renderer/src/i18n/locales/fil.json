@@ -2614,6 +2614,7 @@
     "install_models": "Mag-install ng mga modelo",
     "still_needed": "Pa rin kailangan:",
     "back": "Bumalik",
+    "open_without_models": "Buksan nang walang mga modelo",
     "enter_studio": "pumasok sa studio",
     "continue_ok": "Magpatuloy",
     "check_arch_label": "Windows sa ARM",

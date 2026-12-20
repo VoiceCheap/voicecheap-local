@@ -2614,6 +2614,7 @@
     "install_models": "मॉडेल स्थापित करा",
     "still_needed": "अजूनही आवश्यक:",
     "back": "मागे",
+    "open_without_models": "मॉडेलशिवाय उघडा",
     "enter_studio": "स्टुडिओत प्रवेश करा",
     "continue_ok": "पुढे जा",
     "check_arch_label": "ARM वरील Windows",

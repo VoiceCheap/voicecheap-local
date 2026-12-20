@@ -2614,6 +2614,7 @@
     "install_models": "Instalar modelos",
     "still_needed": "Aínda se necesita:",
     "back": "De volta",
+    "open_without_models": "Abrir sen modelos",
     "enter_studio": "Entra no estudio",
     "continue_ok": "Continuar",
     "check_arch_label": "Windows en ARM",

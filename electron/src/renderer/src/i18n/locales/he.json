@@ -2634,6 +2634,7 @@
     "install_models": "התקנת מודלים",
     "still_needed": "עדיין דרוש:",
     "back": "חזרה",
+    "open_without_models": "פתיחה ללא מודלים",
     "enter_studio": "כניסה לאולפן",
     "continue_ok": "המשך",
     "check_arch_label": "Windows על ARM",
