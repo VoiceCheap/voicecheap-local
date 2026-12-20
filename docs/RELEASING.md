@@ -1,6 +1,19 @@
 # Releasing VoiceCheapStudio
 
-The VoiceCheap Local build is a source preview. Version bumps are manual and require owner approval. The desktop checks build packages for testing only. Distribution signing, notarization and publication are separate steps.
+The current [VoiceCheapStudio releases](https://github.com/VoiceCheap/voicecheap-local/releases) are manual. Keep the desktop, lockfile and engine versions in sync. Only publish tested builds from the approved revision. The Apple silicon DMG requires a Developer ID signature, Apple notarization and a stapled ticket. Verify the app and the disk image with Gatekeeper. For Linux x64, verify both the Debian package and AppImage. Publish the exact asset digests in SHA256SUMS.txt. The Windows build stays source-only until a trusted publisher signature is available. For this desktop fork, use the direct distribution checks in `.github/workflows/local.yml`, `electron/tests/update-package-contract.mjs` and `scripts/verify-installed.py`. The archived release workflow and its updater scripts below target different names and architectures.
+
+After stapling the Mac disk image and verifying all packages, place only the files for this release in a clean staging directory. Set `version` to the approved version, without the leading v. In that directory run
+
+```sh
+set -e
+shasum -a 256 "VoiceCheap-Local-$version-mac-arm64.dmg" \
+  "VoiceCheap-Local-$version-linux-x64.AppImage" \
+  "VoiceCheap-Local-$version-linux-x64.deb" > SHA256SUMS.txt
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+Check the uploaded digests against these local bytes before publishing. Verify both installers against the public release afterward.
+
 
 ---
 
