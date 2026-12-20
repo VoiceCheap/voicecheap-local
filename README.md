@@ -3,13 +3,23 @@
 <h1 align="center">VoiceCheapStudio</h1>
 <p align="center">Make a voiceover. Transcribe a recording. Dub a video.<br>Run the models on your computer, without an account.</p>
 
-<p align="center"><a href="#start-with-an-agent">Start with an agent</a> · <a href="#build-the-desktop-app">Build the app</a> · <a href="docs/local/fr.md">Français</a> · <a href="LICENSE">AGPL-3.0</a></p>
+<p align="center"><a href="https://www.voicecheap.ai/studio">Listen to the demo</a> · <a href="https://github.com/VoiceCheap/voicecheap-local/releases/latest">Downloads</a> · <a href="#start-with-an-agent">Start with an agent</a> · <a href="#build-the-desktop-app">Build the app</a> · <a href="docs/local/fr.md">Français</a> · <a href="LICENSE">AGPL-3.0</a></p>
 
 VoiceCheapStudio installs as **VoiceCheap Local**. The `voicecheap` command and existing data folders stay the same.
 
 ![VoiceCheapStudio showing the last voiceover and the dubbing workspace](docs/local/home.jpg)
 
-**Source preview** · This is an independent desktop fork of [VoiceStudio 0.6.1](https://github.com/debpalash/VoiceStudio/tree/v0.6.1). Check [Releases](https://github.com/VoiceCheap/voicecheap-local/releases) for verified installers before using the [installer scripts](docs/desktop-installer.md). If none is listed for your platform, build from source.
+## Get VoiceCheapStudio
+
+| Platform | Start here |
+| --- | --- |
+| Linux x64 | Get the [AppImage or Debian package](https://github.com/VoiceCheap/voicecheap-local/releases/latest). Verify it against SHA256SUMS.txt before opening. |
+| Mac with Apple silicon or Windows x64 | [Run from source](#build-the-desktop-app). The current Mac build lacks Apple notarization and the Windows build lacks a trusted publisher signature. Keep OS protections enabled. |
+| Coding assistant | Use the prompt below or run [one local voiceover](#first-voice-in-one-command) without the desktop. |
+
+[Installation and verification](docs/desktop-installer.md) · [Local or paid web?](https://www.voicecheap.ai/studio/local-vs-cloud)
+
+This is an independent desktop fork of [VoiceStudio 0.6.1](https://github.com/debpalash/VoiceStudio/tree/v0.6.1).
 
 ## Start with an agent
 

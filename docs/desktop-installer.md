@@ -1,4 +1,6 @@
-# VoiceCheap Local desktop installer
+# VoiceCheapStudio desktop installer
+
+**0.1.0** · Use the Linux x64 installer or [run from source](#source-build) on Apple silicon and Windows x64. The Mac and Windows scripts require trusted builds. This release has no Developer ID notarization or Authenticode signature. The table below describes the installer requirements for each target.
 
 Use a reviewed checkout of [VoiceCheap/voicecheap-local](https://github.com/VoiceCheap/voicecheap-local) from a regular user session. Quit the app first. Run the scripts from the repository root. No account, token or elevated privileges are needed.
 

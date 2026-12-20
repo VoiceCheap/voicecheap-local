@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "omnivoice"
-version = "0.1.0b1"
+version = "0.1.0"
 description = "VoiceCheap Local — a private, local-first studio for voice cloning, speech generation, dubbing, transcription, and audiobooks"
 readme = "README.md"
 # Adapted from VoiceStudio under AGPL-3.0-only. See LICENSE-NOTICE.md.

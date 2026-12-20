@@ -27,7 +27,7 @@ from pathlib import Path
 # tests/test_app_version.py::test_all_version_files_in_lockstep and bumped by
 # the owner-approved release bump, so it stays equal to
 # pyproject.toml and the root package.json.
-_FALLBACK_VERSION = "0.1.0b1"
+_FALLBACK_VERSION = "0.1.0"
 
 
 def _source_version() -> str | None:
