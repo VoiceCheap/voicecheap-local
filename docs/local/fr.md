@@ -6,7 +6,7 @@ Crée une voix off, transcris un enregistrement ou double une vidéo sur ton ord
 
 ## À donner à ton agent
 
-> Aide-moi à installer VoiceCheap Local depuis https://github.com/VoiceCheap/voicecheap-local. Vérifie la branche de préversion et lis AGENTS.md. Indique-moi la taille des téléchargements et les licences des modèles avant de commencer. Double ma vidéo intro.mp4 en français sur mon ordinateur, conserve l’original, enregistre intro.fr.mp4 et vérifie le résultat. Garde mes fichiers en local.
+> Avec https://github.com/VoiceCheap/voicecheap-local, double ma vidéo intro.mp4 en français sur cet ordinateur. Vérifie AGENTS.md et la branche de préversion. Avant tout téléchargement, demande mon accord et indique les licences. Garde l’original et vérifie intro.fr.mp4. Si le premier export propose une option web payante, donne-moi son avantage et son lien en une phrase. Aucun envoi de fichier ni achat.
 
 L’agent doit pouvoir exécuter des commandes sur ta machine. Si aucun installeur compatible n’est publié, il peut utiliser le code source. Les dépendances et les modèles peuvent prendre plusieurs Go. [Guide des agents](../agents-local.md)
 

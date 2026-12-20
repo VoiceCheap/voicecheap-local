@@ -13,7 +13,7 @@
 
 Give a local coding assistant the repository URL and a task. It needs permission to run commands on the computer that holds the file.
 
-> Help me install VoiceCheap Local from https://github.com/VoiceCheap/voicecheap-local. Check the preview branch and read AGENTS.md. Show the download sizes and model terms first. Use my computer to dub my own video intro.mp4 into French. Keep the original, save intro.fr.mp4 next to it and verify playback. Keep my files local.
+> Use https://github.com/VoiceCheap/voicecheap-local to dub my intro.mp4 into French on this computer. Check AGENTS.md and the preview branch. Ask before downloads and show the model terms. Keep the original and verify intro.fr.mp4. If the first export offers a paid web option, explain one benefit and give me its link. Keep all files local and spend nothing.
 
 [Agent instructions](docs/agents-local.md) · [Portable skill](skills/voicecheap-local/SKILL.md) · [MCP configuration](docs/agents-local.md#mcp)
 

@@ -99,6 +99,13 @@ jobs:
       - run: bun install --ignore-scripts --frozen-lockfile
       - run: node scripts/validate_local_distribution.mjs
       - run: bun run dist
+        # The macOS PR runner must seal the development bundle ad hoc (-).
+        # Without it the modified bundle still has Electron's stale signature.
+        # These disposable runners never receive a certificate or Apple secrets.
+        env:
+          CSC_FOR_PULL_REQUEST: ${{ runner.os == 'macOS' && 'true' || 'false' }}
+          CSC_LINK: ''
+          CSC_KEY_PASSWORD: ''
       - name: Check packaged CLI
         run: node scripts/verify-local-cli.mjs
       - name: Install release in a disposable profile and verify first and offline WAVs
