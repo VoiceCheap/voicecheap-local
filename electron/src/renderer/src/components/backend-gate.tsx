@@ -1,6 +1,6 @@
 import { useVisibleInterval } from '@/lib/visible-interval';
 import { SetupGate } from './setup-gate';
-import { SetupInstallMenu } from './setup-install-menu';
+import { SetupInstallActions } from './setup-install-actions';
 import { SetupProgressCard } from './setup-progress-card';
 import { ReportBug } from './report-bug';
 import {
@@ -702,7 +702,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                   <AgentFixButton
                     request={
                       setupFailed
-                        ? `Resume and repair the interrupted VoiceStudio runtime setup. Current issue: ${status.setupIssue || 'unknown'}.${delimitedDiagnostic(status.message)} Use the Electron runtime setup control, wait for completion, and verify backend health. Do not clean reinstall or change user consent.`
+                        ? `Resume and repair the interrupted VoiceCheap Local runtime setup. Current issue: ${status.setupIssue || 'unknown'}.${delimitedDiagnostic(status.message)} Use the Electron runtime setup control, wait for completion, and verify backend health. Do not clean reinstall or change user consent.`
                         : `Restore the VoiceCheap Local backend. Current stage: ${status.stage}.${delimitedDiagnostic(status.message)} Inspect Electron status, restart or resume runtime setup as needed, wait until the backend is ready, and verify health. Do not clean reinstall or change user consent.`
                     }
                   />
@@ -743,11 +743,6 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                 welcome ? 'mt-2 border-t border-border/40 pt-5' : 'border-t border-border/40 pt-3'
               }
             >
-              {welcome && (
-                <div className="mb-3 flex justify-center">
-                  <SetupInstallMenu disabled={setupBusy} onInstall={() => void runSetup()} />
-                </div>
-              )}
               <SetupHelpLinks
                 leading={setup || installing ? <SetupLogButton /> : undefined}
                 report={
@@ -775,7 +770,11 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
         </div>
       </div>
       {!recovering && repairDock}
-      {showSetupLinks && <SetupCommunityFooter />}
+      {showSetupLinks && (
+        <SetupCommunityFooter>
+          {welcome && <SetupInstallActions disabled={setupBusy} onInstall={() => void runSetup()} />}
+        </SetupCommunityFooter>
+      )}
     </div>
   );
 

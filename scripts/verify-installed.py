@@ -64,7 +64,7 @@ def install(work: Path) -> tuple[Path, Path]:
         return target / 'resources', target / 'VoiceCheap Local.exe'
     if sys.platform != 'linux' or platform.machine() != 'x86_64':
         raise SystemExit('Unsupported runner')
-    # No elevated install, FUSE, display server, or desktop session required.
+    # Extraction and the bundled CLI check need neither elevated access nor FUSE.
     run('dpkg-deb', '--extract', asset('linux-x64.deb'), target)
     deb = list(target.glob('opt/*/resources/cli/voicecheap'))
     if len(deb) != 1:
@@ -92,6 +92,26 @@ def verify_wav(output: Path) -> None:
             raise RuntimeError('The first voice is silent')
 
 
+def install_desktop_runtime(app: Path, work: Path) -> Path:
+    """Exercise the actual native window, then reuse the environment it installed."""
+    profile = work / 'desktop'
+    profile.mkdir()
+    env = os.environ.copy()
+    for key in ('ELECTRON_RUN_AS_NODE', 'VOICESTUDIO_SCREENSHOT', 'VOICESTUDIO_TEST_PROFILE',
+                'VOICESTUDIO_KEEP_TEST_PROFILE', 'UV_PROJECT_ENVIRONMENT', 'PYTHONPATH',
+                'VIRTUAL_ENV'):
+        env.pop(key, None)
+    env.update(VOICESTUDIO_PACKAGED_EXE=str(app), VOICESTUDIO_RUNTIME_TIMEOUT_MS='960000')
+    command = ['node', str(ROOT / 'electron/tests/packaged-smoke.mjs')]
+    if sys.platform == 'linux':
+        command = ['xvfb-run', '-a', '-s', '-screen 0 1440x960x24', *command]
+    # The first window must await the user's action even at a short window height.
+    subprocess.run([*command, '--setup'], env=env, cwd=work, check=True, timeout=180)
+    env['VOICESTUDIO_TEST_PROFILE'] = str(profile)
+    subprocess.run([*command, '--workspace'], env=env, cwd=work, check=True, timeout=1200)
+    return profile / 'runtime' / 'project' / '.venv'
+
+
 def main():
     if not shutil.which('uv'):
         raise SystemExit('uv is required.')
@@ -105,15 +125,21 @@ def main():
                 raise RuntimeError('Missing required package component: ' + file.name)
         binary = resources / 'cli' / ('voicecheap.exe' if os.name == 'nt' else 'voicecheap')
         verify_binary(binary)
-        # Resolve the environment from the installed lockfile, without writing into the app.
+        # Neither path writes into the app. In desktop mode the user-facing
+        # installer itself must supply the working interpreter and dependencies.
         env = os.environ.copy()
-        env.update(UV_PROJECT_ENVIRONMENT=str(work / 'runtime'), PYTHONDONTWRITEBYTECODE='1',
+        env.update(PYTHONDONTWRITEBYTECODE='1',
                    VOICECHEAP_LOCAL_CACHE_DIR=str(work / 'models'), HF_HUB_DISABLE_TELEMETRY='1',
                    VOICECHEAP_LOCAL_CONFIG=str(work / 'agent' / 'config.json'))
-        subprocess.run(['uv', 'sync', '--frozen', '--python', '3.11', '--no-dev', '--no-group',
-                        'cuda', '--group', 'cpu', '--no-editable'], cwd=resources, env=env,
-                       check=True, timeout=720)
-        python = work / 'runtime' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+        if '--desktop' in sys.argv:
+            runtime = install_desktop_runtime(app, work)
+        else:
+            runtime = work / 'runtime'
+            env['UV_PROJECT_ENVIRONMENT'] = str(runtime)
+            subprocess.run(['uv', 'sync', '--frozen', '--python', '3.11', '--no-dev', '--no-group',
+                            'cuda', '--group', 'cpu', '--no-editable'], cwd=resources, env=env,
+                           check=True, timeout=720)
+        python = runtime / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
         for index in (1, 2):
             if index == 2:
                 env.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')

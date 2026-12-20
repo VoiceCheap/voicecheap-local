@@ -23,37 +23,38 @@ const defaultExecutableCandidates =
   process.platform === 'win32'
     ? targetArch === 'arm64'
       ? [
-          'electron/release/win-arm64-unpacked/VoiceStudio.exe',
-          'electron/release/win-unpacked/VoiceStudio.exe',
+          'electron/release/win-arm64-unpacked/VoiceCheap Local.exe',
+          'electron/release/win-unpacked/VoiceCheap Local.exe',
         ]
-      : ['electron/release/win-unpacked/VoiceStudio.exe']
+      : ['electron/release/win-unpacked/VoiceCheap Local.exe']
     : process.platform === 'darwin'
       ? targetArch === 'arm64'
         ? [
-            'electron/release/mac-arm64/VoiceStudio.app/Contents/MacOS/VoiceStudio',
-            'electron/release/mac/VoiceStudio.app/Contents/MacOS/VoiceStudio',
+            'electron/release/mac-arm64/VoiceCheap Local.app/Contents/MacOS/VoiceCheap Local',
+            'electron/release/mac/VoiceCheap Local.app/Contents/MacOS/VoiceCheap Local',
           ]
         : [
-            'electron/release/mac/VoiceStudio.app/Contents/MacOS/VoiceStudio',
-            'electron/release/mac-x64/VoiceStudio.app/Contents/MacOS/VoiceStudio',
+            'electron/release/mac/VoiceCheap Local.app/Contents/MacOS/VoiceCheap Local',
+            'electron/release/mac-x64/VoiceCheap Local.app/Contents/MacOS/VoiceCheap Local',
           ]
       : targetArch === 'arm64'
         ? [
-            'electron/release/linux-arm64-unpacked/voicestudio-desktop',
-            'electron/release/linux-unpacked/voicestudio-desktop',
+            'electron/release/linux-arm64-unpacked/voicecheap-desktop',
+            'electron/release/linux-unpacked/voicecheap-desktop',
           ]
-        : ['electron/release/linux-unpacked/voicestudio-desktop'];
+        : ['electron/release/linux-unpacked/voicecheap-desktop'];
 const defaultExecutable =
   defaultExecutableCandidates.find((candidate) => existsSync(resolve(repoRoot, candidate))) ??
   defaultExecutableCandidates[0];
 const executablePath = resolve(repoRoot, process.env.VOICESTUDIO_PACKAGED_EXE || defaultExecutable);
 const existing = process.env.VOICESTUDIO_TEST_PROFILE;
-const profile = existing || mkdtempSync(join(tmpdir(), 'voicestudio-packaged-check-'));
+const profile = existing || mkdtempSync(join(tmpdir(), 'voicecheap-packaged-check-'));
 const keepProfile = process.env.VOICESTUDIO_KEEP_TEST_PROFILE === '1';
 const setup = process.argv.includes('--setup');
 const firstSound = process.argv.includes('--first-sound');
 const quitDuringStartup = process.argv.includes('--quit-during-startup');
-const install = process.argv.includes('--install') || firstSound;
+const workspace = process.argv.includes('--workspace');
+const install = process.argv.includes('--install') || firstSound || workspace;
 const wayland = process.platform === 'linux' && process.env.VOICESTUDIO_TEST_WAYLAND === '1';
 const scaleFactor = Number(process.env.VOICESTUDIO_TEST_SCALE_FACTOR);
 const extractAndRun = process.env.APPIMAGE_EXTRACT_AND_RUN === '1';
@@ -61,7 +62,7 @@ if (quitDuringStartup && !existing)
   throw new Error('--quit-during-startup requires VOICESTUDIO_TEST_PROFILE with a managed runtime');
 const activate = (locator) =>
   extractAndRun || wayland ? locator.dispatchEvent('click') : locator.click();
-let env = { ...process.env, OMNIVOICE_ENV_FILE: resolve(profile, 'user-env') };
+let env = { ...process.env, VOICECHEAP_LOCAL_ENV_FILE: resolve(profile, 'user-env') };
 let verifyManagedShutdown = false;
 if (setup || install || existing) {
   const server = createServer();
@@ -70,15 +71,20 @@ if (setup || install || existing) {
   await new Promise((resolve) => server.close(resolve));
   env = {
     ...env,
-    OMNIVOICE_PORT: String(port),
-    OMNIVOICE_BACKEND_CMD: '',
+    VOICECHEAP_LOCAL_PORT: String(port),
+    VOICECHEAP_LOCAL_BACKEND_CMD: '',
     VOICESTUDIO_SKIP_BACKEND: '',
     HF_HOME: join(profile, 'hf-home'),
     HF_HUB_CACHE: join(profile, 'hf-home', 'hub'),
     HF_HUB_OFFLINE: firstSound ? '0' : '1',
     TRANSFORMERS_OFFLINE: firstSound ? '0' : '1',
     UV_CACHE_DIR: join(profile, 'uv-cache'),
-    OMNIVOICE_DATA_DIR: join(profile, 'data'),
+    VOICECHEAP_LOCAL_DATA_DIR: join(profile, 'data'),
+    VOICECHEAP_LOCAL_CACHE_DIR: join(profile, 'hf-home', 'hub'),
+    VOICECHEAP_LOCAL_ENGINES_DIR: join(profile, 'engines'),
+    VOICESTUDIO_DISABLE_UPDATER: '1',
+    VOICESTUDIO_ELECTRON_PROXY_PORT: '0',
+    VOICESTUDIO_ALLOW_MULTIPLE_INSTANCES: '1',
     OMNIVOICE_PRELOAD_TTS_ASR: '0',
     OMNIVOICE_PRELOAD_CAPTURE_ASR: '0',
     OMNIVOICE_PRELOAD_WATERMARK: '0',
@@ -101,7 +107,7 @@ const app = await electron.launch({
       : []),
   ],
   env,
-  timeout: 30000,
+  timeout: 60000,
 });
 process.off('unhandledRejection', strayLaunchWait);
 try {
@@ -112,7 +118,7 @@ try {
       const executable = join(
         process.resourcesPath,
         'native',
-        'voicestudio-desktop-bridge' + (process.platform === 'win32' ? '.exe' : ''),
+        'voicecheap-desktop-bridge' + (process.platform === 'win32' ? '.exe' : ''),
       );
       const child = spawn(executable, [String(process.pid)], {
         windowsHide: true,
@@ -187,7 +193,7 @@ try {
       'Backend did not create its run sentinel during startup',
     );
     const progress = await fetch(
-      `http://127.0.0.1:${env.OMNIVOICE_PORT}/startup/progress?ts=${Date.now()}`,
+      `http://127.0.0.1:${env.VOICECHEAP_LOCAL_PORT}/startup/progress?ts=${Date.now()}`,
       { cache: 'no-store' },
     ).then((response) => response.json());
     assert.equal(
@@ -198,14 +204,17 @@ try {
     verifyManagedShutdown = true;
     console.log('PASS: packaged backend reached deferred startup before deliberate quit');
   } else if (setup) {
-    await window.getByText('VoiceStudio', { exact: true }).first().waitFor();
+    await window.locator('header.workspace-titlebar').getByText('VoiceCheap Local', { exact: true }).first().waitFor();
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.setSize(960, 640);
     });
+    if (process.env.VOICESTUDIO_SCREENSHOT) {
+      await window.screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT });
+    }
     const setupLayout = await window.evaluate(() => {
       const header = document.querySelector('header.workspace-titlebar');
       const scroller = document.querySelector('[data-testid="backend-gate-scroll"]');
-      const brand = header?.textContent?.includes('VoiceStudio') ? header : null;
+      const brand = header?.textContent?.includes('VoiceCheap Local') ? header : null;
       const headerRect = header?.getBoundingClientRect();
       const scrollRect = scroller?.getBoundingClientRect();
       return {
@@ -234,7 +243,7 @@ try {
       'Setup gate must not overflow horizontally',
     );
     const setupStatus = await waitForRuntimeGate(window, 30_000);
-    const installButton = window.getByRole('button', { name: 'Install', exact: true });
+    const installButton = window.getByRole('button', { name: 'Install local runtime', exact: true });
     if (process.platform === 'darwin' && targetArch === 'x64') {
       assert.equal(setupStatus.setupIssue, 'unsupported_platform');
       await window.getByRole('textbox', { name: 'Backend URL', exact: true }).waitFor();
@@ -242,6 +251,17 @@ try {
       assert.equal(await installButton.count(), 0, 'Intel Macs must offer remote setup');
     } else {
       await installButton.waitFor();
+      const unobscured = await installButton.evaluate((element) => {
+        const { top, bottom, left, right, width, height } = element.getBoundingClientRect();
+        return (
+          element.closest('footer') !== null &&
+          top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth &&
+          height >= 40 && width >= 100 &&
+          element.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+        );
+      });
+      assert(unobscured, 'Install must be fully visible and clickable before any scrolling');
+      await window.getByRole('button', { name: 'Set up remote backend', exact: true }).waitFor();
     }
     assert.equal(
       await window.evaluate(() => typeof window.voicestudio.backend.cleanSetupRuntime),
@@ -267,7 +287,7 @@ try {
       window.voicestudio.backend.chooseRuntimeLocation('Choose runtime location'),
     );
     assert.deepEqual(selected, {
-      path: join(customParent, 'VoiceStudio'),
+      path: join(customParent, 'VoiceCheap Local'),
       custom: true,
     });
     assert.equal(
@@ -292,7 +312,7 @@ try {
       null,
     );
     assert.equal(
-      existsSync(join(customParent, 'VoiceStudio')),
+      existsSync(join(customParent, 'VoiceCheap Local')),
       false,
       'Choosing a runtime location must not install before consent',
     );
@@ -305,21 +325,12 @@ try {
       console.log('Testing explicit installation in', profile);
       let state = await waitForRuntimeGate(window, firstSound ? 120_000 : 30_000);
       if (state.stage !== 'ready') {
-        const installButton = window.getByRole('button', {
-          name: 'Install',
-          exact: true,
-        });
-        // WSLg/Wayland can report a stable DOM box while Playwright's native
-        // compositor actionability check never settles. Pointer behavior is
-        // covered separately; this flow verifies setup and first sound.
-        const directInstall = window.getByRole('button', { name: 'Install local runtime', exact: true });
-        await installButton.or(directInstall).first().waitFor({ state: 'visible' });
-        if (await installButton.isVisible()) {
-          await activate(installButton);
-          await activate(window.getByRole('menuitem', { name: 'Install local runtime', exact: true }));
-        } else {
-          await activate(directInstall);
-        }
+        const installButton = window.getByRole('button', { name: 'Install local runtime', exact: true });
+        await activate(installButton);
+        await window.waitForFunction(
+          async () => (await window.voicestudio.backend.getStatus()).stage !== 'setup_required',
+          undefined, { timeout: 15_000 },
+        );
       }
       const deadline =
         Date.now() +
@@ -435,8 +446,33 @@ try {
         `PASS: ${existing ? 'resumed' : 'uncached'} packaged onboarding produced a paused ${proof.size}-byte first-sound WAV`,
       );
     }
-    if (!firstSound) {
-      await window.getByText('VoiceStudio', { exact: true }).first().waitFor({ timeout: 120_000 });
+    if (workspace) {
+      const next = window.getByRole('button', { name: 'Continue', exact: true });
+      const later = window.getByRole('button', { name: 'Choose later', exact: true });
+      const home = window.locator('.vc-local-banner');
+      await next.or(later).or(home).first().waitFor({ timeout: 120_000 });
+      if (await next.isVisible()) await next.click({ timeout: 120_000 });
+      await later.or(home).first().waitFor();
+      if (await later.isVisible()) await later.click();
+      await home.getByRole('heading', { name: 'VoiceCheap Local' }).waitFor();
+      for (const route of ['/dub', '/clone', '/design', '/transcriptions', '/tools', '/audiobook', '/gallery', '/workflows', '/stories']) {
+        await window.locator('[data-destination="' + route + '"]').waitFor();
+      }
+      await window.locator('[data-destination="/dub"]').click();
+      await window.getByRole('heading', { name: 'Dubbing', exact: true }).waitFor();
+      await window.getByRole('link', { name: 'VoiceCheap Cloud', exact: true }).first().click();
+      await window.getByRole('heading', { name: 'Dub in your browser' }).waitFor();
+      const plans = window.locator('.vc-cloud a.vc-web-link');
+      await plans.waitFor();
+      assert.equal(
+        await plans.getAttribute('href'),
+        'https://www.voicecheap.ai/pricing?utm_source=voicecheap_local&utm_medium=desktop&utm_campaign=cloud_upgrade',
+      );
+      await window.getByRole('link', { name: 'Home', exact: true }).last().click();
+      await home.waitFor();
+      console.log('PASS: no login or model required to open Home, Dubbing and the optional web plans, then return');
+    } else if (!firstSound) {
+      await window.getByText('VoiceCheap Local', { exact: true }).first().waitFor({ timeout: 120_000 });
     }
     if (existing) {
       const deadline = Date.now() + 120_000;
@@ -493,6 +529,9 @@ try {
   }
 } catch (error) {
   const windows = app.windows();
+  if (windows[0] && process.env.VOICESTUDIO_SCREENSHOT) {
+    await windows[0].screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT }).catch(() => undefined);
+  }
   if (windows[0])
     console.error(
       await windows[0]

@@ -95,7 +95,7 @@ jobs:
         with:
           enable-cache: false
       - if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxdo-dev libxkbcommon-dev libxtst-dev libasound2-dev libudev-dev
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxdo-dev libxkbcommon-dev libxtst-dev libasound2-dev libudev-dev xvfb xauth
       - run: bun install --ignore-scripts --frozen-lockfile
       - run: node scripts/validate_local_distribution.mjs
       - if: runner.os != 'macOS'
@@ -110,8 +110,8 @@ jobs:
           CSC_FOR_PULL_REQUEST=true bun run dist
       - name: Check packaged CLI
         run: node scripts/verify-local-cli.mjs
-      - name: Install release in a disposable profile and verify first and offline WAVs
-        run: uv run --no-project --python 3.11 python scripts/verify-installed.py
+      - name: Install from the desktop window, check the workspace and verify first and offline WAVs
+        run: uv run --no-project --python 3.11 python scripts/verify-installed.py --desktop
         env:
           HF_HUB_DISABLE_TELEMETRY: '1'
           HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'

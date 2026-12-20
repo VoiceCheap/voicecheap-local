@@ -1,4 +1,4 @@
-import { BookOpenIcon, BugIcon, CloudIcon, CpuIcon, WrenchIcon } from 'lucide-react';
+import { BookOpenIcon, BugIcon, CloudIcon, CpuIcon, StarIcon, WrenchIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UpdatePill } from './app-shell/update-pill';
@@ -98,18 +98,22 @@ export function SetupHeaderLinks() {
   );
 }
 
-export function SetupCommunityFooter() {
+export function SetupCommunityFooter({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <footer className="setup-community-footer flex shrink-0 items-center justify-center border-t border-border/50 bg-background">
-      <ExternalLink
-        href={REPO_URL}
-        showIcon={false}
-        className="h-auto min-h-8 max-w-full gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-normal"
-      >
-
-        {t('support.star_github')}
-      </ExternalLink>
+    <footer className="setup-community-footer flex shrink-0 items-center border-t border-border/50 bg-background">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-2 px-5 py-2 sm:px-7">
+        <ExternalLink
+          href={REPO_URL}
+          showIcon={false}
+          variant="ghost"
+          className={`h-auto min-h-8 max-w-full gap-2 whitespace-normal text-muted-foreground${children ? ' me-auto' : ''}`}
+        >
+          <StarIcon aria-hidden="true" className="size-4" />
+          {t('support.star_github')}
+        </ExternalLink>
+        {children}
+      </div>
     </footer>
   );
 }

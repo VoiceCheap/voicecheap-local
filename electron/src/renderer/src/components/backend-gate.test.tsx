@@ -1066,7 +1066,7 @@ it('keeps the update in a bottom bar while using other setup controls', async ()
     progress: 0,
   });
   renderGate('setup_required');
-  const install = screen.getByRole('button', { name: i18n.t('modelMaintenance.install') });
+  const install = screen.getByRole('button', { name: i18n.t('backend.setup_required') });
   install.focus();
   await act(async () => bridge.resolveSnapshot());
   const title = i18n.t('update.prompt_available', { version: '0.5.8-beta.2' });
@@ -1170,7 +1170,7 @@ it('shows no hardware line when none was detected', () => {
   expect(screen.queryByTestId('setup-hardware')).not.toBeInTheDocument();
 });
 
-it('shows the install action, region and Python on first launch, and opens remote settings from Install', async () => {
+it('shows the install action, region and Python on first launch, and opens remote settings without starting a download', async () => {
   backendStatus.runtimeInterrupted = false;
   backendStatus.runtimeFreeGib = 120;
   try {
@@ -1178,9 +1178,10 @@ it('shows the install action, region and Python on first launch, and opens remot
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       i18n.t('setup.welcome_title'),
     );
-    const install = screen.getByRole('button', { name: i18n.t('modelMaintenance.install') });
+    const install = screen.getByRole('button', { name: i18n.t('backend.setup_required') });
     expect(install).toBeEnabled();
-    expect(screen.getByTestId('setup-help-links').parentElement).toContainElement(install);
+    expect(screen.getByRole('contentinfo')).toContainElement(install);
+    expect(screen.getByTestId('backend-gate-scroll')).not.toContainElement(install);
     const runtimeSection = screen
       .getByRole('heading', {
         name: i18n.t('settings.python_runtime_title'),
@@ -1198,10 +1199,7 @@ it('shows the install action, region and Python on first launch, and opens remot
     expect(
       screen.queryByRole('textbox', { name: i18n.t('settings.remote_backend_url') }),
     ).toBeNull();
-    fireEvent.click(install);
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: i18n.t('setup.configure_remote') }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('setup.configure_remote') }));
     expect(
       await screen.findByRole('dialog', { name: i18n.t('settings.remote_backend_title') }),
     ).toBeVisible();
@@ -1255,9 +1253,8 @@ it('starts runtime setup from the footer without granting reporting consent', as
   };
   renderGate('setup_required');
   expect(screen.queryByRole('switch', { name: i18n.t('diagnostics.title') })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: i18n.t('modelMaintenance.install') }));
   expect(setupRuntime).not.toHaveBeenCalled();
-  fireEvent.click(await screen.findByRole('menuitem', { name: i18n.t('backend.setup_required') }));
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('backend.setup_required') }));
   await waitFor(() => expect(setupRuntime).toHaveBeenCalledOnce());
   expect(setConsent).not.toHaveBeenCalled();
 });
