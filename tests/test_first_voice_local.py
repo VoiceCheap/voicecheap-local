@@ -1,9 +1,13 @@
 """No inference, model installation or network requests in these tests."""
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
 import sys
 import types
+from unittest.mock import Mock
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,16 +51,41 @@ def test_kitten_reads_pinned_files_without_a_mutable_main_branch(monkeypatch, tm
     assert fetched == ["config.json", "kitten_tts_mini_v0_8.onnx", "voices.npz"]
 
 
-def test_file_only_preview_preserves_the_explicit_opt_out(monkeypatch, tmp_path):
-    import importlib.util
-    from unittest.mock import Mock
-
+@pytest.fixture
+def first_voice():
     spec = importlib.util.spec_from_file_location('voicecheap_first_voice', ROOT / 'scripts' / 'first_voice.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_file_only_preview_preserves_the_explicit_opt_out(monkeypatch, tmp_path, first_voice):
+    module = first_voice
     render = Mock(return_value=0)
     monkeypatch.setattr(module, 'render_voice', render)
     output = tmp_path / 'take.wav'
     monkeypatch.setattr(sys, 'argv', [str(module.__file__), '--no-upgrade', '-o', str(output)])
     assert module.main() == 0
     render.assert_called_once_with(output, install_model=False, no_upgrade=True)
+
+
+@pytest.mark.parametrize("winerror, failures, attempts", [(32, 1, 2), (33, 8, 7), (5, 1, 1)])
+def test_cleanup_retries_only_transient_windows_locks(
+    monkeypatch, tmp_path, first_voice, winerror, failures, attempts
+):
+    locked = PermissionError("test lock")
+    locked.winerror = winerror
+    directory = str(tmp_path / "test-work")
+    remove = Mock(side_effect=[locked] * failures + [None])
+    monkeypatch.setattr(first_voice.tempfile, "mkdtemp", lambda **kwargs: directory)
+    monkeypatch.setattr(first_voice.shutil, "rmtree", remove)
+    monkeypatch.setattr(first_voice.time, "sleep", Mock())
+    if attempts <= failures:
+        with pytest.raises(PermissionError, match="test lock"):
+            with first_voice._scratch_directory():
+                pass
+    else:
+        with first_voice._scratch_directory() as work:
+            assert work == directory
+    assert remove.call_count == attempts
+    assert all(call.args == (directory,) for call in remove.call_args_list)

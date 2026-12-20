@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import os
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
@@ -15,6 +17,24 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = "KittenML/kitten-tts-mini-0.8"
 SAMPLE = "The last train left at midnight. I arrived at twelve oh one."
 PRESET = "expr-voice-2-f"
+
+
+@contextmanager
+def _scratch_directory():
+    work = tempfile.mkdtemp(prefix="voicecheap-first-")
+    try:
+        yield work
+    finally:
+        # Windows can finish closing a descendant's handles after the Job
+        # leader exits. Never ignore a persistent lock or an unrelated error.
+        for attempt in range(7):
+            try:
+                shutil.rmtree(work)
+                break
+            except PermissionError as exc:
+                if getattr(exc, "winerror", None) not in (32, 33) or attempt == 6:
+                    raise
+                time.sleep(0.05 * 2**attempt)
 
 
 def main() -> int:
@@ -40,6 +60,7 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
     """Share the actual first-run path with packaged installer verification."""
     command = [str(binary)] if binary else [sys.executable, str(ROOT / "bin/voicecheap")]
     sys.path[:0] = [str(resources / "backend"), str(ROOT / "cli")]
+    from core.contained_subprocess import spawn_owned
     from core.local_storage import local_path, select_launch_storage
     from services.hf_revisions import revision_for, remember_revision
     from voicestudio_cli.transport import Client
@@ -60,7 +81,7 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
     else:
         print("Using installed models only.", file=sys.stderr)
 
-    with tempfile.TemporaryDirectory(prefix="voicecheap-first-") as work:
+    with _scratch_directory() as work:
         env = os.environ.copy()
         env.update(VOICECHEAP_LOCAL_DATA_DIR=work, VOICECHEAP_LOCAL_CACHE_DIR=str(cache),
                    VOICECHEAP_LOCAL_ENV_FILE=str(Path(work) / "settings.env"),
@@ -81,8 +102,10 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
         env["OMNIVOICE_PORT"] = env["VOICECHEAP_LOCAL_PORT"] = str(port)
         client = Client(url, timeout=1)
         with tempfile.TemporaryFile() as logs:
-            server = subprocess.Popen([sys.executable, "backend/main.py"], cwd=resources, env=env,
-                                      stdout=logs, stderr=subprocess.STDOUT)
+            # A venv's python.exe can be a launcher. Own the actual server
+            # and its workers, so none can retain the temporary data lease.
+            server = spawn_owned([sys.executable, "backend/main.py"], cwd=resources, env=env,
+                                 stdin=subprocess.DEVNULL, stdout=logs, stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 150
                 while True:
