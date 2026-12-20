@@ -51,6 +51,10 @@ The CLI posts the file to the loopback backend, waits for preparation, matches t
 
 A successful JSON result gives `output`, `bytes`, `job_id`, `source_lang`, `target_lang` and `segments`. For slow machines increase `--timeout` in seconds. On interruption or failure, inspect `voicecheap dub history --json` and `voicecheap dub tracks JOB_ID --json` before repeating work. If the track is already complete, recover it with `voicecheap dub export JOB_ID --language fr -o recovered.fr.mp4`. No automatic retries, term acceptance or engine installation are part of the command.
 
+## First-run check
+
+If the user requests a sample instead of processing their own material, follow the [one-command demo](../README.md#first-voice-in-one-command). To inspect its download plan without installing any dependencies, use `python3 scripts/first_voice.py` with no arguments. The helper uses a synthetic preset. A successful sample does not count as a successful dub of the user's file.
+
 ## Deliver a voiceover
 
 For a first English line with an installed KittenTTS model, use a built-in preset. This avoids creating a profile or requesting a real voice sample.
@@ -70,6 +74,8 @@ voicecheap voiceover --text-file script.txt --voice VOICE_ID --language fr -o na
 For either command, use a fresh destination in an existing folder. Require exit 0 and a nonempty file matching the reported byte count. Check audio and video streams with an available local player or probe when possible. Report the actual path and any unverified playback. Never upload the result for verification. `-o -` streams raw bytes to a pipe without metadata. Errors go to stderr, with a JSON error object when `--json` is set.
 
 ## MCP
+
+Prefer direct HTTP when supported. For a stdio-only client using an `mcp-remote` snippet, install Node.js and review that dependency first. An approved, pinned installation of `mcp-remote` must be available to npx on the agent machine. Check with `npm list -g mcp-remote`. The bridge never auto-installs. On a shared server, resolve a relative audio URL against the same trusted origin as the MCP endpoint, with the same access controls. Local filesystem paths are not portable.
 
 Use `voicecheap integrations mcp config --client codex` for TOML, or `voicecheap integrations mcp config --json` for JSON. Inspect the endpoint before adding it. The default HTTP endpoint is `http://127.0.0.1:49370/mcp/`. A stdio client can run the prepared checkout's Python with `-m backend.mcp_shim` from the repository root. Set `VOICECHEAP_LOCAL_URL` to the actual loopback backend if it moved. The shim expects the backend to be running and reserves stdout for JSON-RPC.
 

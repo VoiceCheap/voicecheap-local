@@ -60,7 +60,7 @@ jobs:
       - name: Test local translation, installer, privacy and account isolation
         run: >
           uv run --no-sync pytest -q
-          tests/test_local_translation.py tests/test_analytics_optin.py
+          tests/test_local_translation.py tests/test_first_voice_local.py tests/test_mcp_output_mode.py tests/test_analytics_optin.py
           tests/test_startup_analytics_background.py tests/test_diagnostic_local.py
           tests/backend/services/test_cloud_account.py tests/scripts/test_desktop_installer.py
       - name: Start the local service without model downloads

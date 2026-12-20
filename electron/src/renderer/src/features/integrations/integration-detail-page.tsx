@@ -32,7 +32,7 @@ function openExternal(url: string) {
 }
 
 function SetupBlockView({ block }: { block: SetupBlock }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [saving, setSaving] = useState(false);
   const headingId = `setup-${block.id}`;
   const codeId = `code-${block.id}`;
@@ -106,6 +106,14 @@ function SetupBlockView({ block }: { block: SetupBlock }) {
           </div>
         )}
       </div>
+      {block.text.includes('mcp-remote') && block.text.includes('--no-install') && (
+        <p className="text-sm text-muted-foreground">
+          {i18n?.language?.startsWith('fr')
+            ? 'Installez Node.js et mcp-remote sur la machine de l’agent. Vérifiez avec'
+            : 'Install Node.js and mcp-remote on the agent’s computer first. Check with'}{' '}
+          <code>npm list -g mcp-remote</code>
+        </p>
+      )}
       {block.hintKey && <p>{t(block.hintKey, block.hintValues)}</p>}
       {block.steps && block.steps.length > 0 && (
         <ol className="list-decimal space-y-1 ps-5">

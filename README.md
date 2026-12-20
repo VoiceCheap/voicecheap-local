@@ -27,6 +27,16 @@ voicecheap transcribe intro.mp4 --format srt -o intro.srt
 
 Dubbing needs a local transcription engine, a translation pack for the language pair and a speech engine capable of cloning. Only use voices and media you have permission to use. The voiceover example uses a built-in English KittenTTS voice. With a checkout, replace `voicecheap` with `python3 bin/voicecheap` or `py -3.11 bin/voicecheap` on Windows.
 
+## First voice in one command
+
+For a fixed English demo, start from this checkout with [uv](https://docs.astral.sh/uv/) installed. The command provisions the Python environment (several GB on first use) and downloads the [KittenTTS model](https://huggingface.co/KittenML/kitten-tts-mini-0.8) (~82 MB). Review its terms first. It doesn't need Electron, a microphone, an API key or a reference recording.
+
+```sh
+uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --install-model -o sample.wav
+```
+
+With a prepared environment and model, omit `--install-model` for offline use. The helper starts a temporary local engine, renders one line through the normal CLI, checks the WAV and exits. It keeps the model cache. Use a fresh filename for each run.
+
 ## Build the desktop app
 
 Use Git, Node.js 22.12+, Bun 1.4 and uv with Python 3.11. Install FFmpeg for video. Full packaging also needs Rust and the native build tools for the target OS. Run these commands from a reviewed checkout. The development setup provisions a local Python environment and can download several GB of dependencies. No AI model is bundled.

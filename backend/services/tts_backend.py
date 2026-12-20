@@ -2645,6 +2645,30 @@ class MossTTSNanoBackend(TTSBackend):
 # ── KittenTTS (lightweight English "Turbo" tier) ────────────────────────────
 
 
+def _kitten_local_model(checkpoint: str):
+    """Load the curated ONNX pair offline, without rewriting the Hub's refs."""
+    import json
+    from pathlib import Path
+    from types import SimpleNamespace
+    from huggingface_hub import hf_hub_download
+    from kittentts.onnx_model import KittenTTS_1_Onnx
+    from services.hf_cache_repair import hf_cache_home
+    from services.hf_revisions import revision_for
+
+    def cached(filename):
+        return hf_hub_download(checkpoint, filename=filename, revision=revision_for(checkpoint),
+                               cache_dir=hf_cache_home(), local_files_only=True)
+
+    config = json.loads(Path(cached("config.json")).read_text(encoding="utf-8"))
+    model = KittenTTS_1_Onnx(
+        model_path=cached("kitten_tts_mini_v0_8.onnx"),
+        voices_path=cached("voices.npz"),
+        speed_priors=config.get("speed_priors", {}),
+        voice_aliases=config.get("voice_aliases", {}),
+    )
+    return SimpleNamespace(model=model, generate=model.generate)
+
+
 class KittenTTSBackend(TTSBackend):
     """KittenML/KittenTTS — 25-80 MB ONNX model, 8 preset voices, English only.
 
@@ -2720,13 +2744,14 @@ class KittenTTSBackend(TTSBackend):
             "OMNIVOICE_KITTENTTS_MODEL", "KittenML/kitten-tts-mini-0.8"
         )
         logger.info("Loading KittenTTS from %s", checkpoint)
-        # #880: the first-use load downloads ~80 MB from the HF Hub inside the
-        # generate path; if the hub's shared httpx client was closed
-        # mid-lifecycle, retry once with a fresh client instead of failing
-        # the whole generation.
-        self._model = _retry_once_with_fresh_hf_client(
-            lambda: KittenTTS(checkpoint), what="KittenTTS"
-        )
+        if checkpoint == "KittenML/kitten-tts-mini-0.8":
+            # The SDK looks up refs/main, which doesn't exist for an immutable
+            # install. Use the same reviewed snapshot as the model catalogue.
+            self._model = _kitten_local_model(checkpoint)
+        else:
+            self._model = _retry_once_with_fresh_hf_client(
+                lambda: KittenTTS(checkpoint), what="KittenTTS"
+            )
 
     # #1173: the shipped ONNX graph's BERT front-end has a hard 512-token
     # positional cap (measured against kitten-tts-mini-0.8; exceeding it

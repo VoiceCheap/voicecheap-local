@@ -86,7 +86,6 @@ export interface IntegrationSetup {
 const REPO_DOCS = 'https://github.com/VoiceCheap/voicecheap-local/blob/main/docs';
 // Local build tags only. No dependency on an upstream or published fork image.
 const LOCAL_IMAGE = 'voicecheap-local';
-const GHCR_IMAGE = 'ghcr.io/voicecheap/voicecheap-local';
 
 function mcpClient(slug: keyof typeof MCP_CLIENTS): IntegrationSetup {
   return {
@@ -115,14 +114,15 @@ function dockerRun(image: string) {
   return [
     'export OMNIVOICE_API_KEY="$(python3 -c \'import secrets; print(secrets.token_urlsafe(32))\')"',
     '',
-    `docker build -f deploy/Dockerfile -t ${image}:stable .`,
-    'docker run --pull=never -d --name voicecheap-local \\',
+    `docker build --platform linux/amd64 -f deploy/Dockerfile -t ${image}:stable .`,
+    'docker run --pull=never --platform linux/amd64 -d --name voicecheap-local \\',
     `  -p 127.0.0.1:${DEFAULT_BACKEND_PORT}:${DEFAULT_BACKEND_PORT} \\`,
     `  -e OMNIVOICE_PORT=${DEFAULT_BACKEND_PORT} \\`,
     '  -e OMNIVOICE_API_KEY="$OMNIVOICE_API_KEY" \\',
-    '  -v voicecheap-local-data:/app/omnivoice_data \\',
-    // The image's HF_HOME; mounting the host cache there reuses its downloads.
-    '  -v ~/.cache/huggingface:/app/omnivoice_data/huggingface \\',
+    '  -e VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data \\',
+    '  -e VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models \\',
+    '  -e VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env \\',
+    '  -v voicecheap-local-data:/app/voicecheap-local \\',
     `  ${image}:stable`,
     '',
   ].join('\n');
@@ -135,13 +135,15 @@ function dockerRunPowerShell(image: string) {
     '[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)',
     "$env:OMNIVOICE_API_KEY = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')",
     '',
-    `docker build -f deploy/Dockerfile -t ${image}:stable .`,
-    'docker run --pull=never -d --name voicecheap-local `',
+    `docker build --platform linux/amd64 -f deploy/Dockerfile -t ${image}:stable .`,
+    'docker run --pull=never --platform linux/amd64 -d --name voicecheap-local `',
     `  -p 127.0.0.1:${DEFAULT_BACKEND_PORT}:${DEFAULT_BACKEND_PORT} \``,
     `  -e OMNIVOICE_PORT=${DEFAULT_BACKEND_PORT} \``,
     '  -e OMNIVOICE_API_KEY="$env:OMNIVOICE_API_KEY" `',
-    '  -v voicecheap-local-data:/app/omnivoice_data `',
-    '  -v "${HOME}/.cache/huggingface:/app/omnivoice_data/huggingface" `',
+    '  -e VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data `',
+    '  -e VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models `',
+    '  -e VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env `',
+    '  -v voicecheap-local-data:/app/voicecheap-local `',
     `  ${image}:stable`,
     '',
   ].join('\n');
@@ -151,6 +153,7 @@ function dockerCompose(image: string) {
   return [
     'services:',
     '  voicecheap-local:',
+    '    platform: linux/amd64',
     '    build:',
     '      context: .',
     '      dockerfile: deploy/Dockerfile',
@@ -161,13 +164,14 @@ function dockerCompose(image: string) {
     '    environment:',
     `      - OMNIVOICE_PORT=${DEFAULT_BACKEND_PORT}`,
     '      - OMNIVOICE_API_KEY=${OMNIVOICE_API_KEY:?set a long random key}',
-    '      - OMNIVOICE_DATA_DIR=/app/omnivoice_data',
-    '      - HF_HOME=/app/omnivoice_data/huggingface',
+    '      - VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data',
+    '      - VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models',
+    '      - VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env',
     '    volumes:',
-    '      - voicecheap-local-data:/app/omnivoice_data',
-    '    restart: unless-stopped',
+    '      - voicecheap-local-data:/app/voicecheap-local',
     'volumes:',
     '  voicecheap-local-data:',
+    '    name: voicecheap-local-data',
     '',
   ].join('\n');
 }
@@ -379,7 +383,7 @@ export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
     },
   },
   docker: container(LOCAL_IMAGE, `${REPO_DOCS}/install/docker.md`),
-  'github-container-registry': container(GHCR_IMAGE, `${REPO_DOCS}/install/docker.md`),
+  'github-container-registry': container(LOCAL_IMAGE, `${REPO_DOCS}/install/docker.md`),
   'openai-agents': {
     // VoiceCheap Local serves the pipeline's speech-to-text and text-to-speech; the
     // agent's language model is a local OpenAI-compatible server of the user's.

@@ -625,7 +625,9 @@ async def _speech_result(
     }
     if mode in ("files", "both"):
         out["audio_url"] = f"{api_base.rstrip('/')}/audio/{audio_id}.{format}"
-        if _base_path() is not None:
+        if not api_base:
+            out["note"] = "Open this relative audio URL on the same authorized server as the MCP endpoint."
+        elif _base_path() is not None:
             out["output_path"] = await _write_output(audio_id, raw, format)
         else:
             out["note"] = "set VOICECHEAP_LOCAL_MCP_BASE_PATH to also receive the audio as a file"
@@ -1105,8 +1107,14 @@ def create_mcp_server(app=None):
                 async with c.stream("GET", f"/audio/{audio_id}.{format}") as encoded:
                     await _raise_for_streamed_status(encoded)
 
+        # A remote caller's localhost is a different machine. Return an
+        # origin-relative URL without reflecting Host or exposing a host path.
+        from core.auth import is_loopback
+        caller = _current_http_request(mcp)
+        peer = getattr(caller, "client", None)
+        local_caller = caller is None or bool(peer and is_loopback(peer.host))
         return json.dumps(await _speech_result(
-            audio_id, gen_time, duration, r.content, _api_base(), format, include_upgrade=include_upgrade
+            audio_id, gen_time, duration, r.content, _api_base() if local_caller else "", format, include_upgrade=include_upgrade
         ))
 
     @mcp.tool(title="List voices", annotations=read_only)

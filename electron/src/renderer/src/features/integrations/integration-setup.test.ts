@@ -192,11 +192,11 @@ it('gives the API and container cards runnable snippets for the right endpoints 
     .blocks('')!
     .map((block) => block.text)
     .join('\n');
-  expect(docker).toContain('docker build -f deploy/Dockerfile -t voicecheap-local:stable .');
+  expect(docker).toContain('docker build --platform linux/amd64 -f deploy/Dockerfile -t voicecheap-local:stable .');
   expect(docker).toContain('127.0.0.1:49370:49370');
   const ghcr = INTEGRATION_SETUPS['github-container-registry'].blocks('')!;
   expect(ghcr.map((block) => block.text).join('\n')).toContain(
-    'docker build -f deploy/Dockerfile -t ghcr.io/voicecheap/voicecheap-local:stable .',
+    'docker build --platform linux/amd64 -f deploy/Dockerfile -t voicecheap-local:stable .',
   );
   const mcp = INTEGRATION_SETUPS['model-context-protocol'].blocks('http://127.0.0.1:49382')!;
   expect(mcp[0].text).toContain('URL: http://127.0.0.1:49382/mcp/\n');
@@ -345,18 +345,27 @@ it('gives Windows a PowerShell docker run with a CSPRNG key and backtick continu
     expect(ps.text.trimEnd()).toMatch(/voicecheap-local:stable$/);
   }
 });
-it('mounts the host model cache at the image HF_HOME and adds no dead bind knob', () => {
+it('builds every Docker example locally with isolated storage and loopback publishing', () => {
   for (const slug of ['docker', 'github-container-registry']) {
-    const text = INTEGRATION_SETUPS[slug]
-      .blocks('')!
-      .map((block) => block.text)
-      .join('\n');
-    // deploy/Dockerfile: HF_HOME=/app/omnivoice_data/huggingface.
-    expect(text).toContain('.cache/huggingface:/app/omnivoice_data/huggingface');
-    expect(text).not.toContain('/root/.cache/huggingface');
-    // The image ENTRYPOINT binds 0.0.0.0 itself; the env var does nothing.
-    expect(text).not.toContain('OMNIVOICE_BIND_HOST');
-    expect(text).toMatch(/:stable\b/);
+    const blocks = INTEGRATION_SETUPS[slug].blocks('')!;
+    expect(blocks).toHaveLength(3);
+    for (const { text } of blocks) {
+      expect(text).toContain('VOICECHEAP_LOCAL_DATA_DIR=/app/voicecheap-local/data');
+      expect(text).toContain('VOICECHEAP_LOCAL_CACHE_DIR=/app/voicecheap-local/models');
+      expect(text).toContain('VOICECHEAP_LOCAL_ENV_FILE=/app/voicecheap-local/config/env');
+      expect(text).toContain('voicecheap-local-data:/app/voicecheap-local');
+      expect(text).toContain('127.0.0.1:49370:49370');
+      expect(text).toContain('OMNIVOICE_API_KEY');
+      expect(text).toContain('linux/amd64');
+      expect(text).not.toMatch(/OMNIVOICE_(DATA_DIR|CACHE_DIR|BIND_HOST)|omnivoice_data|ghcr\.io|\.cache\/huggingface|docker pull/);
+      if (text.startsWith('services:')) {
+        expect(text).toContain('pull_policy: build');
+        expect(text).toContain('dockerfile: deploy/Dockerfile');
+      } else {
+        expect(text.indexOf('docker build ')).toBeGreaterThanOrEqual(0);
+        expect(text.indexOf('docker run --pull=never')).toBeGreaterThan(text.indexOf('docker build '));
+      }
+    }
   }
 });
 it('reads the Agents SDK key only for a remote https backend', () => {

@@ -148,7 +148,11 @@ def desktop_candidates():
                 except OSError:
                     pass  # no per-user uninstall registry; other locations follow
         return candidates
-    candidates = [home / '.local/bin/VoiceCheap Local', home / '.local/bin/VoiceCheap Local.AppImage']
+    candidates = [
+        home / 'Applications/VoiceCheap Local.AppImage',
+        home / '.local/bin/VoiceCheap Local',
+        home / '.local/bin/VoiceCheap Local.AppImage',
+    ]
     for root in [Path('/opt/VoiceCheap Local'), Path('/opt/voicecheap-local-electron'), Path('/opt/voicecheap-local')]:
         candidates.extend(root / name for name in ['voicecheap-desktop', 'voicecheap-local-desktop', 'voicecheap-local-electron'])
     if found := shutil.which('VoiceCheap Local'):

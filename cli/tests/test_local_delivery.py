@@ -138,6 +138,17 @@ class LocalTest(unittest.TestCase):
         self.assertNotIn(b'profile_id',calls[-1][3])
         self.assertEqual((self.work/'read.wav').read_bytes(),WAV)
 
+    def test_linux_discovery_matches_the_installer(self):
+        with patch.object(sys, 'platform', 'linux'), patch.object(Path, 'home', return_value=self.work):
+            self.assertEqual(desktop.desktop_candidates()[0], self.work / 'Applications/VoiceCheap Local.AppImage')
+
+    def test_remote_audio_uses_a_relative_path_instead_of_localhost(self):
+        with patch.dict(os.environ, {'VOICECHEAP_LOCAL_MCP_OUTPUT_MODE': 'files'}, clear=True):
+            result = asyncio.run(mcp_server._speech_result('abc123', 1, 1, WAV, ''))
+        self.assertEqual(result['audio_url'], '/audio/abc123.wav')
+        self.assertNotIn('output_path', result)
+        self.assertNotIn('wav_base64', result)
+
     def test_from_checkout_and_isolation(self):
         version = self.cli('--version')
         self.assertEqual(version.returncode, 0, version.stderr)
