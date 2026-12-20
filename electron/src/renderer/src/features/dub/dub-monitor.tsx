@@ -91,7 +91,7 @@ export function DubMonitor({ model, simple = false }: { model: DubPageModel; sim
             </Button>
           ))}
         </div>
-        {(!simple || guide.audioReady) && (
+        {!simple && (
           <DubExportButton
             disabled={busy || Boolean(session.recovery)}
             session={session}

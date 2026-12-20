@@ -57,22 +57,30 @@ const FORMAT_ICONS: Record<DubExportFormat, LucideIcon> = {
   clips: ScissorsIcon,
 };
 
-
 /** The export being saved (one at a time) and its error, per project. */
 export const dubExportJob = new Store<{
   jobId: string | null | undefined;
   saving: boolean;
   error: string | null;
 }>({ jobId: null, saving: false, error: null });
-export function DubExportPanel({ session, disabled }: { session: DubSession; disabled: boolean }) {
+export function DubExportPanel({
+  session,
+  disabled,
+  quickTrack,
+}: {
+  session: DubSession;
+  disabled: boolean;
+  /** Save one finished language directly, leaving advanced export choices untouched. */
+  quickTrack?: string;
+}) {
   const { t, i18n } = useTranslation();
-  const preferences = session.exportOptions || {};
+  const preferences = quickTrack ? {} : session.exportOptions || {};
   const format =
     session.inputType === 'audio' && preferences.format === 'mp4'
       ? 'wav'
       : preferences.format || (session.inputType === 'audio' ? 'wav' : 'mp4');
   const setFormat = (format: DubExportFormat) => setDubExportPreferences({ format });
-  const trackChoice = preferences.track || '';
+  const trackChoice = quickTrack || preferences.track || '';
   const setTrack = (track: string) => setDubExportPreferences({ track });
   const undubbed = session.tracks.length === 0;
   const excluded = preferences.excluded ?? (undubbed ? [] : ['original']);
@@ -100,7 +108,9 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
   const setError = (message: string | null) =>
     dubExportJob.setState((state) => ({ ...state, jobId: session.jobId, error: message }));
   const tracks = ['original', ...session.tracks];
-  const selected = tracks.filter((code) => !excluded.includes(code));
+  const selected = tracks.filter((code) =>
+    quickTrack ? code === quickTrack : !excluded.includes(code),
+  );
   // Before any dub, the transcript still exports: as subtitles, or burned into
   // the original video with its own audio (#3393).
   const choices = format === 'mp4' ? selected : undubbed ? ['original'] : session.tracks;
@@ -119,6 +129,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
     // Transcripts never wait for narration audio; only audio formats do.
     (!narrationPending || transcript) &&
     !!session.jobId &&
+    (!quickTrack || (session.tracks.includes(quickTrack) && track === quickTrack)) &&
     !!track &&
     (transcript || (format === 'mp4' && undubbed)
       ? session.segments.length > 0
@@ -213,7 +224,22 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
     <div data-slot="dub-export" className="space-y-4">
       {/* min-w-0: a fieldset otherwise never shrinks below its content, so a
           narrow sidebar clipped the tiles and switches. */}
-      <fieldset disabled={locked} className="min-w-0 space-y-3">
+      {quickTrack && (
+        <Button
+          size="lg"
+          className="w-full"
+          disabled={!ready || locked}
+          onClick={() => void save()}
+        >
+          {saving ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
+          {t(saving ? 'common.loading' : 'dub.export')} · {format.toUpperCase()}
+        </Button>
+      )}
+      <fieldset
+        hidden={Boolean(quickTrack)}
+        disabled={locked || Boolean(quickTrack)}
+        className="min-w-0 space-y-3"
+      >
         <legend className="mb-2.5 flex w-full items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
           {t('exportModal.format')}
           {formatNotes && <DubInfoTip text={formatNotes} />}

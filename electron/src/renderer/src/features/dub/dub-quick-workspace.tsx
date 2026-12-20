@@ -10,6 +10,7 @@ import { LanguagePicker } from '@/features/clone/language-picker';
 import { languageOptions } from '@/lib/language-options';
 import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
 import { DubActionsSlot } from './dub-actions-slot';
+import { DubExportPanel } from './dub-export-panel';
 import { DubGenerationReview } from './dub-generation-review';
 import { dubTextForLanguage } from './dub-generation-request';
 import { DubMonitor } from './dub-monitor';
@@ -138,9 +139,12 @@ export function DubQuickWorkspace({ model, flow }: QuickProps) {
                 {openEditor}
               </div>
             )
-          ) : guide.audioReady && hasMonitor ? (
-            <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm font-medium">
-              <CheckCircle2Icon className="size-4 text-primary" /> {t('dub.speech_ready')}
+          ) : guide.audioReady && code ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm font-medium">
+                <CheckCircle2Icon className="size-4 text-primary" /> {t('dub.speech_ready')}
+              </div>
+              <DubExportPanel session={session} disabled={locked} quickTrack={code} />
             </div>
           ) : guide.nextStep === 'audio' && code ? (
             <div className="overflow-hidden rounded-xl border">
