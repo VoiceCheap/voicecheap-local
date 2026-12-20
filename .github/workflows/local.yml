@@ -101,3 +101,11 @@ jobs:
       - run: bun run dist
       - name: Check packaged CLI
         run: node scripts/verify-local-cli.mjs
+      - name: Install release in a disposable profile and verify first and offline WAVs
+        run: uv run --no-project --python 3.11 python scripts/verify-installed.py
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '90'
+          HF_HUB_ETAG_TIMEOUT: '30'
+          PYTHONUTF8: '1'

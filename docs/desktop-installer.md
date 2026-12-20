@@ -54,3 +54,9 @@ bun run build
 This compiles the Electron app locally. For development, `bun run dev` can install additional dependencies and prepare a local backend using uv before launching Electron. See [local setup](agents-local.md) for backend and model requirements. A development build does not produce a signed release installer.
 
 VoiceCheap Local adapts VoiceStudio v0.6.1 by Palash Debnath and VoiceStudio contributors under [AGPL-3.0-only](../LICENSE). Keep the [original notices](../LICENSE-NOTICE.md), corresponding source and separate third-party terms.
+
+## What the public runner checks
+
+The direct distribution job builds a new package. It mounts and copies the Mac DMG, installs the Windows EXE under the temporary user directory on a disposable GitHub runner, or extracts the Linux AppImage and Debian package without root. It checks the CLI binary, the desktop executable, the source notices and the installed runtime lockfile. It starts the packaged Python backend with an isolated environment, renders a synthetic English line through the packaged CLI and repeats without another model download. Both WAVs must contain non-silent PCM. Only the first delivery may mention the optional paid service.
+
+These checks do not cover the interactive OS trust prompts, GPU-specific drivers, notarization or the full graphical setup.

@@ -31,7 +31,14 @@ def main() -> int:
     if output.suffix.lower() != ".wav" or not output.parent.is_dir() or os.path.lexists(output):
         parser.error("Choose a new .wav file in an existing folder.")
 
-    sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "cli")]
+    return render_voice(output, install_model=args.install_model)
+
+
+def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
+                 binary: Path | None = None) -> int:
+    """Share the actual first-run path with packaged installer verification."""
+    command = [str(binary)] if binary else [sys.executable, str(ROOT / "bin/voicecheap")]
+    sys.path[:0] = [str(resources / "backend"), str(ROOT / "cli")]
     from core.local_storage import local_path, select_launch_storage
     from services.hf_revisions import revision_for, remember_revision
     from voicestudio_cli.transport import Client
@@ -43,7 +50,7 @@ def main() -> int:
     from services.hf_cache_repair import hf_cache_home
 
     cache = Path(local_path(os.environ.get("OMNIVOICE_CACHE_DIR") or hf_cache_home()))
-    if args.install_model:
+    if install_model:
         from huggingface_hub import snapshot_download
         revision = revision_for(MODEL)
         snapshot_download(MODEL, revision=revision, cache_dir=cache, token=False,
@@ -58,7 +65,7 @@ def main() -> int:
                    VOICECHEAP_LOCAL_ENV_FILE=str(Path(work) / "settings.env"),
                    HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
                    OMNIVOICE_MCP_DISABLE="1", OMNIVOICE_PRELOAD_WATERMARK="0",
-                   OMNIVOICE_BIND_HOST="127.0.0.1")
+                   OMNIVOICE_BIND_HOST="127.0.0.1", PYTHONDONTWRITEBYTECODE="1")
         # No model or media selection is inherited from the working project.
         for key in ("OMNIVOICE_ENV_FILE", "OMNIVOICE_TTS_BACKEND",
                     "OMNIVOICE_KITTENTTS_MODEL", "OMNIVOICE_BACKEND_CMD", "OMNIVOICE_API_KEY",
@@ -71,7 +78,7 @@ def main() -> int:
         env["OMNIVOICE_PORT"] = env["VOICECHEAP_LOCAL_PORT"] = str(port)
         client = Client(url, timeout=1)
         with tempfile.TemporaryFile() as logs:
-            server = subprocess.Popen([sys.executable, "backend/main.py"], cwd=ROOT, env=env,
+            server = subprocess.Popen([sys.executable, "backend/main.py"], cwd=resources, env=env,
                                       stdout=logs, stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 150
@@ -85,7 +92,7 @@ def main() -> int:
                         time.sleep(.25)
                 # The normal CLI enforces model terms, no overwrite and the optional web hint.
                 result = subprocess.run(
-                    [sys.executable, str(ROOT / "bin/voicecheap"), "--url", url,
+                    [*command, "--url", url,
                      "voiceover", "--engine", "kittentts", "--preset", PRESET,
                      "--language", "English", SAMPLE, "-o", str(output)],
                     env=env, timeout=180, check=False,
