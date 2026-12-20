@@ -384,8 +384,8 @@ export function crashCauseHint(
         'at a GPU driver that does not match the bundled CUDA runtime, or a model file that ' +
         'downloaded incompletely. Update your GPU driver, then re-download the model from ' +
         'the engine Weights list in Model Catalogue (it repairs a partial download in place). If it keeps happening, ' +
-        'switch to a crash-isolated engine in Model Catalogue — "VoiceCheapStudio (subprocess)" ' +
-        'for synthesis, "Faster-Whisper (crash-isolated subprocess)" for transcription. Those ' +
+        'use a crash-isolated engine in Model Catalogue. Choose an isolated process ' +
+        'for synthesis or "Faster-Whisper (crash-isolated subprocess)" for transcription. Those ' +
         'run the model in a separate process, so a crash like this takes down that process ' +
         'instead of the whole backend.',
     });

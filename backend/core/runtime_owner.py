@@ -50,7 +50,7 @@ class DataDirectoryLease:
                     self.stream.close()
                     raise DataDirectoryBusy(
                         f'Another VoiceCheapStudio backend is already using {self.directory}. '
-                        'Quit the app (or run "voicestudio stop"), or set OMNIVOICE_DATA_DIR '
+                        'Quit the app (or run "voicecheap stop"), or set OMNIVOICE_DATA_DIR '
                         'to a different folder, then start this backend again.') from None
                 time.sleep(.05)
 

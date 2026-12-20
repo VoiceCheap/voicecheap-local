@@ -10,7 +10,7 @@ from core.runtime_owner import DataDirectoryBusy, DataDirectoryLease
 
 def test_second_backend_is_refused_with_an_actionable_message(tmp_path):
     with DataDirectoryLease(tmp_path):
-        with pytest.raises(DataDirectoryBusy, match='voicestudio stop'):
+        with pytest.raises(DataDirectoryBusy, match='voicecheap stop'):
             with DataDirectoryLease(tmp_path, timeout=0.2):
                 pytest.fail('Two backends acquired the same data directory')
     with DataDirectoryLease(tmp_path):

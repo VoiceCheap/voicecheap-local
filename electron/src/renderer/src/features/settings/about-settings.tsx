@@ -31,14 +31,13 @@ export function AboutSettings() {
           AGPL-3.0-only · License &amp; credits
         </ExternalLink>
       </div>
-      <details className="text-sm text-muted-foreground">
-        <summary className="cursor-pointer">Copyright · AGPL-3.0-only</summary>
+      <div className="text-sm text-muted-foreground">
         <p className="my-2">
           © 2024–present Palash Debnath and VoiceStudio contributors.
           Modified by VoiceCheap, December 2026. Distributed without warranty.
         </p>
         <ExternalLink href="https://github.com/debpalash/VoiceStudio">Original source</ExternalLink>
-      </details>
+      </div>
       <ModelCredits />
     </>
   );
