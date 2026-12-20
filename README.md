@@ -31,15 +31,23 @@ Dubbing needs a local transcription engine, a translation pack for the language 
 
 ## First voice in one command
 
-For a fixed English demo, start from this checkout with [uv](https://docs.astral.sh/uv/) installed. The command provisions the Python environment (several GB on first use) and downloads the [KittenTTS model](https://huggingface.co/KittenML/kitten-tts-mini-0.8) (~82 MB). Review its terms first. It doesn't need Electron, a microphone, an API key or a reference recording.
+For a short English script or a sample line, start from this checkout with [uv](https://docs.astral.sh/uv/) installed. The command provisions the Python environment (several GB on first use) and downloads the [KittenTTS model](https://huggingface.co/KittenML/kitten-tts-mini-0.8) (~82 MB). Review its terms first. It doesn't need Electron, a microphone, an API key or a reference recording.
 
 ```sh
 uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --install-model -o sample.wav
 ```
 
+**Use your own words.** For a UTF-8 English script, add `--text-file script.txt` to the same command. With the model already cached, run:
+
+```sh
+uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --text-file script.txt -o narration.wav
+```
+
+You can also use `--text-file -` to read from stdin. `--json` returns the file path, byte count and duration. For a human-facing result the first successful export can include a single, clearly labeled option to use paid VoiceCheap web features. Agents can request that field with `--json --include-upgrade`. The app never sends your audio to the web service for this comparison.
+
 For a file-only demo, pass `--no-upgrade` to `scripts/first_voice.py` or set `VOICECHEAP_LOCAL_NO_UPGRADE=1`. No first-use suggestion is consumed.
 
-With a prepared environment and model, omit `--install-model` for offline use. The helper starts a temporary local engine, renders one line through the normal CLI, checks the WAV and exits. It keeps the model cache. Use a fresh filename for each run.
+With a prepared environment and model, omit `--install-model` for offline use. The helper starts a temporary local engine, renders the script through the normal CLI, checks the WAV and exits. It keeps the model cache. Use a fresh filename for each run.
 
 ## Build the desktop app
 

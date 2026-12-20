@@ -16,6 +16,14 @@ L’agent doit pouvoir exécuter des commandes sur ta machine. Si aucun installe
 
 Depuis le dépôt avec uv, [cette commande](../../README.md#first-voice-in-one-command) installe le moteur Python (plusieurs Go) et le modèle vocal anglais KittenTTS (environ 82 Mo), puis enregistre une courte voix off dans `sample.wav`. Vérifie les conditions du modèle avant de le télécharger.
 
+Pour lire ton propre texte en anglais, ajoute `--text-file script.txt` à la commande de première installation. Après téléchargement, tu peux créer d’autres voix off sans rouvrir l’éditeur.
+
+```sh
+uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --text-file script.txt -o narration.wav
+```
+
+Le premier fichier peut être accompagné d’une brève présentation de l’offre payante de VoiceCheap. Pour recevoir uniquement le fichier, précise-le à ton assistant ou utilise `--no-upgrade`. Le script et la voix restent sur ton ordinateur.
+
 ## Dans l’application
 
 1. Vérifie la compatibilité puis choisis un profil. Tu peux aussi ouvrir l’éditeur sans télécharger de modèle.

@@ -66,7 +66,49 @@ def test_file_only_preview_preserves_the_explicit_opt_out(monkeypatch, tmp_path,
     output = tmp_path / 'take.wav'
     monkeypatch.setattr(sys, 'argv', [str(module.__file__), '--no-upgrade', '-o', str(output)])
     assert module.main() == 0
-    render.assert_called_once_with(output, install_model=False, no_upgrade=True)
+    render.assert_called_once_with(output, install_model=False, no_upgrade=True, text=module.SAMPLE,
+                                   json_output=False, include_upgrade=False)
+
+
+def test_own_script_reaches_the_local_renderer(first_voice, monkeypatch, tmp_path):
+    script = tmp_path / "voice over.txt"
+    script.write_text("Let’s start here.", encoding="utf-8-sig")
+    output = tmp_path / "audio.wav"
+    render = Mock(return_value=0)
+    monkeypatch.setattr(first_voice, "render_voice", render)
+    monkeypatch.setattr(sys, "argv", ["first_voice.py", "--text-file", str(script), "--json",
+                                       "--include-upgrade", "-o", str(output)])
+    assert first_voice.main() == 0
+    render.assert_called_once_with(output, install_model=False, no_upgrade=False, text="Let’s start here.",
+                                   json_output=True, include_upgrade=True)
+
+
+@pytest.mark.parametrize("data", [b"", b"  \n", b"\xff", b"\x00content"])
+def test_invalid_scripts_stop_before_model_install(first_voice, monkeypatch, tmp_path, data):
+    script = tmp_path / "draft.txt"
+    script.write_bytes(data)
+    render = Mock()
+    monkeypatch.setattr(first_voice, "render_voice", render)
+    monkeypatch.setattr(sys, "argv", ["first_voice.py", "--text-file", str(script), "--install-model",
+                                       "-o", str(tmp_path / "audio.wav")])
+    with pytest.raises(SystemExit) as exc:
+        first_voice.main()
+    assert exc.value.code == 2
+    render.assert_not_called()
+    assert list(tmp_path.iterdir()) == [script]
+
+
+def test_preview_never_needs_or_echoes_a_script(tmp_path):
+    command = [sys.executable, "-S", str(ROOT / "scripts" / "first_voice.py")]
+    preview = subprocess.run([*command, "--text-file", "never-open.txt", "--json"],
+                             cwd=tmp_path, check=True, capture_output=True)
+    assert json.loads(preview.stdout)["input"] == "script"
+    assert b"never-open" not in preview.stdout
+    assert b"optional_upgrade" not in preview.stdout
+    assert not list(tmp_path.iterdir())
+    for flags in (["--include-upgrade"], ["--json", "--include-upgrade", "--no-upgrade"]):
+        error = subprocess.run([*command, *flags], cwd=tmp_path, capture_output=True)
+        assert error.returncode == 2
 
 
 @pytest.mark.parametrize("winerror, failures, attempts", [(32, 1, 2), (33, 8, 7), (5, 1, 1)])

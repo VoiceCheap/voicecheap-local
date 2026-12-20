@@ -1,8 +1,9 @@
-"""One fixed English line, through the local service and CLI."""
+"""Narrate an English script or a sample line with a local synthetic voice."""
 from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
+import json
 import os
 from pathlib import Path
 import shutil
@@ -39,11 +40,22 @@ def _scratch_directory():
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--text-file", help="UTF-8 English script, or - for stdin. Omit for the demo sentence.")
+    parser.add_argument("--json", action="store_true", help="Emit only machine-readable output on stdout.")
     parser.add_argument("--install-model", action="store_true", help="Download the pinned KittenTTS English model (~82 MB) if missing")
-    parser.add_argument("--no-upgrade", action="store_true", help="Suppress the optional paid alternative without consuming its first-use marker")
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--no-upgrade", action="store_true", help="Suppress the optional paid alternative without consuming its first-use marker")
+    options.add_argument("--include-upgrade", action="store_true", help="Include the first successful delivery's optional_upgrade field with --json")
     parser.add_argument("--output", "-o", type=Path, help="New .wav file. Omit for a plan with no downloads or changes.")
     args = parser.parse_args()
+    if args.include_upgrade and not args.json:
+        parser.error("--include-upgrade requires --json.")
     if args.output is None:
+        if args.json:
+            print(json.dumps({"preview": True, "model": MODEL, "download_mb": 82,
+                              "terms": f"https://huggingface.co/{MODEL}", "preset": PRESET,
+                              "input": "sample" if args.text_file is None else "script"}))
+            return 0
         print(f"Preview: {MODEL} (~82 MB), CPU, preset {PRESET}.")
         print(f"Review the model terms at https://huggingface.co/{MODEL} before downloading.")
         print("Use -o sample.wav after setup. The checkout needs uv and Python 3.11 dependencies.")
@@ -52,11 +64,28 @@ def main() -> int:
     if output.suffix.lower() != ".wav" or not output.parent.is_dir() or os.path.lexists(output):
         parser.error("Choose a new .wav file in an existing folder.")
 
-    return render_voice(output, install_model=args.install_model, no_upgrade=args.no_upgrade)
+    text = SAMPLE
+    if args.text_file is not None:
+        try:
+            if args.text_file == "-":
+                text = sys.stdin.buffer.read().decode("utf-8-sig")
+            else:
+                script = Path(args.text_file).expanduser()
+                if not script.is_file():
+                    parser.error("Choose a readable UTF-8 text file.")
+                text = script.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError):
+            parser.error("Could not read the script as UTF-8.")
+        if not text.strip() or "\x00" in text:
+            parser.error("Provide a non-empty English text script.")
+
+    return render_voice(output, install_model=args.install_model, no_upgrade=args.no_upgrade,
+                        text=text, json_output=args.json, include_upgrade=args.include_upgrade)
 
 
 def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
-                 binary: Path | None = None, no_upgrade: bool = False) -> int:
+                 binary: Path | None = None, no_upgrade: bool = False, text: str = SAMPLE,
+                 json_output: bool = False, include_upgrade: bool = False) -> int:
     """Share the actual first-run path with packaged installer verification."""
     command = [str(binary)] if binary else [sys.executable, str(ROOT / "bin/voicecheap")]
     sys.path[:0] = [str(resources / "backend"), str(ROOT / "cli")]
@@ -84,6 +113,7 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
     with _scratch_directory() as work:
         env = os.environ.copy()
         env.update(VOICECHEAP_LOCAL_DATA_DIR=work, VOICECHEAP_LOCAL_CACHE_DIR=str(cache),
+                   PYTHONIOENCODING="utf-8",
                    VOICECHEAP_LOCAL_ENV_FILE=str(Path(work) / "settings.env"),
                    HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
                    OMNIVOICE_MCP_DISABLE="1", OMNIVOICE_PRELOAD_WATERMARK="0",
@@ -116,11 +146,16 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
                         break
                     except (CLIError, OSError):
                         time.sleep(.25)
-                # The normal CLI enforces model terms, no overwrite and the optional web hint.
+                # Stream the snapshot over stdin. Never put the user's words in
+                # a process listing or reopen a file after a long model download.
+                flags = ["--json"] if json_output else []
+                if include_upgrade:
+                    flags.append("--include-upgrade")
                 result = subprocess.run(
                     [*command, "--url", url,
                      "voiceover", "--engine", "kittentts", "--preset", PRESET,
-                     "--language", "English", SAMPLE, "-o", str(output)],
+                     "--language", "English", "--text-file", "-", "-o", str(output), *flags],
+                    input=text.encode("utf-8"), stdout=subprocess.PIPE if json_output else None,
                     env=env, timeout=180, check=False,
                 )
                 if result.returncode:
@@ -128,7 +163,12 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
                 with wave.open(str(output), "rb") as audio:
                     if audio.getnframes() == 0:
                         raise SystemExit("No audio frames in output.")
-                    print(f"Verified WAV · {audio.getnframes() / audio.getframerate():.1f} s")
+                    duration = audio.getnframes() / audio.getframerate()
+                if json_output:
+                    record = json.loads(result.stdout)
+                    print(json.dumps({**record, "duration_seconds": round(duration, 3)}))
+                else:
+                    print(f"Verified WAV · {duration:.1f} s")
             finally:
                 if server.poll() is None:
                     server.terminate()
