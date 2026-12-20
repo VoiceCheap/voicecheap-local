@@ -50,8 +50,8 @@ def macos_master(master):
 def recording(master):
     # The tray shows capture state with a red dot over the mark's lower right.
     icon = scaled(master, 128)
-    ImageDraw.Draw(icon).ellipse((87, 81, 117, 111), fill=RECORDING, outline=(255, 255, 255, 255), width=4)
-    return scaled(icon, 48)
+    ImageDraw.Draw(icon).ellipse((80, 74, 122, 116), fill=RECORDING, outline=(255, 255, 255, 255), width=4)
+    return scaled(icon, 32)
 
 
 def icns(master, work, target):

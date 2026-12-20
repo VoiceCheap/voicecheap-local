@@ -39,7 +39,7 @@ it('uses the VoiceCheap emblem without its tile and only adds a dot when recordi
 
 it.each([
   ['trayTemplate.png', 'trayRecordingTemplate.png', 40, 40],
-  ['32x32.png', 'tray-recording.png', 32, 48],
+  ['32x32.png', 'tray-recording.png', 32, 32],
 ] as const)('ships distinct RGBA images for %s and %s', (idle, live, idleSize, liveSize) => {
   const image = (name: string, size: number) => {
     const png = readFileSync(resolve(icons, name));
