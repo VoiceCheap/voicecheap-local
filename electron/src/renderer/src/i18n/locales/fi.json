@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "{{engine}} ei voi käyttää referenssiääntä, joten se ei voi tehdä tätä tallennettua ääntä uudelleen näytteestään. Vaihda moottoriin, joka tukee äänen kloonausta, kuten OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Käännä kielelle {{language}}",
+    "quick_advanced": "Edistynyt editori",
+    "quick_simple": "Yksinkertainen tila",
+    "quick_auto": "Automaattinen käännös litteroinnin jälkeen",
     "project_setup": "Projektin asetukset",
     "clip_takes": "Valitse leikkeen vientiä varten ote",
     "clip_latest": "Seuraa viimeisintä renderointia",

@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "{{engine}} can't use reference audio, so it can't re-render this saved voice from its sample. Switch to an engine that supports voice cloning, such as OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Translate into {{language}}",
+    "quick_advanced": "Advanced editor",
+    "quick_simple": "Simple mode",
+    "quick_auto": "Automatic translation after transcription",
     "project_setup": "Project setup",
     "clip_takes": "Choose take for clip export",
     "clip_latest": "Follow latest render",

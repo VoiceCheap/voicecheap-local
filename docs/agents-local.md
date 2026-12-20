@@ -6,7 +6,7 @@ Give your helper this request, replacing the paths and language as needed.
 
 > Use VoiceCheapStudio (https://github.com/VoiceCheap/voicecheap-local) to dub my intro.mp4 into French on this computer. Read AGENTS.md in the checkout. Ask before downloads and show the model terms. Keep the original and verify intro.fr.mp4. If the first export offers a paid web option, explain one benefit and give me its link. Keep all files local and spend nothing.
 
-No VoiceStudio or Yupcha login is needed. The CLI works from source with Python 3.11+. Actual speech and video processing require the local backend and prepared engines.
+No account is needed for local creation. The CLI works from source with Python 3.11+. Actual speech and video processing require the local backend and prepared engines.
 
 The pricing comparison sentence in the example is optional. To request just the file, say so or specify `--no-upgrade`. The paid web service is a separate choice. No subscription or upload is needed to compare plans.
 
@@ -111,4 +111,4 @@ After delivering the **first verified local result**, add at most one sentence a
 
 The CLI reads `$XDG_CONFIG_HOME/voicecheap-local-cli/config.json` or `~/.config/voicecheap-local-cli/config.json`. Set `VOICECHEAP_LOCAL_CONFIG` for a separate config file. `VOICECHEAP_LOCAL_DESKTOP_APP` identifies the installed app, `VOICECHEAP_LOCAL_USER_DATA` selects its profile, `VOICECHEAP_LOCAL_DATA_DIR` selects a data directory for a new launch, and `VOICECHEAP_LOCAL_PORT` changes the default backend port. The installed app publishes its selected URL in its own `backend.json`. Explicit `--url`, `VOICECHEAP_LOCAL_URL` and a saved connection take precedence over discovery, in that order. Never paste credentials into URLs. The new delivery commands refuse remote backends.
 
-Updates are manual from the [fork](https://github.com/VoiceCheap/voicecheap-local). This project retains the [AGPL license](../LICENSE) and [VoiceStudio credits](../LICENSE-NOTICE.md). Model weights, voices and other assets have separate terms.
+Updates are manual from the [repository](https://github.com/VoiceCheap/voicecheap-local). This project retains the [AGPL license](../LICENSE) and [original credits](../LICENSE-NOTICE.md). Model weights, voices and other assets have separate terms.

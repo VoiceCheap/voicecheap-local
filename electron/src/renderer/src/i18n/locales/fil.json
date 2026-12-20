@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "{{engine}} hindi maaaring gumamit ng reference audio, kaya hindi ito maaaring muling i-render ang naka-save na boses mula sa sample nito. Maglipat sa isang engine na sumusuporta sa cloning ng boses, tulad ng OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Isalin sa {{language}}",
+    "quick_advanced": "Advanced na editor",
+    "quick_simple": "Simpleng mode",
+    "quick_auto": "Awtomatikong pagsasalin pagkatapos ng transkripsiyon",
     "project_setup": "Pag-set up ng proyekto",
     "clip_takes": "Pumili ng isang shot para i-export ang clip",
     "clip_latest": "Sundin ang pinakabagong render",

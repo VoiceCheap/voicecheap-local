@@ -224,7 +224,7 @@ def failure_warning() -> str | None:
     if reason is None:
         return None
     return (
-        f"{reason} VoiceStudio is "
+        f"{reason} VoiceCheapStudio is "
         "using the CPU, which is slower. Update your GPU driver and restart the app. "
         "To try the GPU anyway, set OMNIVOICE_FORCE_CUDA=1."
     )

@@ -25,14 +25,18 @@ export function AboutSettings() {
           </span>
         </SettingsRow>
       </SettingsSection>
-      <p className="text-sm text-muted-foreground">
-        VoiceCheap Local · AGPL-3.0-only<br />
-        Based on VoiceStudio 0.6.1 © 2024–present Palash Debnath and VoiceStudio contributors.
-      </p>
       <div className="flex flex-wrap gap-2">
-        <ExternalLink href={REPO_URL}>GitHub · VoiceCheap Local</ExternalLink>
-        <ExternalLink href={REPO_URL + '/blob/main/LICENSE-NOTICE.md'}>License &amp; credits</ExternalLink>
-        <ExternalLink href="https://github.com/debpalash/VoiceStudio">VoiceStudio</ExternalLink>
+        <ExternalLink href={REPO_URL}>GitHub · VoiceCheapStudio</ExternalLink>
+        <ExternalLink href={REPO_URL + '/blob/main/LICENSE-NOTICE.md'}>
+          AGPL-3.0-only · License &amp; credits
+        </ExternalLink>
+      </div>
+      <div className="text-sm text-muted-foreground">
+        <p className="my-2">
+          © 2024–present Palash Debnath and VoiceStudio contributors.
+          Modified by VoiceCheap, December 2026. Distributed without warranty.
+        </p>
+        <ExternalLink href="https://github.com/debpalash/VoiceStudio">Original source</ExternalLink>
       </div>
       <ModelCredits />
     </>

@@ -994,6 +994,10 @@
     "engine_cannot_reuse_sample": "{{engine}} ne može koristiti referentni audio, tako da ne može ponovno prikazati ovaj spremljeni glas iz svog uzorka. Prebacite se na motor koji podržava kloniranje glasa, kao što je OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Prevedi na {{language}}",
+    "quick_advanced": "Napredni uređivač",
+    "quick_simple": "Jednostavni način rada",
+    "quick_auto": "Automatski prijevod nakon transkripcije",
     "project_setup": "Postavljanje projekta",
     "clip_takes": "Odaberite snimanje za izvoz isječka",
     "clip_latest": "Pratite najnoviji render",

@@ -734,6 +734,10 @@
     "engine_cannot_reuse_sample": "{{engine}}은(는) 참조 오디오를 사용할 수 없어 저장된 이 음성을 샘플로 다시 생성할 수 없습니다. OmniVoice처럼 음성 복제를 지원하는 엔진으로 전환하세요."
   },
   "dub": {
+    "quick_translate_to": "{{language}}로 번역",
+    "quick_advanced": "고급 편집기",
+    "quick_simple": "간편 모드",
+    "quick_auto": "전사 후 자동 번역",
     "project_setup": "프로젝트 설정",
     "clip_takes": "클립으로 내보낼 테이크 선택",
     "clip_latest": "항상 최신 테이크 사용",

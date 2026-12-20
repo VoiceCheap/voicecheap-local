@@ -15,7 +15,7 @@ import mcpLogo from '../assets/integrations/mcp.png';
 import claudeLogo from '../assets/integrations/claude.svg';
 import cursorLogo from '../assets/integrations/cursor.svg';
 import openaiLogo from '../assets/integrations/openai.svg';
-import voiceStudioLogo from '../assets/integrations/voicestudio.svg';
+import studioLogo from '../../../public/favicon.svg';
 
 export const VOICE_AI_DIRECTORY = [
   {
@@ -81,8 +81,9 @@ export const VOICE_AI_DIRECTORY = [
     logoUrl: openaiLogo,
   },
   {
+    // This historical lookup key resolves to the local API card in the desktop directory.
     name: 'VoiceStudio API',
-    url: 'https://github.com/debpalash/VoiceStudio',
-    logoUrl: voiceStudioLogo,
+    url: 'https://github.com/VoiceCheap/voicecheap-local/blob/main/docs/agents-local.md',
+    logoUrl: studioLogo,
   },
 ];

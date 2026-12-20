@@ -65,8 +65,8 @@ def dev_ui_redirect(client_host: str | None, host_header: str, ui_port: int) -> 
 
 
 WEB_UI_MISSING = (
-    "VoiceStudio is running, but this installation has no web interface to "
-    "serve to other devices. Update the VoiceStudio desktop app to the latest "
+    "VoiceCheapStudio is running, but this installation has no web interface to "
+    "serve to other devices. Update the desktop app to the latest "
     "version; in a source checkout run `bun run build:web` and restart the "
     "backend. The API itself is available."
 )
@@ -79,7 +79,7 @@ def web_ui_missing_body(accept: str) -> tuple[str, str]:
         return "text/html", (
             '<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            "<title>VoiceStudio web interface unavailable</title></head>"
+            "<title>VoiceCheapStudio web interface unavailable</title></head>"
             "<body><h1>Web interface unavailable</h1>"
             f"<p>{message}</p></body></html>"
         )

@@ -1224,7 +1224,7 @@ def _oom_friendly_reraise(e):
                 "Settings → Audio tools and use "
                 "Download/Repair for the media engine, then retry. If Audio "
                 "tools is already ready, repair the selected TTS engine and "
-                f"restart VoiceStudio. Underlying error: {_safe_exc_text(_exc)}"
+                f"restart VoiceCheapStudio. Underlying error: {_safe_exc_text(_exc)}"
             ) from e
     if isinstance(e, PermissionError) or "Permission denied" in es or "Errno 13" in es:
         raise RuntimeError(
@@ -1275,13 +1275,13 @@ def _oom_friendly_reraise(e):
     if ("[winerror 4551]" in _low or "[winerror 1260]" in _low
             or "application control policy" in _low):
         raise RuntimeError(
-            f"Windows blocked a file VoiceStudio needs from running — an "
+            f"Windows blocked a file VoiceCheapStudio needs from running — an "
             f"Application Control policy (Smart App Control, WDAC, or "
             f"AppLocker) refused to load it. On a personal PC: Windows "
             f"Security → App & browser control → Smart App Control → Off "
             f"(note Windows only lets you turn it off once — re-enabling "
-            f"needs a Windows reset), then restart VoiceStudio. On a managed/"
-            f"work PC ask IT to allow the VoiceStudio install folder. The Flush "
+            f"needs a Windows reset), then restart VoiceCheapStudio. On a managed/"
+            f"work PC ask IT to allow the VoiceCheapStudio install folder. The Flush "
             f"button won't help. Underlying error: {e}"
         ) from e
     # #1221: libsndfile/soundfile could not read or write an audio file. Its
@@ -1296,7 +1296,7 @@ def _oom_friendly_reraise(e):
             f"the OS level). This is a file/disk problem, not a memory one: "
             f"check the drive isn't full, the output and temp folders exist "
             f"and are writable, and that antivirus or OneDrive isn't locking "
-            f"them (add a VoiceStudio exclusion if you use one). If it happens "
+            f"them (add a VoiceCheapStudio exclusion if you use one). If it happens "
             f"only with one reference clip, re-import that clip. Underlying "
             f"error: {e}"
         ) from e
@@ -1363,7 +1363,7 @@ def _oom_friendly_reraise(e):
             f"This TTS engine isn't set up yet — it needs a model path or "
             f"environment variable that isn't configured, so nothing was "
             f"generated. Set it as the underlying error describes (it names the "
-            f"exact variable and what to point it at), then restart VoiceStudio — "
+            f"exact variable and what to point it at), then restart VoiceCheapStudio — "
             f"or pick a ready engine in Model Catalogue. This is a setup "
             f"problem, not a memory one. Underlying error: {e}"
         ) from e
@@ -1438,7 +1438,7 @@ def _oom_friendly_reraise(e):
             f"Try the Flush button to reload the model, then regenerate. Underlying error: {e}"
         ) from e
     raise RuntimeError(
-        f"TTS engine stopped mid-generation with an error VoiceStudio doesn't "
+        f"TTS engine stopped mid-generation with an error VoiceCheapStudio doesn't "
         f"recognize. Retry once; if it keeps failing, please report it with "
         f"the full trace. Underlying error: {_safe_exc_text(e)}"
     ) from e
@@ -1746,7 +1746,7 @@ def _profile_language_rejection_detail(exc: BaseException, language) -> str:
         "falls back to the language stored on the profile.",
         "Either edit the profile and give it a language the engine supports, "
         "select a supported language yourself for this render, or "
-        "switch engine in Model Catalogue (the VoiceStudio engine has the "
+        "switch engine in Model Catalogue (the default engine has the "
         "widest language coverage).",
         f"Engine's own message: {exc}",
     ]
@@ -1791,7 +1791,7 @@ def _language_rejection_or(e: BaseException, backend, language):
     friendly = ValueError(
         f"{engine_name} rejected the requested language{quoted}. Engines "
         "each cover their own set of languages: choose one this engine "
-        "supports, or switch engine in Model Catalogue (the VoiceStudio "
+        "supports, or switch engine in Model Catalogue (the default "
         "engine has the widest coverage), then regenerate. "
         f"Engine's own message: {e}"
     )

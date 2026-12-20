@@ -232,6 +232,24 @@ def test_persisted_profile_is_reconciled_as_one_shared_budget(monkeypatch):
     assert calls == [("balanced", None)]
 
 
+def test_installation_distinguishes_default_from_saved_balanced(monkeypatch):
+    from core import prefs
+    from services import performance_inventory
+
+    stored = {}
+    monkeypatch.setattr(prefs, "get", lambda k, default=None:
+                        stored if k == "performance_profile" else default)
+    monkeypatch.setattr(performance_inventory, "hardware_snapshot", lambda: {
+        "device": "mps", "ram_gb": 48, "vram_gb": None, "cpu_threads": 18, "probe_ok": True,
+    })
+    state = profiles.profile_state()
+    assert state["global"] == "balanced"
+    assert state["hardware_tier"] == "max"
+    assert not state["global_configured"]
+    stored["global"] = "balanced"
+    assert profiles.profile_state()["global_configured"]
+
+
 def test_initial_visible_balanced_profile_is_reconciled(monkeypatch):
     from core import prefs
 

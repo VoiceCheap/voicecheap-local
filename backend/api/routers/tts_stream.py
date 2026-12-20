@@ -105,7 +105,7 @@ class StreamTTSRequest(BaseModel):
 
 
 EMO_AUDIO_DETAIL = (
-    "emo_audio must name an audio clip stored in VoiceStudio's voices or "
+    "emo_audio must name an audio clip stored in the app's voices or "
     "outputs folder."
 )
 

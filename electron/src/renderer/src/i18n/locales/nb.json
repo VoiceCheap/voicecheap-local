@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "{{engine}} kan ikke bruke referanselyd, så den kan ikke gjengi denne lagrede stemmen fra prøven. Bytt til en motor som støtter stemmekloning, for eksempel OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Oversett til {{language}}",
+    "quick_advanced": "Avansert redigeringsverktøy",
+    "quick_simple": "Enkel modus",
+    "quick_auto": "Automatisk oversettelse etter transkribering",
     "project_setup": "Prosjektoppsett",
     "clip_takes": "Velg opptak for klippeksport",
     "clip_latest": "Følg siste gjengivelse",

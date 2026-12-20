@@ -189,3 +189,35 @@ it('keeps a running save locked, and its error, when the Export dropdown closes 
   expect(await screen.findByRole('alert')).toHaveTextContent('Disk full');
   expect(screen.getByRole('button', { name: 'dub.flow_save' })).toBeEnabled();
 });
+
+it.each(['video', 'audio'] as const)(
+  'saves the chosen dub in one action for %s without changing advanced defaults',
+  async (inputType) => {
+    const prefs = { format: 'txt' as const, track: 'de', excluded: ['fr'] };
+    const draft = session({ inputType, tracks: ['de', 'fr'], exportOptions: prefs });
+    mocks.save.mockResolvedValueOnce({ canceled: true });
+    render(<DubExportPanel session={draft} disabled={false} quickTrack="fr" />);
+    const button = screen.getByRole('button', {
+      name: inputType === 'audio' ? 'dub.export · WAV' : 'dub.export · MP4',
+    });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
+    const url = new URL(mocks.save.mock.calls[0][0].url, 'http://localhost');
+    expect(url.pathname).toBe(
+      inputType === 'audio' ? '/api/dub/download-audio/job' : '/api/dub/download/job',
+    );
+    if (inputType === 'video') {
+      expect(url.searchParams.get('include_tracks')).toBe('fr');
+      expect(url.searchParams.get('default_track')).toBe('fr');
+    } else {
+      expect(url.searchParams.get('lang')).toBe('fr');
+    }
+    expect(mocks.preferences).not.toHaveBeenCalled();
+    expect(draft.exportOptions).toEqual(prefs);
+  },
+);
+it('does not silently export another language when the requested track is missing', () => {
+  render(<DubExportPanel session={session({ tracks: ['de'] })} disabled={false} quickTrack="fr" />);
+  expect(screen.getByRole('button', { name: 'dub.export · MP4' })).toBeDisabled();
+});

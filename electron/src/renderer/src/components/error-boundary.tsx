@@ -213,7 +213,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   componentDidCatch(error: Error, info: ErrorInfo) {
     captureDiagnosticException(error, 'renderer_crash', 'render');
     captureException(error, 'renderer:react-boundary');
-    console.error('[VoiceStudio UI]', error, info.componentStack);
+    console.error('[VoiceCheapStudio UI]', error, info.componentStack);
   }
   render() {
     return this.state.error ? (

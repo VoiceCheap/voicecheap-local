@@ -42,7 +42,7 @@ If no suitable release exists, GitHub is unreachable or verification fails, the 
 
 The Unix scripts use `~/Applications/.voicecheap-local-install.json` to recognize the installed item. macOS moves the verified bundle to the user’s Trash. Linux removes only the recorded AppImage if its hash still matches. If a receipt is missing, a path is linked, or identity checks fail, inspect the files manually. Never repurpose the receipt to target another file.
 
-Windows first checks the registered installation path and requires the app and uninstaller in the default folder to share a trusted signing certificate. **Choose No** if it offers to delete downloaded models or the runtime. Use **Settings → Apps → Installed apps** for custom locations. The scripts do not purge projects, voices, settings, runtimes, shared caches or older VoiceStudio installations. They send no uninstall analytics.
+Windows first checks the registered installation path and requires the app and uninstaller in the default folder to share a trusted signing certificate. **Choose No** if it offers to delete downloaded models or the runtime. Use **Settings → Apps → Installed apps** for custom locations. The scripts do not purge projects, voices, settings, runtimes, shared caches or installations of other applications. They send no uninstall analytics.
 
 ## Source build
 
@@ -55,7 +55,7 @@ bun run dev
 
 The second command prepares the local Python backend and starts Electron. Keep the terminal open while you work. Choose a compatible model and review its terms before downloading. See [local setup](agents-local.md) for the first export. To compile without opening the app, use `bun run build` instead. A source build does not produce a signed installer.
 
-VoiceCheap Local adapts VoiceStudio v0.6.1 by Palash Debnath and VoiceStudio contributors under [AGPL-3.0-only](../LICENSE). Keep the [original notices](../LICENSE-NOTICE.md), corresponding source and separate third-party terms.
+VoiceCheapStudio is distributed under [AGPL-3.0-only](../LICENSE). Keep the [original notices](../LICENSE-NOTICE.md), corresponding source and separate third-party terms.
 
 ## What the public runner checks
 

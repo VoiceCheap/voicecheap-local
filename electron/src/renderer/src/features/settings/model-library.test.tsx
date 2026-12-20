@@ -171,24 +171,22 @@ it('keeps distinct model names visible in the compact pack summary', async () =>
   expect(screen.getAllByText(/engineSidebar\.dictation/)).toHaveLength(2);
 });
 
-it('lets an already installed pack be chosen even when the disk is nearly full', async () => {
+it('keeps the active pack disabled and permits another installed pack on a nearly full disk', async () => {
   serveBalancedPack({ installed: true, freeGb: 0.2 });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <PerformanceModelPacks />
     </QueryClientProvider>,
   );
-  const choose = await screen.findByRole('button', { name: /models\.pack_use/ });
+  const active = await screen.findByRole('button', { name: 'models.pack_ready' });
+  expect(active).toBeDisabled();
+  fireEvent.click(active);
+  expect(mock.api.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(choose).toBeEnabled();
-  fireEvent.click(choose);
-  await waitFor(() =>
-    expect(mock.api).toHaveBeenCalledWith('/api/settings/performance-profile', {
-      method: 'PUT',
-      body: JSON.stringify({ tier: 'balanced', family: null }),
-    }),
-  );
-  expect(choose).toBeEnabled();
+  fireEvent.click(screen.getByText('performanceProfile.fast'));
+  expect(screen.getByRole('button', { name: 'models.pack_use' })).toBeEnabled();
+  fireEvent.click(screen.getByText('performanceProfile.balanced'));
+  expect(screen.getByRole('button', { name: 'models.pack_ready' })).toBeDisabled();
   expect(mock.api.mock.calls.some(([path]) => path === '/models/install')).toBe(false);
 });
 

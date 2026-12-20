@@ -70,15 +70,15 @@ _DEFAULT_HOSTS = frozenset({
 _CROSS_SITE_FETCH = frozenset({"cross-site", "same-site"})
 
 CROSS_SITE_DETAIL = (
-    "Request refused: it came from another website. The VoiceStudio API only "
+    "Request refused: it came from another website. The VoiceCheapStudio API only "
     "accepts browser requests from its own interface. To use the API from "
     "another web app, add its origin to OMNIVOICE_ALLOWED_ORIGINS."
 )
 HOST_DETAIL = (
-    "Request refused: VoiceStudio was addressed by an unrecognized host name. "
+    "Request refused: VoiceCheapStudio was addressed by an unrecognized host name. "
     "Open it via localhost or an IP address, send the API key, or add the "
     f"host name to OMNIVOICE_ALLOWED_HOSTS ({DESKTOP_ENV_FILE_HINT}) and "
-    "restart VoiceStudio."
+    "restart the app."
 )
 
 
@@ -262,10 +262,10 @@ def cross_site_detail(connection) -> str:
     # The variable replaces the defaults, so the line keeps them.
     values = [value for value in allowed_origin_values() if value != refused] + [refused]
     return (
-        f"Request refused: it came from another website ({refused}). The VoiceStudio "
+        f"Request refused: it came from another website ({refused}). The VoiceCheapStudio "
         "API only accepts browser requests from its own interface. To allow this app, "
         f"add OMNIVOICE_ALLOWED_ORIGINS={','.join(values)} ({DESKTOP_ENV_FILE_HINT}) "
-        "and restart VoiceStudio."
+        "and restart the app."
     )
 
 

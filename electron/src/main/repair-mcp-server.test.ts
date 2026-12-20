@@ -83,6 +83,15 @@ const apiCall = (path: string) =>
   });
 
 describe('repair MCP api_request', () => {
+  it('presents VoiceCheapStudio while keeping the repair tool and status path', async () => {
+    const [reply] = await call([JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })]);
+    const [tool] = reply.result.tools;
+    expect(tool.name).toBe('api_request');
+    expect(tool.title).toBe('VoiceCheapStudio app API');
+    expect(tool.description).toContain('/__voicestudio/status');
+    expect(tool.description).not.toContain('VoiceStudio');
+  });
+
   it('returns small responses untouched', async () => {
     const [reply] = await call([apiCall('/small')]);
     expect(reply.result.content[0].text).toBe('HTTP 200\nhello €');

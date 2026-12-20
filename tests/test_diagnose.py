@@ -68,7 +68,7 @@ def test_format_text_ascii_and_exit_signal(report):
     text = format_text(report)
     # Real Unicode is kept; main.py --diagnose escapes it at the console.
     text.encode("utf-8")
-    assert "VoiceStudio self-check" in text
+    assert "VoiceCheapStudio self-check" in text
     assert ("looks healthy" in text) == report["summary"]["ok"]
 
 

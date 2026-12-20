@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "{{engine}} tidak boleh menggunakan audio rujukan, jadi ia tidak boleh mengeres semula suara yang disimpan ini dari sampelnya. Tukar ke enjin yang menyokong klon suara, seperti OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Terjemah ke bahasa {{language}}",
+    "quick_advanced": "Penyunting lanjutan",
+    "quick_simple": "Mod ringkas",
+    "quick_auto": "Terjemahan automatik selepas transkripsi",
     "project_setup": "Tetapan Projek",
     "clip_takes": "Pilih ambil untuk eksport klip",
     "clip_latest": "Ikut render terkini",

@@ -734,6 +734,10 @@
     "engine_cannot_reuse_sample": "{{engine}} kann kein Referenzaudio verwenden und diese gespeicherte Stimme daher nicht aus ihrem Sample neu erzeugen. Wechsle zu einer Engine mit Stimmklonen, etwa OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Auf {{language}} übersetzen",
+    "quick_advanced": "Erweiterter Editor",
+    "quick_simple": "Einfacher Modus",
+    "quick_auto": "Automatische Übersetzung nach der Transkription",
     "project_setup": "Projekteinstellungen",
     "clip_takes": "Aufnahme für den Clip-Export wählen",
     "clip_latest": "Immer die neueste Aufnahme verwenden",

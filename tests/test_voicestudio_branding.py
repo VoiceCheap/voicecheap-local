@@ -69,8 +69,11 @@ def test_voicecheapstudio_preserves_voicecheap_local_identity() -> None:
             title = "# Use VoiceCheapStudio with an agent"
         assert title in intro.splitlines() and product_name in intro, path
         assert "`voicecheap`" in intro, path
-    assert f"[VoiceStudio 0.6.1]({UPSTREAM_URL}/tree/v0.6.1)" in readme
-    assert "Palash Debnath and contributors" in readme
+    assert "[copyright and original source](LICENSE-NOTICE.md)" in readme
+    for page in (*introductions, "docs/desktop-installer.md"):
+        text = (ROOT / page).read_text(encoding="utf-8")
+        assert "VoiceStudio" not in text and "Yupcha" not in text, page
+    assert "Based on VoiceStudio" not in readme
     assert "[AGPL-3.0-only](LICENSE)" in readme
     assert "**OmniVoice** (default)" not in readme
 

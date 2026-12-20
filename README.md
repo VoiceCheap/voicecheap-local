@@ -20,8 +20,6 @@ VoiceCheapStudio installs as **VoiceCheap Local**. The `voicecheap` command and 
 
 [Installation and verification](docs/desktop-installer.md) · [Local or paid web?](https://www.voicecheap.ai/studio/local-vs-cloud)
 
-This is an independent desktop fork of [VoiceStudio 0.6.1](https://github.com/debpalash/VoiceStudio/tree/v0.6.1).
-
 ## Start with an agent
 
 Give a local coding assistant the repository URL and a task. It needs permission to run commands on the computer that holds the file.
@@ -83,4 +81,4 @@ On first launch, check your device, then choose **Fast**, **Balanced**, **Qualit
 
 ## License and credits
 
-Modified December 2026 by VoiceCheap. Based on VoiceStudio by Palash Debnath and contributors. The desktop and local backend are [AGPL-3.0-only](LICENSE), without warranty. Model weights and voices have separate terms. The default OmniVoice weights and NLLB-200 are marked non-commercial. A VoiceCheap subscription cannot change a third party's model terms. See [notices](LICENSE-NOTICE.md), [credits](docs/model-credits.md) and [contributing](CONTRIBUTING.md). The hosted VoiceCheap implementation is separate.
+Modified December 2026 by VoiceCheap. The desktop and local backend are [AGPL-3.0-only](LICENSE), without warranty. Model weights and voices have separate terms. The default OmniVoice weights and NLLB-200 are marked non-commercial. A VoiceCheap subscription cannot change a third party's model terms. See [copyright and original source](LICENSE-NOTICE.md), [credits](docs/model-credits.md) and [contributing](CONTRIBUTING.md). The hosted VoiceCheap implementation is separate.

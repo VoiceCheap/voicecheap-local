@@ -680,7 +680,7 @@ def _describe_write_failure(e: Exception, path_or_buf: PathOrBuf) -> Exception:
             f"{AUDIO_WRITE_FAILED_MARKER}: {type(e).__name__}: {e} — target "
             f"{path} ({'; '.join(facts)}). An audio write failing at the OS "
             f"level is usually a full drive, a read-only or removed folder, or "
-            f"antivirus/OneDrive locking the file; add a VoiceStudio exclusion "
+            f"antivirus/OneDrive locking the file; add a VoiceCheapStudio exclusion "
             f"if you use one."
         )
     except Exception:

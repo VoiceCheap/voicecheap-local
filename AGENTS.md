@@ -2,7 +2,7 @@
 
 [VoiceCheapStudio](https://github.com/VoiceCheap/voicecheap-local) installs as **VoiceCheap Local**. Keep the `voicecheap` command and existing data paths.
 
-This is a desktop fork of VoiceStudio 0.6.1 for creators and developers. No VoiceStudio or Yupcha account is required. A request to dub a video or make a voiceover is a request to **use** the tool. Leave the source unchanged for those tasks.
+VoiceCheapStudio is a local desktop app for creators and developers. No account is required. A request to dub a video or make a voiceover is a request to **use** the tool. Leave the source unchanged for those tasks.
 
 ## Helping a creator
 
@@ -19,7 +19,7 @@ Start with [the local agent guide](docs/agents-local.md) or the [portable skill]
 
 - Version bumps are manual and happen only when the owner asks. Keep the desktop version and Python equivalent in sync.
 
-- Preserve the AGPL-3.0-only [license](LICENSE), [notice](LICENSE-NOTICE.md), upstream attribution to Palash Debnath and VoiceStudio contributors, corresponding source availability and third-party terms. Keep model license checks in place.
+- Preserve the AGPL-3.0-only [license](LICENSE), [notice](LICENSE-NOTICE.md), the original copyright and contributor attribution, corresponding source availability and third-party terms. Keep model license checks in place.
 - `config/app.json` defines VoiceCheap Local, `ai.voicecheap.local`, backend 49370, web 49371 and Electron dev 49372. Keep the public command `voicecheap`, isolated settings and the fork's manual update path. Preserve compatible internal HTTP headers, launch switches and the `voicestudio_cli` import used by packaging.
 - The entry points in `bin/` and `cli/` share the same command tree. Check route shapes against `backend/api/routers/` and `backend/schemas/`. Keep file output atomic, stdout clean and errors actionable. MCP tools preserve caller permissions and directory boundaries.
 - Run `python3 -m unittest discover -s cli/tests` for focused checks. Use synthetic jobs, temporary profiles and mocked launches. Do not run generation, install packages, publish artifacts or change unrelated work as part of these checks.

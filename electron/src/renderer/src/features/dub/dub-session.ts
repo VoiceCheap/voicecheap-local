@@ -2288,7 +2288,7 @@ export async function translateDubWithAgent(
 export async function translateDub(
   target: string,
   provider: string,
-  options: { retryFailed?: boolean; forGeneration?: boolean; keepActiveLanguage?: boolean } = {},
+  options: { retryFailed?: boolean; forGeneration?: boolean; keepActiveLanguage?: boolean; inlineProgress?: boolean } = {},
 ): Promise<boolean> {
   if (dubSession.state.narration?.enabled) setDubNarrationEnabled(false);
   const snapshot = dubSession.state;
@@ -2321,7 +2321,7 @@ export async function translateDub(
   let activityAborted = false;
   try {
     const completed = await run('translating', async (signal, observeRequest) => {
-      activityId = startTranslationRun({
+      if (!options.inlineProgress) activityId = startTranslationRun({
         jobId: snapshot.jobId!,
         agent: provider,
         target,
@@ -2408,12 +2408,12 @@ export async function translateDub(
         // Sending the same request again cannot succeed until the source
         // language is chosen, so the activity dock must not offer a Retry
         // that silently re-fails (#4347).
-        if (error instanceof ApiError && error.payload?.code === 'source_language_required')
-          updateTranslationRun(activityId!, { retry: undefined });
+        if (activityId && error instanceof ApiError && error.payload?.code === 'source_language_required')
+          updateTranslationRun(activityId, { retry: undefined });
         throw error;
       });
       if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-      updateTranslationRun(activityId!, {
+      if (activityId) updateTranslationRun(activityId, {
         rows: requestedSegments.map((segment) => {
           const row = translated.translated.find((r) => String(r.id) === segment.id);
           return {

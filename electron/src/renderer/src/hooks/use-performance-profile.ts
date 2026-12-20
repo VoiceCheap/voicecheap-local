@@ -12,6 +12,8 @@ export type PerformanceChoice = PerformanceTier | 'auto';
 export type PerformanceFamily = 'tts' | 'asr' | 'dictation' | 'diarisation' | 'translation' | 'llm';
 export interface PerformanceProfileState {
   global: PerformanceChoice;
+  global_configured?: boolean;
+  hardware_tier?: PerformanceTier;
   overrides: Partial<Record<PerformanceFamily, PerformanceTier>>;
   effective: Record<PerformanceFamily, PerformanceTier>;
   families: PerformanceFamily[];

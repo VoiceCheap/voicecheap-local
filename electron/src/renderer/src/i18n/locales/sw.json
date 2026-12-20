@@ -987,6 +987,10 @@
     "engine_cannot_reuse_sample": "{{engine}} hawezi kutumia kumbukumbu audio, hivyo haiwezi tena-render sauti hii kuokolewa kutoka sampuli yake. Badilisha kwa injini ambayo inasaidia sauti kuiga, kama vile OmniVoice."
   },
   "dub": {
+    "quick_translate_to": "Tafsiri kwa {{language}}",
+    "quick_advanced": "Kihariri cha kina",
+    "quick_simple": "Hali rahisi",
+    "quick_auto": "Tafsiri ya kiotomatiki baada ya kubadili sauti kuwa maandishi",
     "project_setup": "Mipangilio ya mradi",
     "clip_takes": "Chagua kuchukua kwa clip kuuza nje",
     "clip_latest": "Fuata render ya hivi karibuni",
