@@ -71,3 +71,11 @@ test('no baked-in provider, AppImage update URL or zsync sidecar', async (t) => 
   writeFileSync(image + '.zsync', 'stale');
   await assert.rejects(verify, /must not ship an update feed/);
 });
+
+test('the Windows command path is opt-in and respects the host execution policy', () => {
+  const script = readFileSync(new URL('../packaging/cli-installer.nsh', import.meta.url), 'utf8');
+  assert.match(script, /MB_YESNO.*MB_DEFBUTTON2.*PATH.*\/SD IDNO/);
+  assert.doesNotMatch(script, /-ExecutionPolicy|Set-ExecutionPolicy/i);
+  assert.equal(script.match(/-NonInteractive -File/g)?.length, 2);
+  assert.match(script, /voicecheap\.exe directly/);
+});

@@ -2,7 +2,8 @@ name: VoiceCheap Local
 on:
   pull_request:
   push:
-    branches: [main, 'codex/**']
+    # Feature branches run on pull_request. A second push run cancels the PR checks.
+    branches: [main]
 permissions:
   contents: read
 concurrency:

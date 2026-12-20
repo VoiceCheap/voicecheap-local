@@ -4,11 +4,11 @@
   ${If} $installMode == "all"
     StrCpy $0 "Machine"
   ${EndIf}
-  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\cli\path.ps1" -Action Install -Scope $0'
+  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$INSTDIR\resources\cli\path.ps1" -Action Install -Scope $0'
   Pop $0
   ${If} $0 != 0
     ; /SD IDOK: a silent (/S) install must never wait on a dialog.
-    MessageBox MB_OK|MB_ICONEXCLAMATION "VoiceCheap Local was installed, but its terminal command could not be added to PATH. Add $INSTDIR\resources\cli to PATH manually." /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "VoiceCheap Local was installed, but its terminal command could not be added to PATH. Run $INSTDIR\resources\cli\voicecheap.exe directly." /SD IDOK
   ${EndIf}
   voicecheap_skip_path:
 !macroend
@@ -21,8 +21,11 @@
     ${If} $installMode == "all"
       StrCpy $0 "Machine"
     ${EndIf}
-    nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\cli\path.ps1" -Action Uninstall -Scope $0'
+    nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$INSTDIR\resources\cli\path.ps1" -Action Uninstall -Scope $0'
     Pop $0
+    ${If} $0 != 0
+      DetailPrint "Could not remove the optional CLI entry from PATH. Check the user or system PATH after uninstall."
+    ${EndIf}
     ; Data is removed only through the app's validated cleanup plan. Never
     ; recursively remove a guessed folder or follow a junction at uninstall.
   ${EndIf}

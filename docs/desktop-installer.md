@@ -23,7 +23,7 @@ On Windows keep the current-user destination. Cancel if prompted to elevate, rep
 
 If no suitable release exists, GitHub is unreachable or verification fails, the script stops. It never switches to another project, a different CPU, a source build or an unsigned workaround. See [Source build](#source-build) below. For an update, preview and pin the desired release before removing the prior app. There is no in-place replacement.
 
-**Windows packaging review.** The current [NSIS hook](../electron/packaging/cli-installer.nsh) invokes the CLI PATH helper with a process-level PowerShell execution-policy override during install and removal. Review that packaging step before distributing Windows builds. The wrapper scripts do not change execution policy.
+**Windows command line.** The installer offers to put the command on PATH. The optional helper respects the PowerShell policy on this computer. If your policy blocks it, use `%LOCALAPPDATA%\Programs\VoiceCheap Local\resources\cli\voicecheap.exe` directly for a default per-user installation. No policy change is required. After removal, check PATH if the helper reported a problem.
 
 ## What gets verified
 
