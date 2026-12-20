@@ -18,6 +18,7 @@ export function createTrayIcon(path: string, platform: NodeJS.Platform = process
     scaleFactor: 2,
     buffer: source.resize({ width: 36, height: 36, quality: 'best' }).toPNG(),
   });
+  // Both representations encode the emblem and recording state in alpha.
   icon.setTemplateImage(true);
   return icon;
 }

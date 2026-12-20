@@ -332,7 +332,7 @@
     "context_before": "πριν από {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Μετάβαση σε ελαφρύ θέμα",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· πρότυπο που ξεφορτώνεται",
     "toast_flush_failed": "Αποτυχία: {{message}}",
     "not_found_title": "Η σελίδα δεν βρέθηκε",
-    "not_found_body": "Αυτή η διεύθυνση δεν ταιριάζει με καμία σελίδα στο VoiceCheap Local."
+    "not_found_body": "Αυτή η διεύθυνση δεν ταιριάζει με καμία σελίδα στο VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Δραστηριότητα API",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB δωρεάν · {{needed}} GiB απαιτείται",
     "usage_stats": "Ανώνυμα στατιστικά χρήσης",
-    "welcome_title": "Καλώς ήρθατε στο VoiceCheap Local",
+    "welcome_title": "Καλώς ήρθατε στο VoiceCheapStudio",
     "welcome_runtime": "Κατεβάστε το τοπικό πρόγραμμα εκτέλεσης (πολλά GB) για να ξεκινήσετε.Μπορείτε να προσθέσετε μοντέλα φωνής αργότερα.",
     "reports_summary": "Κοινοποίηση τεχνικών αναφορών αστοχίας στο Supermetry.",
     "analytics_summary": "Κοινοποίηση ανώνυμων στατιστικών χρήσης και ρύθμισης.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU κατασκευή (που ορίζεται από εσάς)",
     "use_detected_build": "Χρησιμοποιήστε την κατασκευή GPU αντί για αυτήν",
     "configure_remote": "Ρύθμιση απομακρυσμένου υποστηριζόμενου συστήματος",
-    "use_other_computer": "Χρησιμοποιήστε το VoiceCheap Local σε άλλο υπολογιστή αντί για αυτό",
+    "use_other_computer": "Χρησιμοποιήστε το VoiceCheapStudio σε άλλο υπολογιστή αντί για αυτό",
     "help_label": "Βοήθεια για τη ρύθμιση",
     "help_install": "Οδηγός εγκατάστασης",
     "help_troubleshooting": "Αντιμετώπιση προβλημάτων",

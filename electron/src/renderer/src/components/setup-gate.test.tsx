@@ -86,6 +86,7 @@ it('keeps long step labels inside the sidebar with the full label as a tooltip',
   mock.ready = false;
   mount();
   await screen.findByText('Preflight');
+  expect(screen.getByRole('heading', { name: 'VoiceCheapStudio', level: 1 })).toBeVisible();
   const step = screen.getByRole('button', { name: '2.models.pack_title' });
   expect(step).toHaveAttribute('title', 'models.pack_title');
   const label = step.querySelector('[data-setup-step-label]');

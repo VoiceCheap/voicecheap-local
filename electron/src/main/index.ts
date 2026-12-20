@@ -782,7 +782,7 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
       const icon = nativeImage.createFromPath(brandIconPath('icon-macos.png'));
       if (process.platform === 'darwin') app.dock?.setIcon(icon);
       tray = new Tray(createTrayIcon(brandIconPath('32x32.png')));
-      tray.setToolTip(PRODUCT_NAME);
+      tray.setToolTip('VoiceCheapStudio');
       closeCapture = installNativeCapture(PRELOAD_PATH, tray, () => mainWindow);
       tray.on('click', () => showWindow());
       if (headlessOwner) {

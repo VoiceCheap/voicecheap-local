@@ -1805,13 +1805,13 @@
     "toast_flushed": "फ्लश - RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· मॉडल उतार दिया गया",
     "toast_flush_failed": "फ्लश विफल: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · डेवलपमेंट",
     "switch_to_light": "लाइट थीम पर स्विच करें",
     "switch_to_dark": "डार्क थीम पर स्विच करें",
     "not_found_title": "पेज नहीं मिला",
-    "not_found_body": "यह पता VoiceCheap Local के किसी पेज से मेल नहीं खाता।"
+    "not_found_body": "यह पता VoiceCheapStudio के किसी पेज से मेल नहीं खाता।"
   },
   "stories": {
     "title": "कहानियाँ संपादक",
@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "{{free}} GiB खाली · {{needed}} GiB चाहिए",
     "usage_stats": "इस्तेमाल के गुमनाम आँकड़े",
-    "welcome_title": "VoiceCheap Local में आपका स्वागत है",
+    "welcome_title": "VoiceCheapStudio में आपका स्वागत है",
     "welcome_runtime": "शुरू करने के लिए स्थानीय रनटाइम डाउनलोड करें (कई GB)। वॉइस मॉडल बाद में जोड़ सकते हैं।",
     "reports_summary": "तकनीकी विफलताओं की रिपोर्ट Supermetry के साथ साझा करें।",
     "analytics_summary": "इस्तेमाल और सेटअप के गुमनाम आँकड़े साझा करें।",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU संस्करण (आपके चुनाव से)",
     "use_detected_build": "इसके बजाय GPU बिल्ड इस्तेमाल करें",
     "configure_remote": "रिमोट बैकएंड सेट अप करें",
-    "use_other_computer": "इसके बजाय VoiceCheap Local को किसी दूसरे कंप्यूटर पर इस्तेमाल करें",
+    "use_other_computer": "इसके बजाय VoiceCheapStudio को किसी दूसरे कंप्यूटर पर इस्तेमाल करें",
     "help_label": "सेटअप सहायता",
     "help_install": "इंस्टॉल गाइड",
     "help_troubleshooting": "समस्या निवारण",

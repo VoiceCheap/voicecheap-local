@@ -18,7 +18,7 @@ import time
 import wave
 from array import array
 
-from first_voice import render_voice
+from first_voice import SAMPLE, render_voice
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / 'electron' / 'release'
@@ -164,11 +164,21 @@ def main():
             if index == 2:
                 env.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')
             output = work / f'take-{index}.wav'
+            script = 'Let’s go outside.'.encode('utf-8') if index == 1 else b''
             first = subprocess.run([python, __file__, '--render', resources, binary, output],
-                                   env=env, cwd=work, capture_output=True, timeout=360)
+                                   input=script, env=env, cwd=work, capture_output=True, timeout=360)
             if first.returncode:
                 raise RuntimeError(first.stderr.decode(errors='replace')[-1500:])
             verify_wav(output)
+            if script:
+                # The first render must use the short supplied line, not the
+                # six-second demo again. Check the actual installed CLI result.
+                result = json.loads(first.stdout)
+                if (Path(result['output']) != output or result['bytes'] != output.stat().st_size
+                        or not 1 < result['duration_seconds'] < 4
+                        or script.decode('utf-8') in json.dumps(result, ensure_ascii=False)
+                        or result.get('optional_upgrade', {}).get('paid') is not True):
+                    raise RuntimeError('Invalid first script delivery or missing paid option.')
             offers = (first.stdout + first.stderr).count(b'utm_source=voicecheap_local')
             if offers != (1 if index == 1 else 0):
                 raise RuntimeError('Expected one optional paid suggestion on first delivery only.')
@@ -178,6 +188,8 @@ def main():
 if __name__ == '__main__':
     if len(sys.argv) == 5 and sys.argv[1] == '--render':
         resources, binary, output = map(Path, sys.argv[2:])
+        script = sys.stdin.buffer.read().decode('utf-8')
         raise SystemExit(render_voice(output, install_model=os.environ.get('HF_HUB_OFFLINE') != '1',
+                                      text=script or SAMPLE, json_output=bool(script), include_upgrade=bool(script),
                                       resources=resources, binary=binary))
     main()

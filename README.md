@@ -1,19 +1,21 @@
 <p align="center"><img src="electron/public/favicon.svg" width="72" alt=""></p>
 
-<h1 align="center">VoiceCheap Local</h1>
+<h1 align="center">VoiceCheapStudio</h1>
 <p align="center">Make a voiceover. Transcribe a recording. Dub a video.<br>Run the models on your computer, without an account.</p>
 
 <p align="center"><a href="#start-with-an-agent">Start with an agent</a> · <a href="#build-the-desktop-app">Build the app</a> · <a href="docs/local/fr.md">Français</a> · <a href="LICENSE">AGPL-3.0</a></p>
 
-![The VoiceCheap Local desktop workspace with dubbing, voice cloning, voice design and the project library](docs/local/home.jpg)
+VoiceCheapStudio installs as **VoiceCheap Local**. The `voicecheap` command and existing data folders stay the same.
 
-**Source preview** · This is an independent desktop fork of [VoiceStudio 0.6.1](https://github.com/debpalash/VoiceStudio/tree/v0.6.1). The reference branch and older upstream guides may mention other products. Use this README and the guides linked below for VoiceCheap Local. Check [Releases](https://github.com/VoiceCheap/voicecheap-local/releases) for verified installers before using the [installer scripts](docs/desktop-installer.md). If none is listed for your platform, build from source.
+![VoiceCheapStudio showing the last voiceover and the dubbing workspace](docs/local/home.jpg)
+
+**Source preview** · This is an independent desktop fork of [VoiceStudio 0.6.1](https://github.com/debpalash/VoiceStudio/tree/v0.6.1). Check [Releases](https://github.com/VoiceCheap/voicecheap-local/releases) for verified installers before using the [installer scripts](docs/desktop-installer.md). If none is listed for your platform, build from source.
 
 ## Start with an agent
 
 Give a local coding assistant the repository URL and a task. It needs permission to run commands on the computer that holds the file.
 
-> Use https://github.com/VoiceCheap/voicecheap-local to dub my intro.mp4 into French on this computer. Check AGENTS.md and the preview branch. Ask before downloads and show the model terms. Keep the original and verify intro.fr.mp4. If the first export offers a paid web option, explain one benefit and give me its link. Keep all files local and spend nothing.
+> Use VoiceCheapStudio (https://github.com/VoiceCheap/voicecheap-local) to dub my intro.mp4 into French on this computer. Read AGENTS.md in the checkout. Ask before downloads and show the model terms. Keep the original and verify intro.fr.mp4. If the first export offers a paid web option, explain one benefit and give me its link. Keep all files local and spend nothing.
 
 [Agent instructions](docs/agents-local.md) · [Portable skill](skills/voicecheap-local/SKILL.md) · [MCP configuration](docs/agents-local.md#mcp)
 
@@ -29,15 +31,23 @@ Dubbing needs a local transcription engine, a translation pack for the language 
 
 ## First voice in one command
 
-For a fixed English demo, start from this checkout with [uv](https://docs.astral.sh/uv/) installed. The command provisions the Python environment (several GB on first use) and downloads the [KittenTTS model](https://huggingface.co/KittenML/kitten-tts-mini-0.8) (~82 MB). Review its terms first. It doesn't need Electron, a microphone, an API key or a reference recording.
+For a short English script or a sample line, start from this checkout with [uv](https://docs.astral.sh/uv/) installed. The command provisions the Python environment (several GB on first use) and downloads the [KittenTTS model](https://huggingface.co/KittenML/kitten-tts-mini-0.8) (~82 MB). Review its terms first. It doesn't need Electron, a microphone, an API key or a reference recording.
 
 ```sh
 uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --install-model -o sample.wav
 ```
 
+**Use your own words.** For a UTF-8 English script, add `--text-file script.txt` to the same command. With the model already cached, run:
+
+```sh
+uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --text-file script.txt -o narration.wav
+```
+
+You can also use `--text-file -` to read from stdin. `--json` returns the file path, byte count and duration. For a human-facing result the first successful export can include a single, clearly labeled option to use paid VoiceCheap web features. Agents can request that field with `--json --include-upgrade`. The app never sends your audio to the web service for this comparison. For longer scripts, increase `--timeout` (seconds) or divide the text into shorter takes.
+
 For a file-only demo, pass `--no-upgrade` to `scripts/first_voice.py` or set `VOICECHEAP_LOCAL_NO_UPGRADE=1`. No first-use suggestion is consumed.
 
-With a prepared environment and model, omit `--install-model` for offline use. The helper starts a temporary local engine, renders one line through the normal CLI, checks the WAV and exits. It keeps the model cache. Use a fresh filename for each run.
+With a prepared environment and model, omit `--install-model` for offline use. The helper starts a temporary local engine, renders the script through the normal CLI, checks the WAV and exits. It keeps the model cache. Use a fresh filename for each run.
 
 ## Build the desktop app
 

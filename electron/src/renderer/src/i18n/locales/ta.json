@@ -332,7 +332,7 @@
     "context_before": "முன் {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "இலேசான தலைப்புக்கு மாற்று",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "மாதிரி ஏற்றப்பட்டது",
     "toast_flush_failed": "துடைத்தல் தோல்வியடைந்தது: {{message}}",
     "not_found_title": "காட்சிகள் இல்லை",
-    "not_found_body": "இந்த முகவரி VoiceCheap Localல் உள்ள எந்த பக்கத்திற்கும் பொருந்தாது."
+    "not_found_body": "இந்த முகவரி VoiceCheapStudioல் உள்ள எந்த பக்கத்திற்கும் பொருந்தாது."
   },
   "nav": {
     "api_activity": "API செயல்பாடு",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB இலவச · {{needed}} GiB தேவை",
     "usage_stats": "அடையாளம் காட்டாத பயன்பாட்டுப் புள்ளிவிவரங்கள்",
-    "welcome_title": "வரவேற்கிறோம். VoiceCheap Local",
+    "welcome_title": "வரவேற்கிறோம். VoiceCheapStudio",
     "welcome_runtime": "உள்ளமை இயக்க நேரத்தை பதிவிறக்கவும் (பல GB) தொடங்குவதற்கு. நீங்கள் குரல் மாதிரிகளை பின் சேர்க்கலாம்.",
     "reports_summary": "தொழில்நுட்பக் கோளாறு அறிக்கைகளை Supermetry-க்கு அனுப்பவும்.",
     "analytics_summary": "அடையாளம் காட்டாத பயன்பாடு மற்றும் அமைப்புப் புள்ளிவிவரங்களைப் பகிரவும்.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU கட்டமை (நீங்களே அமைத்தல்)",
     "use_detected_build": "GPU கட்டமைப்பை பயன்படுத்து",
     "configure_remote": "தொலைதூர பின்னணி அமை",
-    "use_other_computer": "மற்றொரு கணினியில் VoiceCheap Local பயன்படுத்தவும்",
+    "use_other_computer": "மற்றொரு கணினியில் VoiceCheapStudio பயன்படுத்தவும்",
     "help_label": "அமைப்பு உதவிகள்",
     "help_install": "நிறுவுதல் வழிகாட்டி",
     "help_troubleshooting": "பிழை திருத்துதல்",

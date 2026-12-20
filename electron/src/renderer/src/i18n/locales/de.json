@@ -1805,13 +1805,13 @@
     "toast_flushed": "Gespült – RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· Modell entladen",
     "toast_flush_failed": "Spülung fehlgeschlagen: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Entwicklung",
     "switch_to_light": "Wechseln Sie zum Lichtthema",
     "switch_to_dark": "Wechseln Sie zum dunklen Thema",
     "not_found_title": "Seite nicht gefunden",
-    "not_found_body": "Diese Adresse passt zu keiner Seite in VoiceCheap Local."
+    "not_found_body": "Diese Adresse passt zu keiner Seite in VoiceCheapStudio."
   },
   "stories": {
     "title": "Story-Editor",
@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "{{free}} GiB frei · {{needed}} GiB benötigt",
     "usage_stats": "Anonyme Nutzungsstatistik",
-    "welcome_title": "Willkommen bei VoiceCheap Local",
+    "welcome_title": "Willkommen bei VoiceCheapStudio",
     "welcome_runtime": "Lade zuerst die lokale Laufzeitumgebung herunter (mehrere GB). Sprachmodelle kannst du später hinzufügen.",
     "reports_summary": "Technische Fehlerberichte mit Supermetry teilen.",
     "analytics_summary": "Anonyme Nutzungs- und Einrichtungsstatistiken teilen.",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU-Version (von dir festgelegt)",
     "use_detected_build": "Stattdessen die GPU-Version verwenden",
     "configure_remote": "Remote-Backend einrichten",
-    "use_other_computer": "VoiceCheap Local stattdessen auf einem anderen Computer verwenden",
+    "use_other_computer": "VoiceCheapStudio stattdessen auf einem anderen Computer verwenden",
     "help_label": "Hilfe zur Einrichtung",
     "help_install": "Installationsanleitung",
     "help_troubleshooting": "Fehlerbehebung",

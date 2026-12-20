@@ -332,7 +332,7 @@
     "context_before": "{{words}} سے پہلے"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "روشن موضوع پر منتقل کریں",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "ماڈل لاڈ نہیں ہوا",
     "toast_flush_failed": "فلش ناکام ہوا: {{message}}",
     "not_found_title": "صفحہ نہیں ملا",
-    "not_found_body": "یہ پتہ VoiceCheap Localمیں کسی صفحے سے مطابقت نہیں رکھتا."
+    "not_found_body": "یہ پتہ VoiceCheapStudioمیں کسی صفحے سے مطابقت نہیں رکھتا."
   },
   "nav": {
     "api_activity": "API کی سرگرمی",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB مفت · {{needed}} GiB ضرورت",
     "usage_stats": "استعمال کے گمنام اعداد و شمار",
-    "welcome_title": "خوش آمدید VoiceCheap Local",
+    "welcome_title": "خوش آمدید VoiceCheapStudio",
     "welcome_runtime": "شروع کر نے کے ليے مقامي رن ٹيم (کثرت GB) ڈائون لوڈ کريں آپ بعد ميں آواز کے ماڈل شامل کر سکتے هيں",
     "reports_summary": "تکنیکی خرابیوں کی رپورٹیں Supermetry کو بھیجیں۔",
     "analytics_summary": "استعمال اور سیٹ اپ کے گمنام اعداد و شمار شیئر کریں۔",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU بنائیں (تم سے مقرر)",
     "use_detected_build": "اسکے بجائے GPU بیلڈ استعمال کریں",
     "configure_remote": "ریموٹ بیک اینڈ قائم کریں",
-    "use_other_computer": "اسکے بجائے دوسرے کمپیوٹر پر VoiceCheap Local استعمال کریں",
+    "use_other_computer": "اسکے بجائے دوسرے کمپیوٹر پر VoiceCheapStudio استعمال کریں",
     "help_label": "ترتیبات مدد",
     "help_install": "انسٹالیشن گائیڈ",
     "help_troubleshooting": "مسئلہ حل",

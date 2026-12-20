@@ -332,7 +332,7 @@
     "context_before": "قبل از{{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "تغییر به چهره روشن",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· مدل از حافظه خارج شد",
     "toast_flush_failed": "پاک‌کردن شکست خورد: {{message}}",
     "not_found_title": "صفحه پیدا نشد",
-    "not_found_body": "این آدرس با هیچ صفحه ای در VoiceCheap Localتطابق ندارد."
+    "not_found_body": "این آدرس با هیچ صفحه ای در VoiceCheapStudioتطابق ندارد."
   },
   "nav": {
     "api_activity": "فعالیت API",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB آزاد · {{needed}} GiB لازم",
     "usage_stats": "آمار ناشناس استفاده",
-    "welcome_title": "به VoiceCheap Local خوش آمدید",
+    "welcome_title": "به VoiceCheapStudio خوش آمدید",
     "welcome_runtime": "برای شروع ، زمان اجرا محلی را بارگیری کنید) GB(. می‌توانید بعداً مدلهای صدا را اضافه کنید.",
     "reports_summary": "گزارش‌های فنی خطا را با Supermetry به اشتراک بگذارید.",
     "analytics_summary": "آمار ناشناس استفاده و راه‌اندازی را به اشتراک بگذارید.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU ساخت (تصویرگذاری توسط شما)",
     "use_detected_build": "به جای آن از ساخت GPU استفاده کنید",
     "configure_remote": "راه‌اندازی سرویس پشتیبان راه دور",
-    "use_other_computer": "به جای آن از VoiceCheap Local در یک رایانه دیگر استفاده کنید",
+    "use_other_computer": "به جای آن از VoiceCheapStudio در یک رایانه دیگر استفاده کنید",
     "help_label": "راهنمای تنظیم",
     "help_install": "راهنمای نصب",
     "help_troubleshooting": "حل مشکل",

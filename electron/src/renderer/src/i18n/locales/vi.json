@@ -1805,13 +1805,13 @@
     "toast_flushed": "Đã xóa — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· dỡ mô hình",
     "toast_flush_failed": "Xóa không thành công: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Phát triển",
     "switch_to_light": "Chuyển sang giao diện nhẹ nhàng",
     "switch_to_dark": "Chuyển sang chủ đề tối",
     "not_found_title": "Không tìm thấy trang",
-    "not_found_body": "Địa chỉ này không khớp với trang nào trong VoiceCheap Local."
+    "not_found_body": "Địa chỉ này không khớp với trang nào trong VoiceCheapStudio."
   },
   "stories": {
     "title": "Biên tập truyện",
@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "Trống {{free}} GiB · cần {{needed}} GiB",
     "usage_stats": "Thống kê sử dụng ẩn danh",
-    "welcome_title": "Chào mừng bạn đến với VoiceCheap Local",
+    "welcome_title": "Chào mừng bạn đến với VoiceCheapStudio",
     "welcome_runtime": "Tải môi trường chạy cục bộ (vài GB) để bắt đầu. Bạn có thể thêm mô hình giọng nói sau.",
     "reports_summary": "Chia sẻ báo cáo lỗi kỹ thuật với Supermetry.",
     "analytics_summary": "Chia sẻ số liệu ẩn danh về việc sử dụng và thiết lập.",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "Bản CPU (do bạn chọn)",
     "use_detected_build": "Dùng bản GPU thay thế",
     "configure_remote": "Thiết lập máy chủ từ xa",
-    "use_other_computer": "Dùng VoiceCheap Local trên một máy tính khác",
+    "use_other_computer": "Dùng VoiceCheapStudio trên một máy tính khác",
     "help_label": "Trợ giúp thiết lập",
     "help_install": "Hướng dẫn cài đặt",
     "help_troubleshooting": "Khắc phục sự cố",

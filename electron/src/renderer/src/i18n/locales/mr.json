@@ -332,7 +332,7 @@
     "context_before": "{{words}} पूर्वी"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "हल्के सुत्रयोजना करीता बदलवा",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· मॉडेल अनलोड केले",
     "toast_flush_failed": "फ्लश अपयशी: {{message}}",
     "not_found_title": "आढळले नाही",
-    "not_found_body": "हे पत्ता VoiceCheap Localअंतर्गत कुठल्याही पानास जुळत नाही."
+    "not_found_body": "हे पत्ता VoiceCheapStudioअंतर्गत कुठल्याही पानास जुळत नाही."
   },
   "nav": {
     "api_activity": "API क्रियाकलाप",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB मोफत · {{needed}} GiB आवश्यक",
     "usage_stats": "वापराची निनावी आकडेवारी",
-    "welcome_title": "VoiceCheap Local मध्ये आपले स्वागत आहे",
+    "welcome_title": "VoiceCheapStudio मध्ये आपले स्वागत आहे",
     "welcome_runtime": "प्रारंभ करण्याकरीता स्थानीय रनटाइम (अनेक GB) डाउनलोड करा. तुम्ही नंतर आवाज मॉडेल जोडू शकता.",
     "reports_summary": "तांत्रिक बिघाडांचे अहवाल Supermetry सोबत शेअर करा.",
     "analytics_summary": "वापराची आणि सेटअपची निनावी आकडेवारी शेअर करा.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU बिल्ड (तुम्ही निश्चित केले)",
     "use_detected_build": "GPU बिल्ड वापरा",
     "configure_remote": "दूरस्थ बॅकएण्ड संयोजीत करा",
-    "use_other_computer": "इतर संगणकावर VoiceCheap Local वापरा",
+    "use_other_computer": "इतर संगणकावर VoiceCheapStudio वापरा",
     "help_label": "संयोजना मदत",
     "help_install": "संस्थापना मार्गदर्शक",
     "help_troubleshooting": "समस्या सोडविणे",

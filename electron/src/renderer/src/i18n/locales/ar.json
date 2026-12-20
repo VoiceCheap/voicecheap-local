@@ -1849,13 +1849,13 @@
     "toast_flushed": "متدفق — ذاكرة الوصول العشوائي {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· تم تفريغ النموذج",
     "toast_flush_failed": "فشل التدفق: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · تطوير",
     "switch_to_light": "التبديل إلى موضوع الضوء",
     "switch_to_dark": "التبديل إلى المظهر الداكن",
     "not_found_title": "الصفحة غير موجودة",
-    "not_found_body": "هذا العنوان لا يطابق أي صفحة في VoiceCheap Local."
+    "not_found_body": "هذا العنوان لا يطابق أي صفحة في VoiceCheapStudio."
   },
   "stories": {
     "title": "محرر القصص",
@@ -2592,7 +2592,7 @@
   "setup": {
     "drive_space": "{{free}} غيبيبايت متاحة · {{needed}} غيبيبايت مطلوبة",
     "usage_stats": "إحصاءات استخدام مجهولة الهوية",
-    "welcome_title": "مرحبًا بك في VoiceCheap Local",
+    "welcome_title": "مرحبًا بك في VoiceCheapStudio",
     "welcome_runtime": "نزّل بيئة التشغيل المحلية (عدة غيغابايت) للبدء. يمكنك إضافة نماذج الصوت لاحقًا.",
     "reports_summary": "شارك تقارير الأعطال التقنية مع Supermetry.",
     "analytics_summary": "شارك إحصاءات مجهولة الهوية عن الاستخدام والإعداد.",
@@ -2625,7 +2625,7 @@
     "hardware_cpu_explicit": "إصدار CPU (حسب اختيارك)",
     "use_detected_build": "استخدم إصدار GPU بدلاً من ذلك",
     "configure_remote": "إعداد الخادم البعيد",
-    "use_other_computer": "استخدم VoiceCheap Local على جهاز كمبيوتر آخر بدلاً من ذلك",
+    "use_other_computer": "استخدم VoiceCheapStudio على جهاز كمبيوتر آخر بدلاً من ذلك",
     "help_label": "مساعدة الإعداد",
     "help_install": "دليل التثبيت",
     "help_troubleshooting": "استكشاف الأخطاء وإصلاحها",

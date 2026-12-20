@@ -332,7 +332,7 @@
     "context_before": "enne {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Lülitumine heledale kujundusele",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· mudel tühjaks laaditud",
     "toast_flush_failed": "Flush ebaõnnestus: {{message}}",
     "not_found_title": "Lehekülge ei leitud",
-    "not_found_body": "See aadress ei sobi ühelegi leheküljele VoiceCheap Local."
+    "not_found_body": "See aadress ei sobi ühelegi leheküljele VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "API tegevus",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB tasuta · {{needed}} GiB vaja",
     "usage_stats": "Anonüümne kasutusstatistika",
-    "welcome_title": "VoiceCheap Local",
+    "welcome_title": "VoiceCheapStudio",
     "welcome_runtime": "Alustamiseks laadi alla kohalik käitus (mitu GB). Häälimudeleid saab lisada hiljem.",
     "reports_summary": "Saada Supermetryle tehnilisi tõrkearuandeid.",
     "analytics_summary": "Jaga anonüümset kasutus- ja seadistusstatistikat.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU ehitada (seadnud teie)",
     "use_detected_build": "Kasuta selle asemel GPU ehitust",
     "configure_remote": "Kaug-tagantserveri seadistamine",
-    "use_other_computer": "Kasutage selle asemel VoiceCheap Local teises arvutis",
+    "use_other_computer": "Kasutage selle asemel VoiceCheapStudio teises arvutis",
     "help_label": "Seadistamise abi",
     "help_install": "Paigaldusjuhend",
     "help_troubleshooting": "Tõrkeotsing",

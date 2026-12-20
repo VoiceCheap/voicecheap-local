@@ -332,7 +332,7 @@
     "context_before": "sebelum {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Tukar ke tema ringan",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· model dimuatkan",
     "toast_flush_failed": "Pembungkusan gagal: {{message}}",
     "not_found_title": "Tidak dijumpai",
-    "not_found_body": "Alamat ini tidak sepadan dengan mana-mana halaman dalam VoiceCheap Local."
+    "not_found_body": "Alamat ini tidak sepadan dengan mana-mana halaman dalam VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Aktiviti API",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB bebas · {{needed}} GiB diperlukan",
     "usage_stats": "Statistik penggunaan tanpa nama",
-    "welcome_title": "Selamat datang ke VoiceCheap Local",
+    "welcome_title": "Selamat datang ke VoiceCheapStudio",
     "welcome_runtime": "Muat turun runtime setempat (berbilang GB) untuk mula. Anda boleh tambah model suara kemudian.",
     "reports_summary": "Kongsi laporan kegagalan teknikal dengan Supermetry.",
     "analytics_summary": "Kongsi statistik penggunaan dan persediaan tanpa nama.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU bina (disetkan oleh anda)",
     "use_detected_build": "Guna binaan GPU sebagai gantinya",
     "configure_remote": "Tetapkan backend jauh",
-    "use_other_computer": "Guna VoiceCheap Local pada komputer lain",
+    "use_other_computer": "Guna VoiceCheapStudio pada komputer lain",
     "help_label": "Bantuan Tetapan",
     "help_install": "Panduan Pasang",
     "help_troubleshooting": "Penyelesaian Masalah",

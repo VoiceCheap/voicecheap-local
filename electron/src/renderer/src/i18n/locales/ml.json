@@ -332,7 +332,7 @@
     "context_before": "മുമ്പു് {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "ലൈറ്റ് പ്രമേയത്തിലേക്ക് മാറുക",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· മോഡല്‍ അണ്‍ലോഡ് ചെയ്തിരിക്കുന്നു",
     "toast_flush_failed": "ഫ്ലഷ് പരാജയപ്പെട്ടു: {{message}}",
     "not_found_title": "ഐച്ഛികം ലഭ്യമല്ല",
-    "not_found_body": "ഈ വിലാസം VoiceCheap Localല്‍ ഏതെങ്കിലും താളുമായി ചേരുന്നില്ല."
+    "not_found_body": "ഈ വിലാസം VoiceCheapStudioല്‍ ഏതെങ്കിലും താളുമായി ചേരുന്നില്ല."
   },
   "nav": {
     "api_activity": "API പ്രവർത്തനം",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB ലഭ്യമാണ് · {{needed}} GiB ആവശ്യമുണ്ട്",
     "usage_stats": "അജ്ഞാത ഉപയോഗ കണക്കുകൾ",
-    "welcome_title": "VoiceCheap Local-ലേക്ക് സ്വാഗതം",
+    "welcome_title": "VoiceCheapStudio-ലേക്ക് സ്വാഗതം",
     "welcome_runtime": "തുടങ്ങാന്‍ ലോക്കല്‍ റണ്‍ടൈം ഡൌണ്‍ലോഡ് ചെയ്യുക (സെവറല്‍ GB). ശബ്ദ മോഡലുകള്‍ പിന്നീട് ചേര്‍ക്കാം.",
     "reports_summary": "തകരാറുകളുടെ സാങ്കേതിക റിപ്പോർട്ടുകൾ Supermetry-യുമായി പങ്കിടുക.",
     "analytics_summary": "ഉപയോഗത്തിന്റെയും സജ്ജീകരണത്തിന്റെയും അജ്ഞാത കണക്കുകൾ പങ്കിടുക.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU നിര്‍മ്മിക്കുക (നിങ്ങള്‍ സജ്ജമാക്കിയത്)",
     "use_detected_build": "അതിനു് പകരം GPU ബില്‍ഡ് ഉപയോഗിക്കുക",
     "configure_remote": "വിദൂര ബാക്കെന്‍ഡ് സജ്ജമാക്കുക",
-    "use_other_computer": "മറ്റൊരു കമ്പ്യൂട്ടറില്‍ VoiceCheap Local ഉപയോഗിക്കുക",
+    "use_other_computer": "മറ്റൊരു കമ്പ്യൂട്ടറില്‍ VoiceCheapStudio ഉപയോഗിക്കുക",
     "help_label": "സജ്ജീകരണ സഹായം",
     "help_install": "ഇന്‍സ്റ്റോള്‍ ചെയ്യാനുള്ള വഴികാട്ടി",
     "help_troubleshooting": "പ്രശ്‌നപരിഹാരത്തിനുള്ള ഉപാധികള്‍",

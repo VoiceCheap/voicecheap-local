@@ -6,6 +6,7 @@ cache that a skipped re-sync leaves behind, so it is only the fallback.
 import re
 
 from core.version import APP_VERSION
+from packaging.version import Version
 
 
 def test_app_version_is_semver():
@@ -102,12 +103,11 @@ def test_all_version_files_in_lockstep():
     import json
 
     canonical = json.loads((root / "package.json").read_text(encoding="utf-8"))["version"]
-    mirrors = {
-        "pyproject.toml": _toml_version(root / "pyproject.toml"),
-        "core/version.py": _named_literal(root / "backend/core/version.py", "_FALLBACK_VERSION"),
-    }
-    drifted = {k: v for k, v in mirrors.items() if v != canonical}
-    assert not drifted, f"version mirrors drifted from package.json={canonical!r}: {drifted}"
+    python_version = _toml_version(root / "pyproject.toml")
+    fallback = _named_literal(root / "backend/core/version.py", "_FALLBACK_VERSION")
+    assert Version(python_version) == Version(canonical)
+    # The backend uses literal equality when deciding if a run can be resumed.
+    assert fallback == python_version, f"Python version strings differ: {fallback} vs {python_version}"
 
 
 def test_release_policy_requires_owner_approved_manual_bumps():
@@ -115,7 +115,7 @@ def test_release_policy_requires_owner_approved_manual_bumps():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    constitution = (root / "CLAUDE.md").read_text(encoding="utf-8")
+    constitution = (root / "AGENTS.md").read_text(encoding="utf-8")
     release_guide = (root / "docs/RELEASING.md").read_text(encoding="utf-8")
 
     assert "main is always **latest release + 1 patch**" not in constitution

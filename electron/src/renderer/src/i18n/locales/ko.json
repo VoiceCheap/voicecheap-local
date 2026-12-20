@@ -1805,13 +1805,13 @@
     "toast_flushed": "플러시 — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· 모델 언로드됨",
     "toast_flush_failed": "플러시 실패: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · 개발",
     "switch_to_light": "밝은 테마로 전환",
     "switch_to_dark": "어두운 테마로 전환",
     "not_found_title": "페이지를 찾을 수 없음",
-    "not_found_body": "이 주소와 일치하는 VoiceCheap Local 페이지가 없습니다."
+    "not_found_body": "이 주소와 일치하는 VoiceCheapStudio 페이지가 없습니다."
   },
   "stories": {
     "title": "스토리 편집자",
@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "여유 공간 {{free}} GiB · 필요 공간 {{needed}} GiB",
     "usage_stats": "익명 사용 통계",
-    "welcome_title": "VoiceCheap Local에 오신 것을 환영합니다",
+    "welcome_title": "VoiceCheapStudio에 오신 것을 환영합니다",
     "welcome_runtime": "시작하려면 로컬 런타임(수 GB)을 다운로드하세요. 음성 모델은 나중에 추가할 수 있습니다.",
     "reports_summary": "기술 오류 보고서를 Supermetry와 공유합니다.",
     "analytics_summary": "사용 및 설정 통계를 익명으로 공유합니다.",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU 빌드 (직접 설정)",
     "use_detected_build": "대신 GPU 버전 사용",
     "configure_remote": "원격 백엔드 설정",
-    "use_other_computer": "대신 다른 컴퓨터에서 VoiceCheap Local 사용",
+    "use_other_computer": "대신 다른 컴퓨터에서 VoiceCheapStudio 사용",
     "help_label": "설정 도움말",
     "help_install": "설치 가이드",
     "help_troubleshooting": "문제 해결",

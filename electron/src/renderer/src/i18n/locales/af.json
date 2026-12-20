@@ -332,7 +332,7 @@
     "context_before": "voor {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Wissel na lig tema",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· model ontlaai",
     "toast_flush_failed": "Skoonmaak het gefaal: {{message}}",
     "not_found_title": "Bladsy nie gevind nie",
-    "not_found_body": "Hierdie adres stem nie ooreen met enige bladsy in VoiceCheap Local nie."
+    "not_found_body": "Hierdie adres stem nie ooreen met enige bladsy in VoiceCheapStudio nie."
   },
   "nav": {
     "api_activity": "API-aktiwiteit",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB vry · {{needed}} GiB nodig",
     "usage_stats": "Anonieme gebruikstatistiek",
-    "welcome_title": "Welkom by VoiceCheap Local",
+    "welcome_title": "Welkom by VoiceCheapStudio",
     "welcome_runtime": "Laai die plaaslike uitvoertyd (verskeie GB) af om te begin. Jy kan later stemmodelle byvoeg.",
     "reports_summary": "Deel tegniese foutverslae met Supermetry.",
     "analytics_summary": "Deel anonieme gebruik- en opstellingstatistiek.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU bou (gestel deur jou)",
     "use_detected_build": "Gebruik die GPU bou in plaas daarvan",
     "configure_remote": "Konfigureer afgeleë agterkant",
-    "use_other_computer": "Gebruik VoiceCheap Local op 'n ander rekenaar in plaas daarvan",
+    "use_other_computer": "Gebruik VoiceCheapStudio op 'n ander rekenaar in plaas daarvan",
     "help_label": "Opstelling hulp",
     "help_install": "Installeer gids",
     "help_troubleshooting": "Troubelstelling",

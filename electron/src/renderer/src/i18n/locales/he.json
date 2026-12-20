@@ -336,7 +336,7 @@
     "entries_count_two": "{{count}} רשומות"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "מעבר לערכת נושא בהירה",
@@ -346,7 +346,7 @@
     "toast_model_unloaded": "מודל פורק",
     "toast_flush_failed": "ניקוי נכשל: {{message}}",
     "not_found_title": "לא נמצא",
-    "not_found_body": "הכתובת הזו לא מתאימה לאף דף בVoiceCheap Local."
+    "not_found_body": "הכתובת הזו לא מתאימה לאף דף בVoiceCheapStudio."
   },
   "nav": {
     "api_activity": "פעילות API",
@@ -2619,7 +2619,7 @@
   "setup": {
     "drive_space": "{{free}} GiB חופשי · {{needed}} GiB נדרש",
     "usage_stats": "נתוני שימוש אנונימיים",
-    "welcome_title": "ברוכים הבאים ל־VoiceCheap Local",
+    "welcome_title": "ברוכים הבאים ל־VoiceCheapStudio",
     "welcome_runtime": "הורד את זמן ההפעלה המקומי (כמה GB) כדי להתחיל. תוכל להוסיף מודלים קוליים מאוחר יותר.",
     "reports_summary": "שיתוף דיווחים טכניים על כשלים עם Supermetry.",
     "analytics_summary": "שיתוף נתונים אנונימיים על השימוש וההתקנה.",
@@ -2652,7 +2652,7 @@
     "hardware_cpu_explicit": "CPU build (הוקבע על ידיך)",
     "use_detected_build": "השתמש בבניית GPU במקום",
     "configure_remote": "הגדרת שרת מרוחק",
-    "use_other_computer": "השתמש בVoiceCheap Local במחשב אחר במקום",
+    "use_other_computer": "השתמש בVoiceCheapStudio במחשב אחר במקום",
     "help_label": "עזרה בהגדרות",
     "help_install": "מדריך התקנה",
     "help_troubleshooting": "פתרון בעיות",

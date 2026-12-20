@@ -332,7 +332,7 @@
     "context_before": "bago {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Maglipat sa ilaw na tema",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· modelo unloaded",
     "toast_flush_failed": "Ang paglilinis ay nabigo: {{message}}",
     "not_found_title": "Hindi natagpuan ang pahina",
-    "not_found_body": "Ang address na ito ay hindi tumutugma sa anumang pahina sa VoiceCheap Local."
+    "not_found_body": "Ang address na ito ay hindi tumutugma sa anumang pahina sa VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Aktibidad ng API",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB libre · {{needed}} GiB kailangan",
     "usage_stats": "Mga istatistika ng paggamit na walang pagkakakilanlan",
-    "welcome_title": "Maligayang pagdating sa VoiceCheap Local",
+    "welcome_title": "Maligayang pagdating sa VoiceCheapStudio",
     "welcome_runtime": "I-download ang lokal na runtime (mga iba't ibang GB) upang magsimula. Maaari mong idagdag ang mga modelo ng boses sa ibang pagkakataon.",
     "reports_summary": "Magpadala sa Supermetry ng mga teknikal na ulat tungkol sa mga pagkabigo.",
     "analytics_summary": "Magbahagi ng mga istatistika ng paggamit at pag-setup na walang pagkakakilanlan.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU bumuo (itakda sa pamamagitan ng iyo)",
     "use_detected_build": "Gamitin ang GPU bumuo sa halip",
     "configure_remote": "Magtakda ng remote na server",
-    "use_other_computer": "Gamitin ang VoiceCheap Local sa ibang computer sa halip",
+    "use_other_computer": "Gamitin ang VoiceCheapStudio sa ibang computer sa halip",
     "help_label": "Tulong sa Pag-set up",
     "help_install": "Mag-install ng gabay",
     "help_troubleshooting": "Pagtatanong",

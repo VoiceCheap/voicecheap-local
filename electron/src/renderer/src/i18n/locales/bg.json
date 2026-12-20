@@ -332,7 +332,7 @@
     "context_before": "преди {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Превключване към светла тема",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· модел разтоварен",
     "toast_flush_failed": "Флашът не успя: {{message}}",
     "not_found_title": "Страницата не е намерена",
-    "not_found_body": "Този адрес не съвпада с нито една страница в VoiceCheap Local."
+    "not_found_body": "Този адрес не съвпада с нито една страница в VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Активност на API",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB безплатно · {{needed}} GiB необходимо",
     "usage_stats": "Анонимна статистика за употребата",
-    "welcome_title": "Добре дошли в VoiceCheap Local",
+    "welcome_title": "Добре дошли в VoiceCheapStudio",
     "welcome_runtime": "Изтеглете локалното изпълнимо пространство (няколко GB), за да започнете. Можете да добавите гласови модели по-късно.",
     "reports_summary": "Споделяйте технически отчети за грешки със Supermetry.",
     "analytics_summary": "Споделяйте анонимна статистика за употребата и настройването.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU изграждане (зададен от вас)",
     "use_detected_build": "Използвайте GPU вместо това",
     "configure_remote": "Настройване на отдалечен бекенд",
-    "use_other_computer": "Използвайте VoiceCheap Local на друг компютър вместо това",
+    "use_other_computer": "Използвайте VoiceCheapStudio на друг компютър вместо това",
     "help_label": "Помощ за настройка",
     "help_install": "Ръководство за инсталиране",
     "help_troubleshooting": "Отстраняване на неизправности",

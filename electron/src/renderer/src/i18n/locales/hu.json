@@ -332,7 +332,7 @@
     "context_before": "előtte {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Váltás világos témára",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· modell kirakodott",
     "toast_flush_failed": "A víztelenítés sikertelen volt: {{message}}",
     "not_found_title": "Az oldal nem található",
-    "not_found_body": "Ez a cím nem egyezik meg egyetlen oldallal sem a VoiceCheap Local-ban."
+    "not_found_body": "Ez a cím nem egyezik meg egyetlen oldallal sem a VoiceCheapStudio-ban."
   },
   "nav": {
     "api_activity": "API-tevékenység",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB ingyenes · {{needed}} GiB szükséges",
     "usage_stats": "Névtelen használati statisztikák",
-    "welcome_title": "Üdvözlünk a VoiceCheap Local alkalmazásban!",
+    "welcome_title": "Üdvözlünk a VoiceCheapStudio alkalmazásban!",
     "welcome_runtime": "Töltsd le a helyi futtatókörnyezetet (several GB) a kezdéshez, később hozzáadhatsz hangmodelleket.",
     "reports_summary": "Műszaki hibajelentések küldése a Supermetrynek.",
     "analytics_summary": "Névtelen használati és beállítási statisztikák megosztása.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU build (beállított)",
     "use_detected_build": "Használd a GPU buildet helyette",
     "configure_remote": "Távoli backend beállítása",
-    "use_other_computer": "Használd a VoiceCheap Local-et egy másik számítógépen",
+    "use_other_computer": "Használd a VoiceCheapStudio-et egy másik számítógépen",
     "help_label": "Segítség a telepítéshez",
     "help_install": "Telepítési útmutató",
     "help_troubleshooting": "Hibaelhárítás",

@@ -1805,13 +1805,13 @@
     "toast_flushed": "フラッシュ — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· モデルがアンロードされました",
     "toast_flush_failed": "フラッシュに失敗しました: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · 開発",
     "switch_to_light": "ライトテーマに切り替える",
     "switch_to_dark": "ダークテーマに切り替える",
     "not_found_title": "ページが見つかりません",
-    "not_found_body": "このアドレスに一致する VoiceCheap Local のページはありません。"
+    "not_found_body": "このアドレスに一致する VoiceCheapStudio のページはありません。"
   },
   "stories": {
     "title": "ストーリーエディター",
@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "空き {{free}} GiB · 必要 {{needed}} GiB",
     "usage_stats": "匿名の利用統計",
-    "welcome_title": "VoiceCheap Local へようこそ",
+    "welcome_title": "VoiceCheapStudio へようこそ",
     "welcome_runtime": "まずローカルランタイム（数 GB）をダウンロードします。音声モデルは後から追加できます。",
     "reports_summary": "技術的なエラーのレポートを Supermetry と共有します。",
     "analytics_summary": "利用状況とセットアップの統計を匿名で共有します。",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU 版（設定による）",
     "use_detected_build": "代わりに GPU 版を使う",
     "configure_remote": "リモートバックエンドを設定",
-    "use_other_computer": "代わりに別のコンピューターで VoiceCheap Local を使う",
+    "use_other_computer": "代わりに別のコンピューターで VoiceCheapStudio を使う",
     "help_label": "セットアップのヘルプ",
     "help_install": "インストールガイド",
     "help_troubleshooting": "トラブルシューティング",

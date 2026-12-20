@@ -1805,13 +1805,13 @@
     "toast_flushed": "Gespoeld — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· model onbeladen",
     "toast_flush_failed": "Spoelen mislukt: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Ontwikkeling",
     "switch_to_light": "Schakel over naar het lichtthema",
     "switch_to_dark": "Schakel over naar een donker thema",
     "not_found_title": "Pagina niet gevonden",
-    "not_found_body": "Dit adres hoort bij geen enkele pagina in VoiceCheap Local."
+    "not_found_body": "Dit adres hoort bij geen enkele pagina in VoiceCheapStudio."
   },
   "stories": {
     "title": "Verhalen-editor",
@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "{{free}} GiB vrij · {{needed}} GiB nodig",
     "usage_stats": "Anonieme gebruiksstatistieken",
-    "welcome_title": "Welkom bij VoiceCheap Local",
+    "welcome_title": "Welkom bij VoiceCheapStudio",
     "welcome_runtime": "Download de lokale runtime (enkele GB) om te beginnen. Je kunt later stemmodellen toevoegen.",
     "reports_summary": "Deel technische foutrapporten met Supermetry.",
     "analytics_summary": "Deel anonieme statistieken over gebruik en installatie.",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU-versie (door jou ingesteld)",
     "use_detected_build": "In plaats daarvan de GPU-versie gebruiken",
     "configure_remote": "Externe backend instellen",
-    "use_other_computer": "VoiceCheap Local in plaats daarvan op een andere computer gebruiken",
+    "use_other_computer": "VoiceCheapStudio in plaats daarvan op een andere computer gebruiken",
     "help_label": "Hulp bij installatie",
     "help_install": "Installatiehandleiding",
     "help_troubleshooting": "Problemen oplossen",

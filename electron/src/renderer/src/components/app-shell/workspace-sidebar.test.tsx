@@ -9,7 +9,7 @@ const host = vi.hoisted(() => ({
 }));
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children, ...rest }: any) => (
+  Link: ({ to, children, activeOptions: _activeOptions, ...rest }: any) => (
     <a href={to} {...rest}>
       {children}
     </a>
@@ -67,7 +67,7 @@ describe('expanded sidebar', () => {
     show();
     expect(versionTranslationKey(true)).toBe('app.version_dev');
     expect(versionTranslationKey(false)).toBe('app.version');
-    const link = screen.getByRole('link', { name: /app\.name app\.version/ });
+    const link = screen.getByRole('link', { name: /VoiceCheapStudio app\.version/ });
     expect(link.getAttribute('href')).toBe('/');
     expect(link).toHaveAccessibleName(/@7\.1\.0/);
   });

@@ -332,7 +332,7 @@
     "context_before": "ennen {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Vaihda vaaleaan teemaan",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· malli purettu",
     "toast_flush_failed": "Huuhtelu epäonnistui: {{message}}",
     "not_found_title": "Sivua ei löydy -",
-    "not_found_body": "Tämä osoite ei vastaa mitään sivua VoiceCheap Local."
+    "not_found_body": "Tämä osoite ei vastaa mitään sivua VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "API-toiminta",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB ilmainen · {{needed}} GiB tarvitaan",
     "usage_stats": "Anonyymit käyttötilastot",
-    "welcome_title": "Tervetuloa VoiceCheap Local",
+    "welcome_title": "Tervetuloa VoiceCheapStudio",
     "welcome_runtime": "Lataa paikallinen runtime (useita GB) päästäksesi alkuun. Voit lisätä äänimalleja myöhemmin.",
     "reports_summary": "Jaa tekniset virheraportit Supermetryn kanssa.",
     "analytics_summary": "Jaa anonyymejä käyttö- ja asennustilastoja.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU rakentaa (aseta itse)",
     "use_detected_build": "Käytä sen sijaan GPU-käännöstä",
     "configure_remote": "Määritä etäbackend",
-    "use_other_computer": "Käytä VoiceCheap Local:tä toisella tietokoneella",
+    "use_other_computer": "Käytä VoiceCheapStudio:tä toisella tietokoneella",
     "help_label": "Asennusohjelman ohje",
     "help_install": "Asennusopas",
     "help_troubleshooting": "Vianmääritys",

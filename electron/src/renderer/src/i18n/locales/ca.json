@@ -336,7 +336,7 @@
     "entries_count_many": "{{count}} entrades"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Canvia al tema lleuger",
@@ -346,7 +346,7 @@
     "toast_model_unloaded": "· model descarregat",
     "toast_flush_failed": "Ha fallat el buidatge: {{message}}",
     "not_found_title": "No s' ha trobat",
-    "not_found_body": "Aquesta adreça no coincideix amb cap pàgina de VoiceCheap Local."
+    "not_found_body": "Aquesta adreça no coincideix amb cap pàgina de VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Activitat de l’API",
@@ -2619,7 +2619,7 @@
   "setup": {
     "drive_space": "{{free}} GiB lliure · {{needed}} GiB necessari",
     "usage_stats": "Estadístiques d’ús anònimes",
-    "welcome_title": "Benvingut a VoiceCheap Local",
+    "welcome_title": "Benvingut a VoiceCheapStudio",
     "welcome_runtime": "Baixeu l' execució local (diversos GB) per a començar. Podeu afegir models de veu més tard.",
     "reports_summary": "Comparteix informes tècnics d’errors amb Supermetry.",
     "analytics_summary": "Comparteix estadístiques anònimes d’ús i configuració.",
@@ -2652,7 +2652,7 @@
     "hardware_cpu_explicit": "CPU construcció (estableix- ho vostè)",
     "use_detected_build": "Utilitzeu la construcció GPU en comptes d' això",
     "configure_remote": "Configura el dorsal remot",
-    "use_other_computer": "Utilitzeu VoiceCheap Local en un altre ordinador",
+    "use_other_computer": "Utilitzeu VoiceCheapStudio en un altre ordinador",
     "help_label": "Ajuda de configuració",
     "help_install": "Guia d' instal· lació",
     "help_troubleshooting": "Solució de problemes",

@@ -1827,13 +1827,13 @@
     "toast_flushed": "Очищено — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· модель ненавантажена",
     "toast_flush_failed": "Помилка очищення: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Розробка",
     "switch_to_light": "Переключитися на світлу тему",
     "switch_to_dark": "Переключитися на темну тему",
     "not_found_title": "Сторінку не знайдено",
-    "not_found_body": "Ця адреса не відповідає жодній сторінці VoiceCheap Local."
+    "not_found_body": "Ця адреса не відповідає жодній сторінці VoiceCheapStudio."
   },
   "stories": {
     "title": "Редактор історій",
@@ -2552,7 +2552,7 @@
   "setup": {
     "drive_space": "Вільно {{free}} ГіБ · потрібно {{needed}} ГіБ",
     "usage_stats": "Анонімна статистика використання",
-    "welcome_title": "Вітаємо у VoiceCheap Local",
+    "welcome_title": "Вітаємо у VoiceCheapStudio",
     "welcome_runtime": "Для початку завантажте локальне середовище виконання (кілька ГБ). Голосові моделі можна додати пізніше.",
     "reports_summary": "Надсилати звіти про технічні збої до Supermetry.",
     "analytics_summary": "Ділитися анонімною статистикою використання й налаштування.",
@@ -2585,7 +2585,7 @@
     "hardware_cpu_explicit": "Збірка для CPU (обрана вами)",
     "use_detected_build": "Використати версію для GPU",
     "configure_remote": "Налаштувати віддалений сервер",
-    "use_other_computer": "Використовувати VoiceCheap Local на іншому комп’ютері",
+    "use_other_computer": "Використовувати VoiceCheapStudio на іншому комп’ютері",
     "help_label": "Допомога з налаштуванням",
     "help_install": "Посібник із встановлення",
     "help_troubleshooting": "Усунення несправностей",

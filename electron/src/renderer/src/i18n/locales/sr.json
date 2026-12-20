@@ -336,7 +336,7 @@
     "entries_count_few": "{{count}} уноса"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Пребацивање на светлу тему",
@@ -346,7 +346,7 @@
     "toast_model_unloaded": "· модел је искуцан",
     "toast_flush_failed": "Флеш није успео: {{message}}",
     "not_found_title": "Није пронађено",
-    "not_found_body": "Ова адреса не одговара ни једној страници у VoiceCheap Local."
+    "not_found_body": "Ова адреса не одговара ни једној страници у VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Активност API-ја",
@@ -2619,7 +2619,7 @@
   "setup": {
     "drive_space": "{{free}} GiB слободно · {{needed}} GiB потребно",
     "usage_stats": "Анонимна статистика коришћења",
-    "welcome_title": "Добродошли у VoiceCheap Local",
+    "welcome_title": "Добродошли у VoiceCheapStudio",
     "welcome_runtime": "Преузмите локално извршно окружење (неколико GB) да бисте почели. Модели гласова могу се додати касније.",
     "reports_summary": "Шаљите техничке извештаје о проблемима услузи Supermetry.",
     "analytics_summary": "Шаљите анонимне статистичке податке о коришћењу и почетном подешавању.",
@@ -2652,7 +2652,7 @@
     "hardware_cpu_explicit": "CPU изгради (поставите ви)",
     "use_detected_build": "Уместо тога, користите GPU изградњу",
     "configure_remote": "Постави удаљени позадински програм",
-    "use_other_computer": "Уместо тога, користи VoiceCheap Local на другом рачунару",
+    "use_other_computer": "Уместо тога, користи VoiceCheapStudio на другом рачунару",
     "help_label": "Помога за подешавање",
     "help_install": "Водич за инсталацију",
     "help_troubleshooting": "Решавање проблема",

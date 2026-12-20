@@ -332,7 +332,7 @@
     "context_before": "antes de {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Cambia ao tema claro",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· modelo descargado",
     "toast_flush_failed": "Fallou a descarga: {{message}}",
     "not_found_title": "Non se atopou a páxina",
-    "not_found_body": "Este enderezo non coincide con ningunha páxina de VoiceCheap Local."
+    "not_found_body": "Este enderezo non coincide con ningunha páxina de VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Actividade da API",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB libres · {{needed}} GiB necesarios",
     "usage_stats": "Estatísticas de uso anónimas",
-    "welcome_title": "Benvido a VoiceCheap Local",
+    "welcome_title": "Benvido a VoiceCheapStudio",
     "welcome_runtime": "Descarga o ambiente de execución local (varios GB) para comezar. Podes engadir modelos de voz máis adiante.",
     "reports_summary": "Compartir informes de erros técnicos con Supermetry.",
     "analytics_summary": "Compartir estatísticas anónimas de uso e configuración.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "Versión CPU (escollida por ti)",
     "use_detected_build": "Usar a versión para GPU",
     "configure_remote": "Configurar o servidor remoto",
-    "use_other_computer": "Usar VoiceCheap Local noutro ordenador",
+    "use_other_computer": "Usar VoiceCheapStudio noutro ordenador",
     "help_label": "Axuda coa configuración",
     "help_install": "Guía de instalación",
     "help_troubleshooting": "Solución de problemas",

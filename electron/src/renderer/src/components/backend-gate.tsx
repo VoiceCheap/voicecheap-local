@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AppWordmark } from '@/components/app-wordmark';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import { Button } from '@/components/ui/button';
 import { SetupDownloadNotice } from './setup-download-notice';
@@ -365,7 +366,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
         <div className="flex min-h-[52px] min-w-0 flex-wrap items-center gap-x-2">
           <img src={brandIcon} alt="" className="size-6 shrink-0" />
           <span className="whitespace-nowrap text-sm font-medium tracking-tight @max-[14rem]:sr-only">
-            {t('app.name')}
+            <AppWordmark />
           </span>
           {!welcome && (
             <div className="min-w-0 @max-[28rem]:order-last @max-[28rem]:w-full @max-[28rem]:pb-1">

@@ -1816,13 +1816,13 @@
     "toast_flushed": "Vidé — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· modèle déchargé",
     "toast_flush_failed": "Échec du rinçage : {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Développement",
     "switch_to_light": "Passer au thème clair",
     "switch_to_dark": "Passer au thème sombre",
     "not_found_title": "Page introuvable",
-    "not_found_body": "Cette adresse ne correspond à aucune page de VoiceCheap Local."
+    "not_found_body": "Cette adresse ne correspond à aucune page de VoiceCheapStudio."
   },
   "stories": {
     "title": "Éditeur d'histoires",
@@ -2532,7 +2532,7 @@
   "setup": {
     "drive_space": "{{free}} Gio libres · {{needed}} Gio requis",
     "usage_stats": "Statistiques d’utilisation anonymes",
-    "welcome_title": "Bienvenue dans VoiceCheap Local",
+    "welcome_title": "Bienvenue dans VoiceCheapStudio",
     "welcome_runtime": "Installez le moteur (plusieurs Go). Vous pourrez ajouter vos voix plus tard.",
     "reports_summary": "Partager les rapports d’erreurs techniques avec Supermetry.",
     "analytics_summary": "Partager des statistiques anonymes sur l’utilisation et l’installation.",
@@ -2565,7 +2565,7 @@
     "hardware_cpu_explicit": "Version CPU (choisie par vous)",
     "use_detected_build": "Utiliser plutôt la version GPU",
     "configure_remote": "Connecter un serveur",
-    "use_other_computer": "Utiliser VoiceCheap Local sur un autre ordinateur",
+    "use_other_computer": "Utiliser VoiceCheapStudio sur un autre ordinateur",
     "help_label": "Aide à l’installation",
     "help_install": "Guide d’installation",
     "help_troubleshooting": "Dépannage",

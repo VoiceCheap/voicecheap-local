@@ -340,7 +340,7 @@
     "entries_count_many": "{{count}} položky"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Prepnutie na svetlý motív",
@@ -350,7 +350,7 @@
     "toast_model_unloaded": "· model vyložený",
     "toast_flush_failed": "Zlyhanie splachovania: {{message}}",
     "not_found_title": "Stránka nebola nájdená",
-    "not_found_body": "Táto adresa nezodpovedá žiadnej stránke v VoiceCheap Local."
+    "not_found_body": "Táto adresa nezodpovedá žiadnej stránke v VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Aktivita API",
@@ -2639,7 +2639,7 @@
   "setup": {
     "drive_space": "{{free}} GiB voľný · {{needed}} GiB potrebný",
     "usage_stats": "Anonymné štatistiky používania",
-    "welcome_title": "Vitajte na VoiceCheap Local",
+    "welcome_title": "Vitajte na VoiceCheapStudio",
     "welcome_runtime": "Stiahnite si lokálny runtime (several GB) a začnite. Môžete pridať hlasové modely neskôr.",
     "reports_summary": "Odosielať technické hlásenia o zlyhaniach službe Supermetry.",
     "analytics_summary": "Odosielať anonymné štatistiky používania a úvodného nastavenia.",
@@ -2672,7 +2672,7 @@
     "hardware_cpu_explicit": "CPU build (nastavené vami)",
     "use_detected_build": "Použite namiesto toho zostavu GPU",
     "configure_remote": "Nastavenie vzdialeného backendu",
-    "use_other_computer": "Použite VoiceCheap Local na inom počítači",
+    "use_other_computer": "Použite VoiceCheapStudio na inom počítači",
     "help_label": "Pomocník pre nastavenie",
     "help_install": "Sprievodca inštaláciou",
     "help_troubleshooting": "Riešenie problémov",

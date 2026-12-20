@@ -1805,13 +1805,13 @@
     "toast_flushed": "Dibilas — RAM {{ram}}G · VRAM {{vram}}G{{unloaded}}",
     "toast_model_unloaded": "· model dibongkar",
     "toast_flush_failed": "Gagal menyiram: {{message}}",
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Pengembangan",
     "switch_to_light": "Beralih ke tema terang",
     "switch_to_dark": "Beralih ke tema gelap",
     "not_found_title": "Halaman tidak ditemukan",
-    "not_found_body": "Alamat ini tidak cocok dengan halaman mana pun di VoiceCheap Local."
+    "not_found_body": "Alamat ini tidak cocok dengan halaman mana pun di VoiceCheapStudio."
   },
   "stories": {
     "title": "Editor Cerita",
@@ -2512,7 +2512,7 @@
   "setup": {
     "drive_space": "{{free}} GiB tersedia · perlu {{needed}} GiB",
     "usage_stats": "Statistik penggunaan anonim",
-    "welcome_title": "Selamat datang di VoiceCheap Local",
+    "welcome_title": "Selamat datang di VoiceCheapStudio",
     "welcome_runtime": "Unduh runtime lokal (beberapa GB) untuk memulai. Model suara dapat ditambahkan nanti.",
     "reports_summary": "Bagikan laporan kegagalan teknis dengan Supermetry.",
     "analytics_summary": "Bagikan statistik penggunaan dan penyiapan secara anonim.",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "Versi CPU (pilihan Anda)",
     "use_detected_build": "Gunakan versi GPU",
     "configure_remote": "Siapkan backend jarak jauh",
-    "use_other_computer": "Gunakan VoiceCheap Local di komputer lain",
+    "use_other_computer": "Gunakan VoiceCheapStudio di komputer lain",
     "help_label": "Bantuan penyiapan",
     "help_install": "Panduan instalasi",
     "help_troubleshooting": "Pemecahan masalah",

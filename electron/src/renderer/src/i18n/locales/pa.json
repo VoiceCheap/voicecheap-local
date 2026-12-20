@@ -332,7 +332,7 @@
     "context_before": "{{words}} ਤੋਂ ਪਹਿਲਾਂ"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "ਹਲਕਾ ਥੀਮ ਬਦਲੋ",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· ਮਾਡਲ ਅਣਲੋਡ",
     "toast_flush_failed": "ਫਲਾਸ਼ ਫੇਲ੍ਹ: {{message}}",
     "not_found_title": "ਫਾਇਲ ਨਹੀਂ ਲੱਭੀ",
-    "not_found_body": "ਇਹ ਐਡਰੈੱਸ VoiceCheap Localਵਿੱਚ ਕਿਸੇ ਸਫ਼ੇ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ ।"
+    "not_found_body": "ਇਹ ਐਡਰੈੱਸ VoiceCheapStudioਵਿੱਚ ਕਿਸੇ ਸਫ਼ੇ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ ।"
   },
   "nav": {
     "api_activity": "API ਸਰਗਰਮੀ",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB ਮੁਫ਼ਤ · {{needed}} GiB ਲੋੜੀਦਾ",
     "usage_stats": "ਵਰਤੋਂ ਦੇ ਅਗਿਆਤ ਅੰਕੜੇ",
-    "welcome_title": "VoiceCheap Local ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ",
+    "welcome_title": "VoiceCheapStudio ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ",
     "welcome_runtime": "ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਲੋਕਲ ਰਨਟਾਈਮ (ਕਈ GB) ਡਾਊਨਲੋਡ ਕਰੋ । ਤੁਸੀਂ ਬਾਅਦ ਵਿੱਚ ਆਵਾਜ਼ ਮਾਡਲ ਸ਼ਾਮਲ ਕਰ ਸਕਦੇ ਹੋ ।",
     "reports_summary": "ਤਕਨੀਕੀ ਖ਼ਰਾਬੀਆਂ ਦੀਆਂ ਰਿਪੋਰਟਾਂ Supermetry ਨਾਲ ਸਾਂਝੀਆਂ ਕਰੋ।",
     "analytics_summary": "ਵਰਤੋਂ ਅਤੇ ਸੈੱਟਅੱਪ ਦੇ ਅਗਿਆਤ ਅੰਕੜੇ ਸਾਂਝੇ ਕਰੋ।",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU ਬਿਲਡ (ਤੁਹਾਡੇ ਵਲੋਂ ਸੈੱਟ)",
     "use_detected_build": "ਇਸ ਦੀ ਬਜਾਏ GPU ਬਿਲਡ ਵਰਤੋਂ",
     "configure_remote": "ਰਿਮੋਟ ਬੈਕਐਂਡ ਸੈੱਟਅੱਪ",
-    "use_other_computer": "ਇਸ ਦੀ ਬਜਾਏ ਹੋਰ ਕੰਪਿਊਟਰ ਉੱਤੇ VoiceCheap Local ਵਰਤੋਂ",
+    "use_other_computer": "ਇਸ ਦੀ ਬਜਾਏ ਹੋਰ ਕੰਪਿਊਟਰ ਉੱਤੇ VoiceCheapStudio ਵਰਤੋਂ",
     "help_label": "ਸੈੱਟਅੱਪ ਮੱਦਦ",
     "help_install": "ਇੰਸਟਾਲ ਗਾਈਡ",
     "help_troubleshooting": "ਗਲਤੀ ਹੱਲ਼",

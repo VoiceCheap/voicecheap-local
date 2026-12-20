@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import types
+import wave
 from unittest.mock import Mock
 
 import pytest
@@ -66,7 +67,81 @@ def test_file_only_preview_preserves_the_explicit_opt_out(monkeypatch, tmp_path,
     output = tmp_path / 'take.wav'
     monkeypatch.setattr(sys, 'argv', [str(module.__file__), '--no-upgrade', '-o', str(output)])
     assert module.main() == 0
-    render.assert_called_once_with(output, install_model=False, no_upgrade=True)
+    render.assert_called_once_with(output, install_model=False, no_upgrade=True, text=module.SAMPLE,
+                                   json_output=False, include_upgrade=False, timeout=600)
+
+
+def test_own_script_reaches_the_local_renderer(first_voice, monkeypatch, tmp_path):
+    script = tmp_path / "voice over.txt"
+    script.write_text("Let’s start here.", encoding="utf-8-sig")
+    output = tmp_path / "audio.wav"
+    render = Mock(return_value=0)
+    monkeypatch.setattr(first_voice, "render_voice", render)
+    monkeypatch.setattr(sys, "argv", ["first_voice.py", "--text-file", str(script), "--json",
+                                       "--include-upgrade", "-o", str(output), "--timeout", "900"])
+    assert first_voice.main() == 0
+    render.assert_called_once_with(output, install_model=False, no_upgrade=False, text="Let’s start here.",
+                                   json_output=True, include_upgrade=True, timeout=900)
+
+
+def test_offer_follows_verification_and_survives_interrupted_output(first_voice, monkeypatch, tmp_path, capsys):
+    monkeypatch.syspath_prepend(str(ROOT / "cli"))
+    monkeypatch.setenv("VOICECHEAP_LOCAL_CONFIG", str(tmp_path / "config.json"))
+    monkeypatch.delenv("VOICECHEAP_LOCAL_NO_UPGRADE", raising=False)
+    marker = tmp_path / "upgrade-shown"
+    audio = tmp_path / "sample.wav"
+    flags = dict(json_output=True, include_upgrade=True, no_upgrade=False)
+    with wave.open(str(audio), "wb") as stream:
+        stream.setparams((1, 2, 24000, 0, "NONE", "NONE"))
+        stream.writeframes(b"\x00\x40" * 24000)
+    complete = audio.read_bytes()
+    audio.write_bytes(complete[:-10])
+    with pytest.raises(SystemExit, match="Incomplete"):
+        first_voice._publish_voice(audio, **flags)
+    assert not marker.exists()
+    assert not capsys.readouterr().out
+    audio.write_bytes(complete)
+    with monkeypatch.context() as broken:
+        broken.setattr(first_voice, "print", Mock(side_effect=BrokenPipeError), raising=False)
+        with pytest.raises(BrokenPipeError):
+            first_voice._publish_voice(audio, **flags)
+    assert not marker.exists()
+    first_voice._publish_voice(audio, **flags)
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["optional_upgrade"]["paid"] and receipt["duration_seconds"] == 1
+    first_voice._publish_voice(audio, **flags)
+    assert "optional_upgrade" not in json.loads(capsys.readouterr().out)
+    assert marker.exists()
+
+
+@pytest.mark.parametrize("data", [b"", b"  \n", b"\xff", b"\x00content"])
+def test_invalid_scripts_stop_before_model_install(first_voice, monkeypatch, tmp_path, data):
+    script = tmp_path / "draft.txt"
+    script.write_bytes(data)
+    render = Mock()
+    monkeypatch.setattr(first_voice, "render_voice", render)
+    monkeypatch.setattr(sys, "argv", ["first_voice.py", "--text-file", str(script), "--install-model",
+                                       "-o", str(tmp_path / "audio.wav")])
+    with pytest.raises(SystemExit) as exc:
+        first_voice.main()
+    assert exc.value.code == 2
+    render.assert_not_called()
+    assert list(tmp_path.iterdir()) == [script]
+
+
+def test_preview_never_needs_or_echoes_a_script(tmp_path):
+    command = [sys.executable, "-S", str(ROOT / "scripts" / "first_voice.py")]
+    preview = subprocess.run([*command, "--text-file", "never-open.txt", "--json"],
+                             cwd=tmp_path, check=True, capture_output=True)
+    plan = json.loads(preview.stdout)
+    assert plan["input"] == "script"
+    assert plan["model_download_mb"] == 82 and "several GB" in plan["runtime"]
+    assert b"never-open" not in preview.stdout
+    assert b"optional_upgrade" not in preview.stdout
+    assert not list(tmp_path.iterdir())
+    for flags in (["--include-upgrade"], ["--json", "--include-upgrade", "--no-upgrade"], ["--timeout", "0"]):
+        error = subprocess.run([*command, *flags], cwd=tmp_path, capture_output=True)
+        assert error.returncode == 2
 
 
 @pytest.mark.parametrize("winerror, failures, attempts", [(32, 1, 2), (33, 8, 7), (5, 1, 1)])

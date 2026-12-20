@@ -2,31 +2,68 @@
 # /// script
 # dependencies = ["pillow>=12.1.0", "resvg-py==0.5.0"]
 # ///
-"""Regenerate every raster brand icon from the canonical docs/logo.svg.
+"""Regenerate every raster brand icon from the supplied VoiceCheapStudio emblem.
 
-Run after changing the mark: uv run scripts/render_brand_icons.py
+With cached dependencies: uv run --offline scripts/render_brand_icons.py
 resvg rasterizes the SVG on any OS; the macOS ICNS needs iconutil, so it is
 rebuilt only on macOS.
 """
+import hashlib
 import io
 import pathlib
 import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
 import resvg_py
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs/logo.svg"
+SOURCE = ROOT / "electron/public/favicon.svg"
 ICONS = ROOT / "electron/build/icons"
 ICO_SIZES = [16, 24, 32, 48, 64, 256]
-RECORDING = (0xEF, 0x44, 0x44, 255)
+EMBLEM = SOURCE.parent / "brand/emblem-light.svg"
 
 
-def rasterize(svg):
-    png = resvg_py.svg_to_bytes(svg_string=svg.read_text(), width=1024, height=1024)
+def write_artwork() -> str:
+    root = ET.parse(EMBLEM).getroot()
+    paths = [path.attrib["d"] for path in root.findall(".//{*}path")]
+    digest = hashlib.sha256("\n".join(paths).encode()).hexdigest()
+    if (root.get("viewBox") != "0 0 830 478.04" or len(paths) != 2 or
+            digest != "05dc3bd4e8b87f3f1e5e61f343b33ca7062d6ae61cc840e6f68080f467a70057"):
+        raise ValueError("Expected the two original VoiceCheapStudio emblem paths")
+
+    # Centre the original curves with just over 1/4 of their height clear on each side.
+    artwork = "\n".join(f'    <path d="{d}"/>' for d in paths)
+    header = '''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>VoiceCheapStudio</title>
+'''
+    tile = header + f'''  <rect x="1" y="1" width="126" height="126" rx="28" fill="#09090b"/>
+  <g transform="translate(15.445 36.03466) scale(.117)" fill="#f7f7f7">
+{artwork}
+  </g>
+'''
+    SOURCE.write_text(tile + "</svg>\n", encoding="utf-8")
+
+    # macOS tints the alpha mask. Keep the same curves in both states and
+    # leave transparent space between the lower stroke and the recording dot.
+    mask = header + f'''  <g transform="translate(9.22 22.5) scale(.132)" fill="#ffffff">
+{artwork}
+  </g>
+'''
+    dot = '  <circle cx="110" cy="110" r="16" fill="#ffffff"/>\n'
+    (ICONS / "trayTemplate.svg").write_text(mask + "</svg>\n", encoding="utf-8")
+    (ICONS / "trayRecordingTemplate.svg").write_text(mask + dot + "</svg>\n", encoding="utf-8")
+
+    # Windows and Linux use a full-color 32 px tile with an 8 px badge.
+    badge = '  <circle cx="105" cy="105" r="16" fill="#ef4444" stroke="#f7f7f7" stroke-width="4"/>\n'
+    return tile + badge + "</svg>\n"
+
+
+def rasterize(svg: str, size: int = 1024):
+    png = resvg_py.svg_to_bytes(svg_string=svg, width=size, height=size)
     return Image.open(io.BytesIO(bytes(png))).convert("RGBA")
 
 
@@ -47,13 +84,6 @@ def macos_master(master):
     return canvas
 
 
-def recording(master):
-    # The tray shows capture state with a red dot over the mark's lower right.
-    icon = scaled(master, 128)
-    ImageDraw.Draw(icon).ellipse((40, 40, 124, 124), fill=RECORDING, outline=(255, 255, 255, 255), width=6)
-    return icon.resize((32, 32), Image.LANCZOS)
-
-
 def icns(master, work, target):
     iconset = work / "icon.iconset"
     iconset.mkdir()
@@ -64,14 +94,16 @@ def icns(master, work, target):
 
 
 def main():
-    master = rasterize(SOURCE)
-    scaled(master, 512).save(ROOT / "docs/logo.png")
-    scaled(master, 256).save(ROOT / "docs/logo-256.png")
+    recording = write_artwork()
+    master = rasterize(SOURCE.read_text(encoding="utf-8"))
     scaled(master, 512).save(ICONS / "icon.png")
     scaled(master, 32).save(ICONS / "32x32.png")
     mac = macos_master(master)
-    scaled(mac, 512).save(ICONS / "icon-macos.png")
-    recording(master).save(ICONS / "tray-recording.png")
+    mac.save(ICONS / "icon-macos.png")
+    scaled(rasterize(recording), 32).save(ICONS / "tray-recording.png")
+    for template in ("trayTemplate", "trayRecordingTemplate"):
+        svg = (ICONS / f"{template}.svg").read_text(encoding="utf-8")
+        rasterize(svg, 40).save(ICONS / f"{template}.png")
     master.save(ICONS / "icon.ico", sizes=[(size, size) for size in ICO_SIZES])
     if sys.platform == "darwin" and shutil.which("iconutil"):
         with tempfile.TemporaryDirectory() as tmp:

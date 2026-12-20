@@ -332,7 +332,7 @@
     "context_before": "kabla ya {{words}}"
   },
   "app": {
-    "name": "VoiceCheap Local",
+    "name": "VoiceCheapStudio",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "Badilisha kwa mandhari nyepesi",
@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· mfano unloaded",
     "toast_flush_failed": "Kutoka kwa Wakristo: {{message}}",
     "not_found_title": "Sikupatikana",
-    "not_found_body": "Anwani hii hailinganishi ukurasa wowote katika VoiceCheap Local."
+    "not_found_body": "Anwani hii hailinganishi ukurasa wowote katika VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Shughuli za API",
@@ -2599,7 +2599,7 @@
   "setup": {
     "drive_space": "{{free}} GiB bure · {{needed}} GiB inahitajika",
     "usage_stats": "Takwimu za matumizi zisizokutambulisha",
-    "welcome_title": "Kukaribisha kwa VoiceCheap Local",
+    "welcome_title": "Kukaribisha kwa VoiceCheapStudio",
     "welcome_runtime": "Pakua runtime mitaa (katika GB) kuanza. Unaweza kuongeza sauti mifano baadaye.",
     "reports_summary": "Tuma ripoti za kiufundi kuhusu hitilafu kwa Supermetry.",
     "analytics_summary": "Tuma takwimu za matumizi na usanidi zisizokutambulisha.",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU kujenga (kuwekwa na wewe)",
     "use_detected_build": "Matumizi ya GPU kujenga badala",
     "configure_remote": "Kuanzisha mbali backend",
-    "use_other_computer": "Matumizi VoiceCheap Local kwenye kompyuta nyingine badala",
+    "use_other_computer": "Matumizi VoiceCheapStudio kwenye kompyuta nyingine badala",
     "help_label": "Kuanzisha msaada",
     "help_install": "Mwongozo wa usakinishaji",
     "help_troubleshooting": "Kutatua matatizo",

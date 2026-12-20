@@ -4,6 +4,7 @@ import { SetupRecovery } from './setup-recovery';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { AppWordmark } from '@/components/app-wordmark';
 import { Button } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
 import type { PreflightReport } from '@shared/api/setup-types';
@@ -101,7 +102,9 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
         )}
       >
         <img src={brandIcon} alt="" className="size-6" />
-        <h1 className="min-w-0 truncate text-sm font-medium">{t('app.name')}</h1>
+        <h1 className="min-w-0 truncate text-sm font-medium">
+          <AppWordmark />
+        </h1>
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <nav className="grid shrink-0 grid-cols-2 gap-1 border-b border-border/50 bg-sidebar p-3 md:flex md:w-48 md:flex-col md:border-r md:border-b-0">
