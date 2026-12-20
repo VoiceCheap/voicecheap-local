@@ -1811,7 +1811,7 @@
     "switch_to_light": "Açık temaya geç",
     "switch_to_dark": "Koyu temaya geç",
     "not_found_title": "Sayfa bulunamadı",
-    "not_found_body": "Bu adres VoiceCheap Local'daki hiçbir sayfayla eşleşmiyor."
+    "not_found_body": "Bu adres VoiceCheapStudio'daki hiçbir sayfayla eşleşmiyor."
   },
   "stories": {
     "title": "Hikaye Düzenleyici",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU sürümü (sizin ayarınız)",
     "use_detected_build": "Bunun yerine GPU sürümünü kullan",
     "configure_remote": "Uzak sunucuyu ayarla",
-    "use_other_computer": "Bunun yerine VoiceCheap Local'yu başka bir bilgisayarda kullan",
+    "use_other_computer": "Bunun yerine VoiceCheapStudio'yu başka bir bilgisayarda kullan",
     "help_label": "Kurulum yardımı",
     "help_install": "Kurulum kılavuzu",
     "help_troubleshooting": "Sorun giderme",

@@ -1833,7 +1833,7 @@
     "switch_to_light": "Przełącz na jasny motyw",
     "switch_to_dark": "Przełącz na ciemny motyw",
     "not_found_title": "Nie znaleziono strony",
-    "not_found_body": "Ten adres nie pasuje do żadnej strony w VoiceCheap Local."
+    "not_found_body": "Ten adres nie pasuje do żadnej strony w VoiceCheapStudio."
   },
   "stories": {
     "title": "Redaktor opowiadań",
@@ -2585,7 +2585,7 @@
     "hardware_cpu_explicit": "Wersja CPU (ustawiona przez Ciebie)",
     "use_detected_build": "Użyj zamiast tego wersji GPU",
     "configure_remote": "Skonfiguruj zdalny serwer",
-    "use_other_computer": "Użyj VoiceCheap Local na innym komputerze",
+    "use_other_computer": "Użyj VoiceCheapStudio na innym komputerze",
     "help_label": "Pomoc w konfiguracji",
     "help_install": "Instrukcja instalacji",
     "help_troubleshooting": "Rozwiązywanie problemów",

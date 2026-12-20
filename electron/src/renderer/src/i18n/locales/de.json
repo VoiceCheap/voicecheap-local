@@ -1811,7 +1811,7 @@
     "switch_to_light": "Wechseln Sie zum Lichtthema",
     "switch_to_dark": "Wechseln Sie zum dunklen Thema",
     "not_found_title": "Seite nicht gefunden",
-    "not_found_body": "Diese Adresse passt zu keiner Seite in VoiceCheap Local."
+    "not_found_body": "Diese Adresse passt zu keiner Seite in VoiceCheapStudio."
   },
   "stories": {
     "title": "Story-Editor",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU-Version (von dir festgelegt)",
     "use_detected_build": "Stattdessen die GPU-Version verwenden",
     "configure_remote": "Remote-Backend einrichten",
-    "use_other_computer": "VoiceCheap Local stattdessen auf einem anderen Computer verwenden",
+    "use_other_computer": "VoiceCheapStudio stattdessen auf einem anderen Computer verwenden",
     "help_label": "Hilfe zur Einrichtung",
     "help_install": "Installationsanleitung",
     "help_troubleshooting": "Fehlerbehebung",

@@ -1811,7 +1811,7 @@
     "switch_to_light": "लाइट थीम पर स्विच करें",
     "switch_to_dark": "डार्क थीम पर स्विच करें",
     "not_found_title": "पेज नहीं मिला",
-    "not_found_body": "यह पता VoiceCheap Local के किसी पेज से मेल नहीं खाता।"
+    "not_found_body": "यह पता VoiceCheapStudio के किसी पेज से मेल नहीं खाता।"
   },
   "stories": {
     "title": "कहानियाँ संपादक",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU संस्करण (आपके चुनाव से)",
     "use_detected_build": "इसके बजाय GPU बिल्ड इस्तेमाल करें",
     "configure_remote": "रिमोट बैकएंड सेट अप करें",
-    "use_other_computer": "इसके बजाय VoiceCheap Local को किसी दूसरे कंप्यूटर पर इस्तेमाल करें",
+    "use_other_computer": "इसके बजाय VoiceCheapStudio को किसी दूसरे कंप्यूटर पर इस्तेमाल करें",
     "help_label": "सेटअप सहायता",
     "help_install": "इंस्टॉल गाइड",
     "help_troubleshooting": "समस्या निवारण",

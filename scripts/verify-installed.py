@@ -175,7 +175,8 @@ def main():
                 # six-second demo again. Check the actual installed CLI result.
                 result = json.loads(first.stdout)
                 if (Path(result['output']) != output or result['bytes'] != output.stat().st_size
-                        or not 1 < result['duration_seconds'] < 4 or script in first.stdout
+                        or not 1 < result['duration_seconds'] < 4
+                        or script.decode('utf-8') in json.dumps(result, ensure_ascii=False)
                         or result.get('optional_upgrade', {}).get('paid') is not True):
                     raise RuntimeError('Invalid first script delivery or missing paid option.')
             offers = (first.stdout + first.stderr).count(b'utm_source=voicecheap_local')

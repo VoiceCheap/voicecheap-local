@@ -117,6 +117,20 @@ class LocalTest(unittest.TestCase):
         self.dub = ['dub', 'run', 'input.mp4', '-o', 'out.mp4']
         self.voice = ['voiceover', '--voice', 'Narrator', 'read this']
 
+    def test_one_shot_voice_refuses_an_unrelated_healthy_listener_before_sending_text(self):
+        destination = self.work / 'private.wav'
+        with backend(job()) as (url, calls):
+            result = self.cli('voiceover', '--voice', 'Narrator', 'Private first line',
+                              '-o', str(destination), '--json', '--include-upgrade', url=url,
+                              VOICECHEAP_LOCAL_FIRST_VOICE_SECRET='a' * 64)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'wrong_service', result.stderr)
+        self.assertTrue(calls)
+        self.assertTrue(all(method == 'GET' and path == '/health' and not body
+                            for method, path, _, body in calls))
+        self.assertFalse(destination.exists())
+        self.assertFalse(self.marker.exists())
+
     def cli(self, *argv, url=None, **options):
         env = self.env | options
         if url:

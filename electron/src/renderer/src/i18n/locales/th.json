@@ -1811,7 +1811,7 @@
     "switch_to_light": "เปลี่ยนเป็นธีมสว่าง",
     "switch_to_dark": "เปลี่ยนเป็นธีมสีเข้ม",
     "not_found_title": "ไม่พบหน้า",
-    "not_found_body": "ที่อยู่นี้ไม่ตรงกับหน้าใดใน VoiceCheap Local"
+    "not_found_body": "ที่อยู่นี้ไม่ตรงกับหน้าใดใน VoiceCheapStudio"
   },
   "stories": {
     "title": "ตัวแก้ไขเรื่องราว",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "รุ่น CPU (ตามที่คุณตั้งไว้)",
     "use_detected_build": "ใช้เวอร์ชัน GPU แทน",
     "configure_remote": "ตั้งค่าแบ็กเอนด์ระยะไกล",
-    "use_other_computer": "ใช้ VoiceCheap Local บนคอมพิวเตอร์เครื่องอื่นแทน",
+    "use_other_computer": "ใช้ VoiceCheapStudio บนคอมพิวเตอร์เครื่องอื่นแทน",
     "help_label": "ความช่วยเหลือในการตั้งค่า",
     "help_install": "คู่มือการติดตั้ง",
     "help_troubleshooting": "การแก้ไขปัญหา",

@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· ಮಾದರಿಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಿಲ್ಲ",
     "toast_flush_failed": "ಶುದ್ಧೀಕರಣ ವಿಫಲಗೊಂಡಿದೆ: {{message}}",
     "not_found_title": "ಪುಟವು ಕಂಡುಬಂದಿಲ್ಲ",
-    "not_found_body": "ಈ ವಿಳಾಸವು VoiceCheap Localರಲ್ಲಿ ಯಾವುದೆ ಪುಟಕ್ಕೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ."
+    "not_found_body": "ಈ ವಿಳಾಸವು VoiceCheapStudioರಲ್ಲಿ ಯಾವುದೆ ಪುಟಕ್ಕೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ."
   },
   "nav": {
     "api_activity": "API ಚಟುವಟಿಕೆ",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU ನಿರ್ಮಿಸು (ನೀವು ನಿಗದಿಗೊಳಿಸಿದ)",
     "use_detected_build": "ಅದರ ಬದಲು GPU ಕಟ್ಟುವಿಕೆಯನ್ನು ಬಳಸು",
     "configure_remote": "ದೂರಸ್ಥ ಬ್ಯಾಕಂಡ್ ಅನ್ನು ಸಂರಚಿಸು",
-    "use_other_computer": "ಬೇರೊಂದು ಗಣಕದಲ್ಲಿ VoiceCheap Local ಅನ್ನು ಬಳಸಿ",
+    "use_other_computer": "ಬೇರೊಂದು ಗಣಕದಲ್ಲಿ VoiceCheapStudio ಅನ್ನು ಬಳಸಿ",
     "help_label": "ಸಂರಚನಾ ಸಹಾಯ",
     "help_install": "ಅನುಸ್ಥಾಪನಾ ಮಾರ್ಗದರ್ಶಿ",
     "help_troubleshooting": "ದೋಷ ನಿವಾರಣೆ",

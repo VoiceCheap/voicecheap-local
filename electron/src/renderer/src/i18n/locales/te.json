@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· నమూనా లోడ్ చేయబడలేదు",
     "toast_flush_failed": "ఫ్లష్ విఫలమైంది: {{message}}",
     "not_found_title": "దొరకలేదు",
-    "not_found_body": "ఈ చిరునామా VoiceCheap Localలో ఏ పేజీని సరిచేయలేదు."
+    "not_found_body": "ఈ చిరునామా VoiceCheapStudioలో ఏ పేజీని సరిచేయలేదు."
   },
   "nav": {
     "api_activity": "API కార్యకలాపాలు",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU బిల్డ్ (మీరు అమర్చినది)",
     "use_detected_build": "GPU బిల్డును వుపయోగించుము",
     "configure_remote": "రిమోట్ బ్యాకెండ్ను అమర్చుము",
-    "use_other_computer": "VoiceCheap Local ను వేరొక కంప్యూటర్‌పై వుపయోగించుము",
+    "use_other_computer": "VoiceCheapStudio ను వేరొక కంప్యూటర్‌పై వుపయోగించుము",
     "help_label": "అమరిక సహాయం",
     "help_install": "సంస్థాపన మార్గదర్శి",
     "help_troubleshooting": "సమస్య పరిష్కారం",

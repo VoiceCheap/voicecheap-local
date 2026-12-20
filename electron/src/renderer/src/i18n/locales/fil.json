@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· modelo unloaded",
     "toast_flush_failed": "Ang paglilinis ay nabigo: {{message}}",
     "not_found_title": "Hindi natagpuan ang pahina",
-    "not_found_body": "Ang address na ito ay hindi tumutugma sa anumang pahina sa VoiceCheap Local."
+    "not_found_body": "Ang address na ito ay hindi tumutugma sa anumang pahina sa VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Aktibidad ng API",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU bumuo (itakda sa pamamagitan ng iyo)",
     "use_detected_build": "Gamitin ang GPU bumuo sa halip",
     "configure_remote": "Magtakda ng remote na server",
-    "use_other_computer": "Gamitin ang VoiceCheap Local sa ibang computer sa halip",
+    "use_other_computer": "Gamitin ang VoiceCheapStudio sa ibang computer sa halip",
     "help_label": "Tulong sa Pag-set up",
     "help_install": "Mag-install ng gabay",
     "help_troubleshooting": "Pagtatanong",

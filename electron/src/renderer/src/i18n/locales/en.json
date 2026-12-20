@@ -342,7 +342,7 @@
     "toast_model_unloaded": " · model unloaded",
     "toast_flush_failed": "Flush failed: {{message}}",
     "not_found_title": "Page not found",
-    "not_found_body": "This address doesn't match any page in VoiceCheap Local."
+    "not_found_body": "This address doesn't match any page in VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "API Activity",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU build (set by you)",
     "use_detected_build": "Use the GPU build instead",
     "configure_remote": "Connect to a server",
-    "use_other_computer": "Use VoiceCheap Local on another computer instead",
+    "use_other_computer": "Use VoiceCheapStudio on another computer instead",
     "help_label": "Setup help",
     "help_install": "Install guide",
     "help_troubleshooting": "Troubleshooting",

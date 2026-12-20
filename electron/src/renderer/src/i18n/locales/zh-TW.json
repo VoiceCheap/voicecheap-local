@@ -1811,7 +1811,7 @@
     "switch_to_light": "切換到淺色主題",
     "switch_to_dark": "切換到深色主題",
     "not_found_title": "找不到頁面",
-    "not_found_body": "此位址不符合 VoiceCheap Local 中的任何頁面。"
+    "not_found_body": "此位址不符合 VoiceCheapStudio 中的任何頁面。"
   },
   "stories": {
     "title": "故事編輯器",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU 版（由你設定）",
     "use_detected_build": "改用 GPU 版本",
     "configure_remote": "設定遠端後端",
-    "use_other_computer": "改為在另一台電腦上使用 VoiceCheap Local",
+    "use_other_computer": "改為在另一台電腦上使用 VoiceCheapStudio",
     "help_label": "安裝說明",
     "help_install": "安裝指南",
     "help_troubleshooting": "疑難排解",

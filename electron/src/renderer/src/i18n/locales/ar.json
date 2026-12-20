@@ -1855,7 +1855,7 @@
     "switch_to_light": "التبديل إلى موضوع الضوء",
     "switch_to_dark": "التبديل إلى المظهر الداكن",
     "not_found_title": "الصفحة غير موجودة",
-    "not_found_body": "هذا العنوان لا يطابق أي صفحة في VoiceCheap Local."
+    "not_found_body": "هذا العنوان لا يطابق أي صفحة في VoiceCheapStudio."
   },
   "stories": {
     "title": "محرر القصص",
@@ -2625,7 +2625,7 @@
     "hardware_cpu_explicit": "إصدار CPU (حسب اختيارك)",
     "use_detected_build": "استخدم إصدار GPU بدلاً من ذلك",
     "configure_remote": "إعداد الخادم البعيد",
-    "use_other_computer": "استخدم VoiceCheap Local على جهاز كمبيوتر آخر بدلاً من ذلك",
+    "use_other_computer": "استخدم VoiceCheapStudio على جهاز كمبيوتر آخر بدلاً من ذلك",
     "help_label": "مساعدة الإعداد",
     "help_install": "دليل التثبيت",
     "help_troubleshooting": "استكشاف الأخطاء وإصلاحها",

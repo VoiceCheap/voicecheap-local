@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import types
+import wave
 from unittest.mock import Mock
 
 import pytest
@@ -81,6 +82,36 @@ def test_own_script_reaches_the_local_renderer(first_voice, monkeypatch, tmp_pat
     assert first_voice.main() == 0
     render.assert_called_once_with(output, install_model=False, no_upgrade=False, text="Let’s start here.",
                                    json_output=True, include_upgrade=True, timeout=900)
+
+
+def test_offer_follows_verification_and_survives_interrupted_output(first_voice, monkeypatch, tmp_path, capsys):
+    monkeypatch.syspath_prepend(str(ROOT / "cli"))
+    monkeypatch.setenv("VOICECHEAP_LOCAL_CONFIG", str(tmp_path / "config.json"))
+    monkeypatch.delenv("VOICECHEAP_LOCAL_NO_UPGRADE", raising=False)
+    marker = tmp_path / "upgrade-shown"
+    audio = tmp_path / "sample.wav"
+    flags = dict(json_output=True, include_upgrade=True, no_upgrade=False)
+    with wave.open(str(audio), "wb") as stream:
+        stream.setparams((1, 2, 24000, 0, "NONE", "NONE"))
+        stream.writeframes(b"\x00\x40" * 24000)
+    complete = audio.read_bytes()
+    audio.write_bytes(complete[:-10])
+    with pytest.raises(SystemExit, match="Incomplete"):
+        first_voice._publish_voice(audio, **flags)
+    assert not marker.exists()
+    assert not capsys.readouterr().out
+    audio.write_bytes(complete)
+    with monkeypatch.context() as broken:
+        broken.setattr(first_voice, "print", Mock(side_effect=BrokenPipeError), raising=False)
+        with pytest.raises(BrokenPipeError):
+            first_voice._publish_voice(audio, **flags)
+    assert not marker.exists()
+    first_voice._publish_voice(audio, **flags)
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["optional_upgrade"]["paid"] and receipt["duration_seconds"] == 1
+    first_voice._publish_voice(audio, **flags)
+    assert "optional_upgrade" not in json.loads(capsys.readouterr().out)
+    assert marker.exists()
 
 
 @pytest.mark.parametrize("data", [b"", b"  \n", b"\xff", b"\x00content"])

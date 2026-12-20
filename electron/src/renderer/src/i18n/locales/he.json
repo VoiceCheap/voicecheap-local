@@ -346,7 +346,7 @@
     "toast_model_unloaded": "מודל פורק",
     "toast_flush_failed": "ניקוי נכשל: {{message}}",
     "not_found_title": "לא נמצא",
-    "not_found_body": "הכתובת הזו לא מתאימה לאף דף בVoiceCheap Local."
+    "not_found_body": "הכתובת הזו לא מתאימה לאף דף בVoiceCheapStudio."
   },
   "nav": {
     "api_activity": "פעילות API",
@@ -2652,7 +2652,7 @@
     "hardware_cpu_explicit": "CPU build (הוקבע על ידיך)",
     "use_detected_build": "השתמש בבניית GPU במקום",
     "configure_remote": "הגדרת שרת מרוחק",
-    "use_other_computer": "השתמש בVoiceCheap Local במחשב אחר במקום",
+    "use_other_computer": "השתמש בVoiceCheapStudio במחשב אחר במקום",
     "help_label": "עזרה בהגדרות",
     "help_install": "מדריך התקנה",
     "help_troubleshooting": "פתרון בעיות",

@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· model ubelastet",
     "toast_flush_failed": "Flush mislykkedes: {{message}}",
     "not_found_title": "Siden blev ikke fundet",
-    "not_found_body": "Denne adresse matcher ikke nogen side i VoiceCheap Local."
+    "not_found_body": "Denne adresse matcher ikke nogen side i VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "API-aktivitet",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU bygge (indstillet af dig)",
     "use_detected_build": "Brug GPU-builden i stedet",
     "configure_remote": "Opsætning af fjernbackend",
-    "use_other_computer": "Brug VoiceCheap Local på en anden computer i stedet",
+    "use_other_computer": "Brug VoiceCheapStudio på en anden computer i stedet",
     "help_label": "Hjælp til opsætning",
     "help_install": "Installationsvejledning",
     "help_troubleshooting": "Fejlfinding",

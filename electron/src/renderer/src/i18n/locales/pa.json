@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· ਮਾਡਲ ਅਣਲੋਡ",
     "toast_flush_failed": "ਫਲਾਸ਼ ਫੇਲ੍ਹ: {{message}}",
     "not_found_title": "ਫਾਇਲ ਨਹੀਂ ਲੱਭੀ",
-    "not_found_body": "ਇਹ ਐਡਰੈੱਸ VoiceCheap Localਵਿੱਚ ਕਿਸੇ ਸਫ਼ੇ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ ।"
+    "not_found_body": "ਇਹ ਐਡਰੈੱਸ VoiceCheapStudioਵਿੱਚ ਕਿਸੇ ਸਫ਼ੇ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ ।"
   },
   "nav": {
     "api_activity": "API ਸਰਗਰਮੀ",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU ਬਿਲਡ (ਤੁਹਾਡੇ ਵਲੋਂ ਸੈੱਟ)",
     "use_detected_build": "ਇਸ ਦੀ ਬਜਾਏ GPU ਬਿਲਡ ਵਰਤੋਂ",
     "configure_remote": "ਰਿਮੋਟ ਬੈਕਐਂਡ ਸੈੱਟਅੱਪ",
-    "use_other_computer": "ਇਸ ਦੀ ਬਜਾਏ ਹੋਰ ਕੰਪਿਊਟਰ ਉੱਤੇ VoiceCheap Local ਵਰਤੋਂ",
+    "use_other_computer": "ਇਸ ਦੀ ਬਜਾਏ ਹੋਰ ਕੰਪਿਊਟਰ ਉੱਤੇ VoiceCheapStudio ਵਰਤੋਂ",
     "help_label": "ਸੈੱਟਅੱਪ ਮੱਦਦ",
     "help_install": "ਇੰਸਟਾਲ ਗਾਈਡ",
     "help_troubleshooting": "ਗਲਤੀ ਹੱਲ਼",

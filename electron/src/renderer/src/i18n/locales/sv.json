@@ -1811,7 +1811,7 @@
     "switch_to_light": "Byt till ljustema",
     "switch_to_dark": "Byt till mörkt tema",
     "not_found_title": "Sidan hittades inte",
-    "not_found_body": "Den här adressen matchar ingen sida i VoiceCheap Local."
+    "not_found_body": "Den här adressen matchar ingen sida i VoiceCheapStudio."
   },
   "stories": {
     "title": "Redaktör för berättelser",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU-version (vald av dig)",
     "use_detected_build": "Använd GPU-versionen i stället",
     "configure_remote": "Konfigurera fjärrserver",
-    "use_other_computer": "Använd VoiceCheap Local på en annan dator i stället",
+    "use_other_computer": "Använd VoiceCheapStudio på en annan dator i stället",
     "help_label": "Hjälp med installationen",
     "help_install": "Installationsguide",
     "help_troubleshooting": "Felsökning",

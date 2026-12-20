@@ -346,7 +346,7 @@
     "toast_model_unloaded": "· model descărcat",
     "toast_flush_failed": "Flush-ul a eșuat: {{message}}",
     "not_found_title": "Pagina nu a fost gasita",
-    "not_found_body": "Această adresă nu corespunde niciunei pagini din VoiceCheap Local."
+    "not_found_body": "Această adresă nu corespunde niciunei pagini din VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Activitatea API",
@@ -2652,7 +2652,7 @@
     "hardware_cpu_explicit": "CPU build (setată de tine)",
     "use_detected_build": "Folosiți în schimb build-ul GPU",
     "configure_remote": "Configurarea backend-ului la distanță",
-    "use_other_computer": "Folosiţi VoiceCheap Local pe un alt computer",
+    "use_other_computer": "Folosiţi VoiceCheapStudio pe un alt computer",
     "help_label": "Ajutor pentru configurare",
     "help_install": "Ghid de instalare",
     "help_troubleshooting": "Depanare",

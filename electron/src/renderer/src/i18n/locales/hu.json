@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· modell kirakodott",
     "toast_flush_failed": "A víztelenítés sikertelen volt: {{message}}",
     "not_found_title": "Az oldal nem található",
-    "not_found_body": "Ez a cím nem egyezik meg egyetlen oldallal sem a VoiceCheap Local-ban."
+    "not_found_body": "Ez a cím nem egyezik meg egyetlen oldallal sem a VoiceCheapStudio-ban."
   },
   "nav": {
     "api_activity": "API-tevékenység",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU build (beállított)",
     "use_detected_build": "Használd a GPU buildet helyette",
     "configure_remote": "Távoli backend beállítása",
-    "use_other_computer": "Használd a VoiceCheap Local-et egy másik számítógépen",
+    "use_other_computer": "Használd a VoiceCheapStudio-et egy másik számítógépen",
     "help_label": "Segítség a telepítéshez",
     "help_install": "Telepítési útmutató",
     "help_troubleshooting": "Hibaelhárítás",

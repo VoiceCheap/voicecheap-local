@@ -1811,7 +1811,7 @@
     "switch_to_light": "Chuyển sang giao diện nhẹ nhàng",
     "switch_to_dark": "Chuyển sang chủ đề tối",
     "not_found_title": "Không tìm thấy trang",
-    "not_found_body": "Địa chỉ này không khớp với trang nào trong VoiceCheap Local."
+    "not_found_body": "Địa chỉ này không khớp với trang nào trong VoiceCheapStudio."
   },
   "stories": {
     "title": "Biên tập truyện",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "Bản CPU (do bạn chọn)",
     "use_detected_build": "Dùng bản GPU thay thế",
     "configure_remote": "Thiết lập máy chủ từ xa",
-    "use_other_computer": "Dùng VoiceCheap Local trên một máy tính khác",
+    "use_other_computer": "Dùng VoiceCheapStudio trên một máy tính khác",
     "help_label": "Trợ giúp thiết lập",
     "help_install": "Hướng dẫn cài đặt",
     "help_troubleshooting": "Khắc phục sự cố",

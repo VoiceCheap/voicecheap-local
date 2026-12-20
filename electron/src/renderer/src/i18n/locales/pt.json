@@ -1822,7 +1822,7 @@
     "switch_to_light": "Mudar para tema claro",
     "switch_to_dark": "Mudar para tema escuro",
     "not_found_title": "Página não encontrada",
-    "not_found_body": "Este endereço não corresponde a nenhuma página do VoiceCheap Local."
+    "not_found_body": "Este endereço não corresponde a nenhuma página do VoiceCheapStudio."
   },
   "stories": {
     "title": "Editor de histórias",
@@ -2565,7 +2565,7 @@
     "hardware_cpu_explicit": "Versão CPU (definida por você)",
     "use_detected_build": "Usar a versão para GPU",
     "configure_remote": "Configurar servidor remoto",
-    "use_other_computer": "Usar o VoiceCheap Local em outro computador",
+    "use_other_computer": "Usar o VoiceCheapStudio em outro computador",
     "help_label": "Ajuda com a configuração",
     "help_install": "Guia de instalação",
     "help_troubleshooting": "Solução de problemas",

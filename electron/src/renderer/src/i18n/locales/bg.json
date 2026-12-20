@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· модел разтоварен",
     "toast_flush_failed": "Флашът не успя: {{message}}",
     "not_found_title": "Страницата не е намерена",
-    "not_found_body": "Този адрес не съвпада с нито една страница в VoiceCheap Local."
+    "not_found_body": "Този адрес не съвпада с нито една страница в VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Активност на API",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU изграждане (зададен от вас)",
     "use_detected_build": "Използвайте GPU вместо това",
     "configure_remote": "Настройване на отдалечен бекенд",
-    "use_other_computer": "Използвайте VoiceCheap Local на друг компютър вместо това",
+    "use_other_computer": "Използвайте VoiceCheapStudio на друг компютър вместо това",
     "help_label": "Помощ за настройка",
     "help_install": "Ръководство за инсталиране",
     "help_troubleshooting": "Отстраняване на неизправности",

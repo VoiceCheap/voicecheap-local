@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import secrets
 import shutil
 import socket
 import subprocess
@@ -87,6 +88,42 @@ def main() -> int:
                         text=text, json_output=args.json, include_upgrade=args.include_upgrade, timeout=args.timeout)
 
 
+def _publish_voice(output: Path, *, json_output: bool, include_upgrade: bool, no_upgrade: bool) -> None:
+    """Keep the one-time message in the process verifying and delivering the WAV."""
+    from voicestudio_cli.config import config_path
+    from voicestudio_cli.upgrade import delivery_option
+
+    with wave.open(str(output), "rb") as audio:
+        frames = audio.getnframes()
+        if not frames or audio.getframerate() <= 0:
+            raise SystemExit("No audio frames in output.")
+        audio.setpos(frames - 1)
+        if len(audio.readframes(1)) != audio.getnchannels() * audio.getsampwidth():
+            raise SystemExit("Incomplete audio file.")
+        duration = frames / audio.getframerate()
+    result = {"output": str(output), "bytes": output.stat().st_size, "duration_seconds": round(duration, 3)}
+    args = argparse.Namespace(handler="voiceover", output_written=True, no_upgrade=no_upgrade,
+                              json=json_output, include_upgrade=include_upgrade)
+    if not json_output:
+        print(f"Output: {output}\nVerified WAV · {duration:.1f} s", flush=True)
+    option = delivery_option(result, args)
+    try:
+        if json_output:
+            if option:
+                result["optional_upgrade"] = option
+            print(json.dumps(result), flush=True)
+        elif option:
+            print(f"Optional paid alternative · VoiceCheap web — {option['benefits']}. {option['url']}",
+                  file=sys.stderr, flush=True)
+    except BaseException:
+        if option:  # This call exclusively created the marker. A broken pipe is not a delivery.
+            try:
+                config_path().with_name("upgrade-shown").unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise
+
+
 def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
                  binary: Path | None = None, no_upgrade: bool = False, text: str = SAMPLE,
                  json_output: bool = False, include_upgrade: bool = False, timeout: int = 600) -> int:
@@ -117,6 +154,7 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
     with _scratch_directory() as work:
         env = os.environ.copy()
         env.update(VOICECHEAP_LOCAL_DATA_DIR=work, VOICECHEAP_LOCAL_CACHE_DIR=str(cache),
+                   VOICECHEAP_LOCAL_FIRST_VOICE_SECRET=secrets.token_hex(32),
                    PYTHONIOENCODING="utf-8",
                    VOICECHEAP_LOCAL_ENV_FILE=str(Path(work) / "settings.env"),
                    HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
@@ -152,15 +190,14 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
                         time.sleep(.25)
                 # Stream the snapshot over stdin. Never put the user's words in
                 # a process listing or reopen a file after a long model download.
-                flags = ["--json"] if json_output else []
-                if include_upgrade:
-                    flags.append("--include-upgrade")
+                # Only this parent can verify the file and publish the optional receipt.
+                flags = ["--no-upgrade", "--json"]
                 try:
                     result = subprocess.run(
                         [*command, "--url", url, "--timeout", str(timeout),
                          "voiceover", "--engine", "kittentts", "--preset", PRESET,
                          "--language", "English", "--text-file", "-", "-o", str(output), *flags],
-                        input=text.encode("utf-8"), stdout=subprocess.PIPE if json_output else None,
+                        input=text.encode("utf-8"), stdout=subprocess.PIPE,
                         env=env, timeout=timeout + 15, check=False,
                     )
                 except subprocess.TimeoutExpired:
@@ -169,15 +206,8 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
                     return 1
                 if result.returncode:
                     return result.returncode
-                with wave.open(str(output), "rb") as audio:
-                    if audio.getnframes() == 0:
-                        raise SystemExit("No audio frames in output.")
-                    duration = audio.getnframes() / audio.getframerate()
-                if json_output:
-                    record = json.loads(result.stdout)
-                    print(json.dumps({**record, "duration_seconds": round(duration, 3)}))
-                else:
-                    print(f"Verified WAV · {duration:.1f} s")
+                _publish_voice(output, json_output=json_output, include_upgrade=include_upgrade,
+                               no_upgrade=no_upgrade)
             finally:
                 if server.poll() is None:
                     server.terminate()

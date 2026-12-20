@@ -1833,7 +1833,7 @@
     "switch_to_light": "Переключиться на светлую тему",
     "switch_to_dark": "Переключиться на темную тему",
     "not_found_title": "Страница не найдена",
-    "not_found_body": "Этот адрес не соответствует ни одной странице VoiceCheap Local."
+    "not_found_body": "Этот адрес не соответствует ни одной странице VoiceCheapStudio."
   },
   "stories": {
     "title": "Редактор историй",
@@ -2585,7 +2585,7 @@
     "hardware_cpu_explicit": "Сборка для CPU (выбрана вами)",
     "use_detected_build": "Использовать версию для GPU",
     "configure_remote": "Настроить удалённый сервер",
-    "use_other_computer": "Использовать VoiceCheap Local на другом компьютере",
+    "use_other_computer": "Использовать VoiceCheapStudio на другом компьютере",
     "help_label": "Помощь с установкой",
     "help_install": "Руководство по установке",
     "help_troubleshooting": "Устранение неполадок",

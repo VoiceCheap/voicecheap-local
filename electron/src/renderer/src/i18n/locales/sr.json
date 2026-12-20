@@ -346,7 +346,7 @@
     "toast_model_unloaded": "· модел је искуцан",
     "toast_flush_failed": "Флеш није успео: {{message}}",
     "not_found_title": "Није пронађено",
-    "not_found_body": "Ова адреса не одговара ни једној страници у VoiceCheap Local."
+    "not_found_body": "Ова адреса не одговара ни једној страници у VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Активност API-ја",
@@ -2652,7 +2652,7 @@
     "hardware_cpu_explicit": "CPU изгради (поставите ви)",
     "use_detected_build": "Уместо тога, користите GPU изградњу",
     "configure_remote": "Постави удаљени позадински програм",
-    "use_other_computer": "Уместо тога, користи VoiceCheap Local на другом рачунару",
+    "use_other_computer": "Уместо тога, користи VoiceCheapStudio на другом рачунару",
     "help_label": "Помога за подешавање",
     "help_install": "Водич за инсталацију",
     "help_troubleshooting": "Решавање проблема",

@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· مدل از حافظه خارج شد",
     "toast_flush_failed": "پاک‌کردن شکست خورد: {{message}}",
     "not_found_title": "صفحه پیدا نشد",
-    "not_found_body": "این آدرس با هیچ صفحه ای در VoiceCheap Localتطابق ندارد."
+    "not_found_body": "این آدرس با هیچ صفحه ای در VoiceCheapStudioتطابق ندارد."
   },
   "nav": {
     "api_activity": "فعالیت API",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU ساخت (تصویرگذاری توسط شما)",
     "use_detected_build": "به جای آن از ساخت GPU استفاده کنید",
     "configure_remote": "راه‌اندازی سرویس پشتیبان راه دور",
-    "use_other_computer": "به جای آن از VoiceCheap Local در یک رایانه دیگر استفاده کنید",
+    "use_other_computer": "به جای آن از VoiceCheapStudio در یک رایانه دیگر استفاده کنید",
     "help_label": "راهنمای تنظیم",
     "help_install": "راهنمای نصب",
     "help_troubleshooting": "حل مشکل",

@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· modelo descargado",
     "toast_flush_failed": "Fallou a descarga: {{message}}",
     "not_found_title": "Non se atopou a páxina",
-    "not_found_body": "Este enderezo non coincide con ningunha páxina de VoiceCheap Local."
+    "not_found_body": "Este enderezo non coincide con ningunha páxina de VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Actividade da API",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "Versión CPU (escollida por ti)",
     "use_detected_build": "Usar a versión para GPU",
     "configure_remote": "Configurar o servidor remoto",
-    "use_other_computer": "Usar VoiceCheap Local noutro ordenador",
+    "use_other_computer": "Usar VoiceCheapStudio noutro ordenador",
     "help_label": "Axuda coa configuración",
     "help_install": "Guía de instalación",
     "help_troubleshooting": "Solución de problemas",

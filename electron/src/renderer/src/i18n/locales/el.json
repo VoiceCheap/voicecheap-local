@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· πρότυπο που ξεφορτώνεται",
     "toast_flush_failed": "Αποτυχία: {{message}}",
     "not_found_title": "Η σελίδα δεν βρέθηκε",
-    "not_found_body": "Αυτή η διεύθυνση δεν ταιριάζει με καμία σελίδα στο VoiceCheap Local."
+    "not_found_body": "Αυτή η διεύθυνση δεν ταιριάζει με καμία σελίδα στο VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Δραστηριότητα API",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU κατασκευή (που ορίζεται από εσάς)",
     "use_detected_build": "Χρησιμοποιήστε την κατασκευή GPU αντί για αυτήν",
     "configure_remote": "Ρύθμιση απομακρυσμένου υποστηριζόμενου συστήματος",
-    "use_other_computer": "Χρησιμοποιήστε το VoiceCheap Local σε άλλο υπολογιστή αντί για αυτό",
+    "use_other_computer": "Χρησιμοποιήστε το VoiceCheapStudio σε άλλο υπολογιστή αντί για αυτό",
     "help_label": "Βοήθεια για τη ρύθμιση",
     "help_install": "Οδηγός εγκατάστασης",
     "help_troubleshooting": "Αντιμετώπιση προβλημάτων",

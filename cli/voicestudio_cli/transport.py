@@ -1,5 +1,6 @@
 """Streaming HTTP transport with origin-bound credentials and atomic output."""
 from contextlib import contextmanager
+import hmac
 import http.client
 import json
 import mimetypes
@@ -43,6 +44,44 @@ class NoRedirect(request.HTTPRedirectHandler):
         raise CLIError('redirect_refused', 'Backend redirected the request; configure its final URL explicitly')
 
 
+class _VoiceWorkerConnection(http.client.HTTPConnection):
+    """Authenticate each fresh socket before sending the creator's script."""
+
+    def __init__(self, *args, secret: bytes, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._secret = secret
+
+    def connect(self):
+        # A check on a second connection would leave a port-reuse race. Transfer
+        # the same open socket after reading the complete health response.
+        probe = http.client.HTTPConnection(self.host, self.port, timeout=min(5, self.timeout))
+        try:
+            challenge = secrets.token_hex(32)
+            probe.request("GET", "/health", headers={"X-VoiceCheap-Challenge": challenge})
+            with probe.getresponse() as response:
+                body = response.read(64 * 1024 + 1)
+                expected = hmac.new(self._secret, challenge.encode("ascii"), "sha256").hexdigest()
+                proof = response.getheader("X-VoiceCheap-Proof", "").encode("latin-1")
+                if (response.status != 200 or len(body) > 64 * 1024 or probe.sock is None
+                        or not hmac.compare_digest(proof, expected.encode("ascii"))):
+                    raise CLIError("wrong_service", "Could not verify the temporary voice engine.")
+            self.sock, probe.sock = probe.sock, None
+            self.sock.settimeout(self.timeout)
+        finally:
+            probe.close()
+
+
+class _VoiceWorkerHandler(request.HTTPHandler):
+    def __init__(self, secret: bytes):
+        super().__init__()
+        self._secret = secret
+
+    def http_open(self, req):
+        return self.do_open(
+            lambda *args, **kwargs: _VoiceWorkerConnection(*args, secret=self._secret, **kwargs), req
+        )
+
+
 class Client:
     def __init__(self, url: str, key: str = '', timeout: float = 600):
         self.url, self.key, self.timeout = normalize_url(url), key, timeout
@@ -50,6 +89,12 @@ class Client:
         if key and urlsplit(url).scheme != 'https' and not loopback(urlsplit(url).hostname):
             raise CLIError('credential_transport', 'Remote credentials require HTTPS')
         handlers = [NoRedirect()]
+        worker_secret = os.environ.get("VOICECHEAP_LOCAL_FIRST_VOICE_SECRET")
+        if worker_secret:
+            parts = urlsplit(self.url)
+            if parts.scheme != "http" or parts.hostname != "127.0.0.1" or not parts.port:
+                raise CLIError("wrong_service", "The temporary voice engine must use local IPv4.")
+            handlers.append(_VoiceWorkerHandler(worker_secret.encode("ascii")))
         if loopback(urlsplit(url).hostname):
             handlers.append(request.ProxyHandler({}))
         self.opener = request.build_opener(*handlers)

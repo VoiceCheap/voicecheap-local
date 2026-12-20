@@ -1811,7 +1811,7 @@
     "switch_to_light": "Schakel over naar het lichtthema",
     "switch_to_dark": "Schakel over naar een donker thema",
     "not_found_title": "Pagina niet gevonden",
-    "not_found_body": "Dit adres hoort bij geen enkele pagina in VoiceCheap Local."
+    "not_found_body": "Dit adres hoort bij geen enkele pagina in VoiceCheapStudio."
   },
   "stories": {
     "title": "Verhalen-editor",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "CPU-versie (door jou ingesteld)",
     "use_detected_build": "In plaats daarvan de GPU-versie gebruiken",
     "configure_remote": "Externe backend instellen",
-    "use_other_computer": "VoiceCheap Local in plaats daarvan op een andere computer gebruiken",
+    "use_other_computer": "VoiceCheapStudio in plaats daarvan op een andere computer gebruiken",
     "help_label": "Hulp bij installatie",
     "help_install": "Installatiehandleiding",
     "help_troubleshooting": "Problemen oplossen",

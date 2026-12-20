@@ -1811,7 +1811,7 @@
     "switch_to_light": "Beralih ke tema terang",
     "switch_to_dark": "Beralih ke tema gelap",
     "not_found_title": "Halaman tidak ditemukan",
-    "not_found_body": "Alamat ini tidak cocok dengan halaman mana pun di VoiceCheap Local."
+    "not_found_body": "Alamat ini tidak cocok dengan halaman mana pun di VoiceCheapStudio."
   },
   "stories": {
     "title": "Editor Cerita",
@@ -2545,7 +2545,7 @@
     "hardware_cpu_explicit": "Versi CPU (pilihan Anda)",
     "use_detected_build": "Gunakan versi GPU",
     "configure_remote": "Siapkan backend jarak jauh",
-    "use_other_computer": "Gunakan VoiceCheap Local di komputer lain",
+    "use_other_computer": "Gunakan VoiceCheapStudio di komputer lain",
     "help_label": "Bantuan penyiapan",
     "help_install": "Panduan instalasi",
     "help_troubleshooting": "Pemecahan masalah",

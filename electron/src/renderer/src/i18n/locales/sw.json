@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· mfano unloaded",
     "toast_flush_failed": "Kutoka kwa Wakristo: {{message}}",
     "not_found_title": "Sikupatikana",
-    "not_found_body": "Anwani hii hailinganishi ukurasa wowote katika VoiceCheap Local."
+    "not_found_body": "Anwani hii hailinganishi ukurasa wowote katika VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Shughuli za API",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU kujenga (kuwekwa na wewe)",
     "use_detected_build": "Matumizi ya GPU kujenga badala",
     "configure_remote": "Kuanzisha mbali backend",
-    "use_other_computer": "Matumizi VoiceCheap Local kwenye kompyuta nyingine badala",
+    "use_other_computer": "Matumizi VoiceCheapStudio kwenye kompyuta nyingine badala",
     "help_label": "Kuanzisha msaada",
     "help_install": "Mwongozo wa usakinishaji",
     "help_troubleshooting": "Kutatua matatizo",

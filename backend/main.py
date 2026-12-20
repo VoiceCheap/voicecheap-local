@@ -2205,6 +2205,7 @@ class NetworkAccessMiddleware:
 #: since a proxy can return JSON too. Value is the version, which is also
 #: useful when a desktop app talks to an older remote backend.
 BACKEND_MARKER_HEADER = "x-omnivoice-backend"
+_FIRST_VOICE_SECRET = os.environ.pop("VOICECHEAP_LOCAL_FIRST_VOICE_SECRET", "")
 
 
 class BackendMarkerMiddleware:
@@ -2225,6 +2226,16 @@ class BackendMarkerMiddleware:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 headers.setdefault(BACKEND_MARKER_HEADER, _backend_marker_value())
+                # Only a one-shot, loopback-only voice worker has this secret.
+                # Prove this is the launched worker without disclosing the key.
+                if (_FIRST_VOICE_SECRET and scope.get("path") == "/health"
+                        and message["status"] == 200 and scope.get("method") == "GET"):
+                    import hmac
+                    challenge = dict(scope.get("headers", ())).get(b"x-voicecheap-challenge", b"")
+                    if len(challenge) == 64:
+                        headers["x-voicecheap-proof"] = hmac.new(
+                            _FIRST_VOICE_SECRET.encode("ascii"), challenge, "sha256"
+                        ).hexdigest()
                 if str(scope.get("path", "")).startswith("/api/auth/"):
                     headers["cache-control"] = "no-store"
             await send(message)

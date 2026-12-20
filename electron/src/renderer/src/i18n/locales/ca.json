@@ -346,7 +346,7 @@
     "toast_model_unloaded": "· model descarregat",
     "toast_flush_failed": "Ha fallat el buidatge: {{message}}",
     "not_found_title": "No s' ha trobat",
-    "not_found_body": "Aquesta adreça no coincideix amb cap pàgina de VoiceCheap Local."
+    "not_found_body": "Aquesta adreça no coincideix amb cap pàgina de VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Activitat de l’API",
@@ -2652,7 +2652,7 @@
     "hardware_cpu_explicit": "CPU construcció (estableix- ho vostè)",
     "use_detected_build": "Utilitzeu la construcció GPU en comptes d' això",
     "configure_remote": "Configura el dorsal remot",
-    "use_other_computer": "Utilitzeu VoiceCheap Local en un altre ordinador",
+    "use_other_computer": "Utilitzeu VoiceCheapStudio en un altre ordinador",
     "help_label": "Ajuda de configuració",
     "help_install": "Guia d' instal· lació",
     "help_troubleshooting": "Solució de problemes",

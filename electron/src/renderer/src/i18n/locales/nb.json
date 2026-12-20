@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· modell losset",
     "toast_flush_failed": "Flush mislyktes: {{message}}",
     "not_found_title": "Siden ble ikke funnet",
-    "not_found_body": "Denne adressen samsvarer ikke med noen side i VoiceCheap Local."
+    "not_found_body": "Denne adressen samsvarer ikke med noen side i VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "API-aktivitet",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU bygge (sett av deg)",
     "use_detected_build": "Bruk GPU-bygget i stedet",
     "configure_remote": "Sett opp ekstern motor",
-    "use_other_computer": "Bruk VoiceCheap Local på en annen datamaskin i stedet",
+    "use_other_computer": "Bruk VoiceCheapStudio på en annen datamaskin i stedet",
     "help_label": "Oppsettshjelp",
     "help_install": "Installasjonsveiledning",
     "help_troubleshooting": "Feilsøking",

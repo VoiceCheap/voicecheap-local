@@ -350,7 +350,7 @@
     "toast_model_unloaded": "· model vyložený",
     "toast_flush_failed": "Zlyhanie splachovania: {{message}}",
     "not_found_title": "Stránka nebola nájdená",
-    "not_found_body": "Táto adresa nezodpovedá žiadnej stránke v VoiceCheap Local."
+    "not_found_body": "Táto adresa nezodpovedá žiadnej stránke v VoiceCheapStudio."
   },
   "nav": {
     "api_activity": "Aktivita API",
@@ -2672,7 +2672,7 @@
     "hardware_cpu_explicit": "CPU build (nastavené vami)",
     "use_detected_build": "Použite namiesto toho zostavu GPU",
     "configure_remote": "Nastavenie vzdialeného backendu",
-    "use_other_computer": "Použite VoiceCheap Local na inom počítači",
+    "use_other_computer": "Použite VoiceCheapStudio na inom počítači",
     "help_label": "Pomocník pre nastavenie",
     "help_install": "Sprievodca inštaláciou",
     "help_troubleshooting": "Riešenie problémov",

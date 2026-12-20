@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· મોડેલ લોડ થયેલ છે",
     "toast_flush_failed": "ફ્લશ નિષ્ફળ: {{message}}",
     "not_found_title": "પાનું મળ્યું નથી",
-    "not_found_body": "આ સરનામું VoiceCheap Localમાં કોઇપણ પાનાં સાથે બંધબેસતુ નથી."
+    "not_found_body": "આ સરનામું VoiceCheapStudioમાં કોઇપણ પાનાં સાથે બંધબેસતુ નથી."
   },
   "nav": {
     "api_activity": "API પ્રવૃત્તિ",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU બિલ્ડ (તમે સુયોજિત કરો)",
     "use_detected_build": "તેની જગ્યાએ GPU બિલ્ડ વાપરો",
     "configure_remote": "દૂરસ્થ બેકએન્ડ સુયોજિત કરો",
-    "use_other_computer": "બીજી કમ્પ્યૂટર પર VoiceCheap Local વાપરો",
+    "use_other_computer": "બીજી કમ્પ્યૂટર પર VoiceCheapStudio વાપરો",
     "help_label": "સુયોજન મદદ",
     "help_install": "સ્થાપન માર્ગદર્શન",
     "help_troubleshooting": "સમસ્યા ઉકેલનાર",

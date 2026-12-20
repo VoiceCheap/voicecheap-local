@@ -342,7 +342,7 @@
     "toast_model_unloaded": "· नमूना लोड गरिएको",
     "toast_flush_failed": "फ्लश असफल भयो: {{message}}",
     "not_found_title": "पृष्ठ फेला परेन",
-    "not_found_body": "यो ठेगानाले VoiceCheap Localमा कुनै पृष्ठ मिलाउँदैन ।"
+    "not_found_body": "यो ठेगानाले VoiceCheapStudioमा कुनै पृष्ठ मिलाउँदैन ।"
   },
   "nav": {
     "api_activity": "API गतिविधि",
@@ -2632,7 +2632,7 @@
     "hardware_cpu_explicit": "CPU निर्माण (तपाईँद्वारा सेट)",
     "use_detected_build": "सट्टामा GPU निर्माण प्रयोग गर्नुहोस्",
     "configure_remote": "टाढाको ब्याकइन्ड सेटअप गर्नुहोस्",
-    "use_other_computer": "सट्टामा अर्को कम्प्युटरमा VoiceCheap Local प्रयोग गर्नुहोस्",
+    "use_other_computer": "सट्टामा अर्को कम्प्युटरमा VoiceCheapStudio प्रयोग गर्नुहोस्",
     "help_label": "सेटअप मद्दत",
     "help_install": "मार्गदर्शक स्थापना गर्नुहोस्",
     "help_troubleshooting": "समस्या समाधान",
