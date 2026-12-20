@@ -1,6 +1,7 @@
 # Releasing VoiceCheapStudio
 
-The VoiceCheap Local build is a source preview. Version bumps are manual and require owner approval. The desktop checks build packages for testing only. Distribution signing, notarization and publication are separate steps.
+The current [VoiceCheapStudio releases](https://github.com/VoiceCheap/voicecheap-local/releases) are manual. Keep the desktop, lockfile and engine versions in sync. Only publish tested builds from the approved revision. The Apple silicon DMG requires a Developer ID signature, Apple notarization and a stapled ticket. Verify the app and the disk image with Gatekeeper. For Linux x64, verify both the Debian package and AppImage. Publish the exact asset digests in SHA256SUMS.txt. The Windows build stays source-only until a trusted publisher signature is available. The archived instructions below do not describe the current release process.
+
 
 ---
 
