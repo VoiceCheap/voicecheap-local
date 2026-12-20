@@ -66,6 +66,8 @@ test('no baked-in provider, AppImage update URL or zsync sidecar', async (t) => 
   mkdirSync(resources, { recursive: true });
   writeFileSync(join(resources, 'app-update.yml'), 'provider: generic');
   await assert.rejects(verify, /Embedded update feed/);
+  // Isolate this assertion from directory iteration order on Windows.
+  rmSync(join(resources, 'app-update.yml'));
   writeFileSync(image + '.zsync', 'stale');
   await assert.rejects(verify, /must not ship an update feed/);
 });
