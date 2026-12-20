@@ -307,7 +307,10 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/45 pt-3">
           <p className="text-xs text-muted-foreground">
-            {t('models.pack_total', { count: pack.models.length, size: pack.totalGb.toFixed(1) })}
+            {installed
+              ? t('models.pack_total', { count: pack.models.length, size: pack.totalGb.toFixed(1) })
+              : catalogue.data.disk_free_gb != null &&
+                t('models.reco_disk_free', { free: catalogue.data.disk_free_gb.toFixed(1) })}
           </p>
           <Button disabled={disabled} onClick={() => void installPack()}>
             {busy ? (

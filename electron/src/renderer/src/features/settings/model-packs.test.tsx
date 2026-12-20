@@ -337,3 +337,9 @@ it('retains a saved Auto choice when inspecting another pack and coming back', a
   fireEvent.click(action('install'));
   await waitFor(() => expect(mock.save).toHaveBeenCalledWith('auto'));
 });
+
+it('shows available disk space instead of claiming a missing pack is installed', async () => {
+  renderPacks({ models: catalogue(false), freeGb: 100 });
+  expect(await screen.findByText('models.reco_disk_free')).toBeVisible();
+  expect(screen.queryByText('models.pack_total')).not.toBeInTheDocument();
+});
