@@ -1,0 +1,71 @@
+name: VoiceCheap Local
+on:
+  pull_request:
+  push:
+    branches: [main, 'codex/**']
+permissions:
+  contents: read
+concurrency:
+  group: local-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  agent:
+    if: github.event.repository.private == false
+    name: Agent on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - run: python bin/voicecheap --help
+      - run: python -m unittest discover -s cli/tests
+  desktop:
+    if: github.event.repository.private == false
+    name: Desktop
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.23.4'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --ignore-scripts --frozen-lockfile
+      - run: bun run check:electron
+  backend:
+    if: github.event.repository.private == false
+    name: Local engine
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: false
+      - run: uv sync --frozen --python 3.11
+      - name: Test local translation, installer, privacy and account isolation
+        run: >
+          uv run --no-sync pytest -q
+          tests/test_local_translation.py tests/test_analytics_optin.py
+          tests/test_startup_analytics_background.py tests/test_diagnostic_local.py
+          tests/backend/services/test_cloud_account.py tests/scripts/test_desktop_installer.py
+      - name: Start the local service without model downloads
+        run: uv run --no-sync python backend/main.py --health-check
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          OMNIVOICE_PRELOAD_WATERMARK: '0'

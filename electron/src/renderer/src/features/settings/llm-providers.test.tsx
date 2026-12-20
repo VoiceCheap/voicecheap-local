@@ -79,6 +79,28 @@ it('allows activating the pinned provider but disables an environment-blocked en
   );
 });
 
+it('saves the local dubbing connector without a probe or global activation prompt', async () => {
+  mock.api.mockResolvedValue({ active: null, providers: [ollama] });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LlmProviders />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'settings.llmp_save' }));
+  expect(await screen.findByText('workflows.saved')).toBeVisible();
+  expect(screen.queryByText('settings.llmp_saved_not_active')).toBeNull();
+  const writes = mock.api.mock.calls.filter(([, init]) => init?.method);
+  expect(writes).toHaveLength(1);
+  expect(writes[0][0]).toBe('/api/settings/llm-providers/ollama');
+  expect(writes[0][1].method).toBe('PUT');
+  expect(JSON.parse(writes[0][1].body)).toEqual({
+    base_url: ollama.base_url,
+    model: ollama.model,
+    make_active: false,
+    activate_if_unset: false,
+  });
+});
+
 it('opens on the local provider and activates the matching LLM engine in one action', async () => {
   mock.api.mockImplementation((path: string) => {
     if (path === '/api/settings/llm-providers')

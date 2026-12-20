@@ -38,6 +38,10 @@ const distributionIdentityTest = spawnSync(
   [
     '--test',
     resolve(root, 'tests/distribution-identity.test.mjs'),
+    resolve(root, 'tests/direct-package.test.mjs'),
+    resolve(root, 'tests/cli-bundle.test.mjs'),
+    resolve(root, 'tests/deb-scripts.test.mjs'),
+    resolve(root, 'tests/snap-store-packaging.test.mjs'),
     resolve(root, 'tests/mas-runtime-bundle.test.mjs'),
     resolve(root, 'tests/dmg-window.test.mjs'),
   ],
@@ -106,25 +110,22 @@ const artifactExecutable = resolve(
     ? `${PRODUCT_NAME}.exe`
     : process.platform === 'darwin'
       ? `MacOS/${PRODUCT_NAME}`
-      : (config.linux.executableName ?? 'voicestudio-electron'),
+      : config.linux.executableName,
 );
 const electronPackage = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
-assert.match(electronPackage.author?.email ?? '', /@/, 'Linux package declares a maintainer email');
-assert.equal(config.productName, PRODUCT_NAME, 'Builder uses the central product name');
-assert.equal(
-  config.appId,
-  DISTRIBUTION_TARGET === 'mac-app-store' ? 'sh.voicestudio.mac' : APP_ID,
-  'Builder uses the registered identity for the selected distribution',
-);
-const storeLabel = {
-  'microsoft-store': 'MicrosoftStore-',
-  'mac-app-store': 'MacAppStore-',
-}[DISTRIBUTION_TARGET];
-assert.equal(
-  config.artifactName,
-  `${PRODUCT_NAME}-${storeLabel ?? ''}\${version}-\${os}-\${arch}.\${ext}`,
-  'Direct downloads are VoiceStudio-<version>-<os>-<arch>; store packages stay labelled',
-);
+const rootPackage = JSON.parse(readFileSync(resolve(root, '../package.json'), 'utf8'));
+assert.equal(rootPackage.name, 'voicecheap-local');
+assert.equal(electronPackage.name, 'voicecheap-local-desktop');
+assert.equal(electronPackage.license, 'AGPL-3.0-only');
+assert.match(readFileSync(resolve(root, '../LICENSE-NOTICE.md'), 'utf8'), /VoiceStudio/);
+assert.equal(config.productName, PRODUCT_NAME);
+assert.equal(config.appId, APP_ID);
+assert.equal(DISTRIBUTION_TARGET, 'direct');
+assert.equal(config.publish, null, 'Direct packages must not contain a release feed');
+assert.equal(config.linux.executableName, 'voicecheap');
+assert.equal(config.deb.maintainer, 'VoiceCheap Local contributors');
+assert.equal(config.protocols, undefined, 'Never register upstream URL schemes');
+assert.equal(config.artifactName, 'VoiceCheap-Local-${version}-${os}-${arch}.${ext}');
 assert.equal(
   config.extraMetadata.voicestudioDistribution,
   DISTRIBUTION_TARGET,
@@ -135,24 +136,8 @@ assert.equal(
   DISTRIBUTION_PROFILE.applicationUpdates,
   'Package records who owns application updates',
 );
-if (DISTRIBUTION_TARGET === 'microsoft-store') {
-  assert.equal(
-    config.extraMetadata.author.name,
-    'Yupcha Softwares Private Limited',
-    'Microsoft Store uninstall metadata uses the legal publisher',
-  );
-} else {
-  assert.equal(
-    config.extraMetadata.author,
-    undefined,
-    'Direct package author metadata is unchanged',
-  );
-}
-assert.equal(
-  config.extraMetadata.desktopName,
-  PRODUCT_NAME,
-  'Linux desktop identity stays branded',
-);
+assert.equal(config.extraMetadata.author, undefined, 'Keep the Local package credits');
+assert.equal(config.extraMetadata.desktopName, APP_ID + '.desktop');
 assert.equal(
   config.linux.syncDesktopName,
   true,
@@ -230,7 +215,9 @@ if (DISTRIBUTION_TARGET === 'mac-app-store') {
   assert.doesNotMatch(cliEntitlements, /com\.apple\.security\.inherit/);
   assert.match(
     cliEntitlements,
-    new RegExp(`<key>com\\.apple\\.security\\.application-groups</key>\\s*<array>\\s*<string>${escaped(MAS_APP_GROUP)}</string>`),
+    new RegExp(
+      `<key>com\\.apple\\.security\\.application-groups</key>\\s*<array>\\s*<string>${escaped(MAS_APP_GROUP)}</string>`,
+    ),
     'The command shares the app group container',
   );
   assert.equal(MAS_APP_GROUP, appIdentifier);
@@ -356,23 +343,22 @@ if (omnivoiceTtsPlatform) {
   if (artifactRequested && process.platform === 'darwin') {
     for (const name of [binary, server]) {
       const packaged = resolve(artifactResources, OMNIVOICE_TTS_RESOURCE_DIR, name);
-      const verify = spawnSync('codesign', ['--verify', '--strict', packaged], { encoding: 'utf8' });
+      const verify = spawnSync('codesign', ['--verify', '--strict', packaged], {
+        encoding: 'utf8',
+      });
       assert.equal(verify.status, 0, `Packaged ${name} is signed: ${redactHome(verify.stderr)}`);
     }
   }
 }
-assert.equal(
-  config.extraMetadata.version,
-  JSON.parse(readFileSync(resolve(root, '../package.json'))).version,
-);
+assert.equal(config.extraMetadata.version, rootPackage.version);
 const platformIcons = {
   win: 'build/icons/icon.ico',
   mac: 'build/icons/icon.icns',
   linux: 'build/icons/icon.png',
 };
 for (const [platform, icon] of Object.entries(platformIcons)) {
-  assert.equal(config[platform].icon, icon, `${platform} uses the shared VoiceStudio icon`);
-  assert(existsSync(resolve(root, icon)), `${platform} VoiceStudio icon exists`);
+  assert.equal(config[platform].icon, icon, `${platform} uses the shared VoiceCheap Local icon`);
+  assert(existsSync(resolve(root, icon)), `${platform} VoiceCheap Local icon exists`);
 }
 for (const icon of [
   'brand/icon.png',
@@ -403,16 +389,82 @@ for (const platform of ['win', 'mac', 'linux']) {
   }
 }
 if (artifactRequested) {
-  const cliCommand = resolve(artifactResources, 'cli',
-    'voicestudio' + (process.platform === 'win32' ? '.exe' : ''));
+  // A stale packaged backend can still share production files with upstream
+  // even when the visible name, version and native bundle ID look correct.
+  const isolationFiles = [
+    'backend/core/local_storage.py',
+    'backend/core/config.py',
+    'backend/core/env_startup.py',
+    'backend/core/user_env.py',
+    'config/app.json',
+  ];
+  for (const relativePath of isolationFiles) {
+    const packaged = resolve(artifactResources, relativePath);
+    assert(existsSync(packaged), 'Missing packaged storage dependency: ' + relativePath);
+    assert(
+      readFileSync(packaged).equals(readFileSync(resolve(root, '..', relativePath))),
+      'Stale packaged storage dependency: ' + relativePath,
+    );
+  }
+  const builderRequire = createRequire(require.resolve('electron-builder/package.json'));
+  const packagerRequire = createRequire(builderRequire.resolve('app-builder-lib/package.json'));
+  const { extractFile } = packagerRequire('@electron/asar');
+  const archive = resolve(artifactResources, 'app.asar');
+  const packagedApp = JSON.parse(extractFile(archive, 'package.json').toString('utf8'));
+  assert.equal(packagedApp.name, electronPackage.name);
+  assert.equal(packagedApp.productName, PRODUCT_NAME);
+  assert.equal(packagedApp.version, rootPackage.version);
+  assert.equal(packagedApp.desktopName, APP_ID + '.desktop');
+  const packagedMain = extractFile(archive, 'out/main/index.js');
+  assert(
+    packagedMain.includes('VOICECHEAP_LOCAL_'),
+    'Packaged main is missing Local launch isolation',
+  );
+  assert(
+    packagedMain.includes('.voicecheap-local-data-identity.json'),
+    'Missing Local storage identity',
+  );
+  assert(
+    packagedMain.equals(readFileSync(resolve(root, 'out/main/index.js'))),
+    'Packaged main differs from the current build',
+  );
+  const cliCommand = resolve(
+    artifactResources,
+    'cli',
+    'voicecheap' + (process.platform === 'win32' ? '.exe' : ''),
+  );
   assert(existsSync(cliCommand), 'Packaged unified command with its own interpreter');
+  const desktop = JSON.parse(readFileSync(resolve(dirname(cliCommand), 'desktop.json'), 'utf8'));
+  assert.equal(desktop.version, rootPackage.version);
+  assert.equal(desktop.distribution, 'direct');
+  assert.equal(desktop.appGroup, undefined);
+  const target = resolve(dirname(cliCommand), desktop.executable);
+  assert.equal(
+    target,
+    process.platform === 'linux' ? resolve(artifactRoot, 'voicecheap-desktop') : artifactExecutable,
+  );
+  assert(statSync(target).isFile(), 'CLI manifest resolves to the private desktop executable');
+  assert(!existsSync(resolve(artifactResources, 'app-update.yml')), 'No embedded update provider');
+  assert(
+    !existsSync(
+      resolve(dirname(cliCommand), 'voicestudio' + (process.platform === 'win32' ? '.exe' : '')),
+    ),
+  );
   if (DISTRIBUTION_TARGET === 'mac-app-store') {
-    const signed = spawnSync('codesign', ['--display', '--entitlements', '-', '--xml', cliCommand], {
-      encoding: 'utf8',
-    });
+    const signed = spawnSync(
+      'codesign',
+      ['--display', '--entitlements', '-', '--xml', cliCommand],
+      {
+        encoding: 'utf8',
+      },
+    );
     assert.equal(signed.status, 0, signed.stderr);
     assert.match(signed.stdout, /com\.apple\.security\.app-sandbox/);
-    assert.doesNotMatch(signed.stdout, /com\.apple\.security\.inherit/, 'Command runs in its own sandbox');
+    assert.doesNotMatch(
+      signed.stdout,
+      /com\.apple\.security\.inherit/,
+      'Command runs in its own sandbox',
+    );
     assert.match(signed.stdout, new RegExp(MAS_APP_GROUP.replaceAll('.', '\\.')));
     const manifest = JSON.parse(readFileSync(resolve(dirname(cliCommand), 'desktop.json'), 'utf8'));
     assert.equal(manifest.appGroup, MAS_APP_GROUP);
@@ -420,7 +472,9 @@ if (artifactRequested) {
     // the store (the process is killed), so the store artifact's command is
     // verified by signature here; a development-signed build runs it
     // (store/mac-app-store.md).
-    const verified = spawnSync('codesign', ['--verify', '--strict', cliCommand], { encoding: 'utf8' });
+    const verified = spawnSync('codesign', ['--verify', '--strict', cliCommand], {
+      encoding: 'utf8',
+    });
     assert.equal(verified.status, 0, verified.stderr);
   } else {
     const failure = (run) => `${run.signal ? `killed by ${run.signal}\n` : ''}${run.stderr}`;
@@ -431,15 +485,15 @@ if (artifactRequested) {
     assert.equal(cliHelp.status, 0, failure(cliHelp));
   }
   if (process.platform === 'linux') {
-    await verifyLinuxLibraries(resolve(artifactResources, 'native/voicestudio-desktop-bridge'));
+    await verifyLinuxLibraries(resolve(artifactResources, 'native/voicecheap-desktop-bridge'));
   }
-  assert(existsSync(artifactExecutable), 'Packaged VoiceStudio executable');
+  assert(existsSync(artifactExecutable), 'Packaged VoiceCheap Local executable');
   assert(
     existsSync(
       resolve(
         artifactResources,
         'native',
-        'voicestudio-desktop-bridge' + (process.platform === 'win32' ? '.exe' : ''),
+        'voicecheap-desktop-bridge' + (process.platform === 'win32' ? '.exe' : ''),
       ),
     ),
     'Packaged native dictation helper',

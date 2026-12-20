@@ -10,8 +10,8 @@ import { apiJson } from '@/lib/api/client';
 import { SettingsSection, SettingsRow } from './settings-layout';
 import { useSettingsAction } from './use-settings-action';
 import { translatorPrivacy } from '@shared/utils/translatorPrivacy';
-import { DiagnosticPrivacySetting } from '@/components/diagnostic-consent';
-export function PrivacySettings({ showAnalytics = true }: { showAnalytics?: boolean } = {}) {
+
+export function PrivacySettings() {
   const { t } = useTranslation();
   const info = useQuery({
     queryKey: ['system-info'],
@@ -36,56 +36,47 @@ export function PrivacySettings({ showAnalytics = true }: { showAnalytics?: bool
             {t('privacy.change_translator')}
           </Link>
         </SettingsRow>
-        <PrivacyToggle kind="watermark" />
-        {showAnalytics && <PrivacyToggle kind="analytics" />}
-        <DiagnosticPrivacySetting />
+        <WatermarkSetting />
       </SettingsSection>
       <HistoryRetention />
     </>
   );
 }
-interface PrivacyState {
+
+interface WatermarkState {
   audioseal_available?: boolean;
   invisible_enabled?: boolean;
-  available?: boolean;
-  opted_in?: boolean;
-  enabled?: boolean;
 }
-function PrivacyToggle({ kind }: { kind: 'watermark' | 'analytics' }) {
+
+function WatermarkSetting() {
   const { t } = useTranslation();
   const client = useQueryClient();
   const action = useSettingsAction();
-  const watermark = kind === 'watermark';
-  const key = ['privacy', kind];
-  const path = watermark ? '/watermark/status' : '/api/settings/analytics';
+  const key = ['privacy', 'watermark'];
   const query = useQuery({
     queryKey: key,
-    queryFn: ({ signal }) => apiJson<PrivacyState>(path, { signal }),
+    queryFn: ({ signal }) => apiJson<WatermarkState>('/watermark/status', { signal }),
   });
   const state = query.data;
-  if (state && !(watermark ? state.audioseal_available : state.available)) return null;
+  if (state && !state.audioseal_available) return null;
   return (
     <div>
       <SettingsRow
-        id={'privacy-' + kind}
-        // Literal keys, so the locale check proves each one exists (a concatenated
-        // key was once deleted as unused and then rendered raw).
-        title={watermark ? t('privacy.watermark_title') : t('privacy.analytics_title')}
-        description={watermark ? t('privacy.watermark_subtitle') : t('privacy.analytics_subtitle')}
+        id="privacy-watermark"
+        title={t('privacy.watermark_title')}
+        description={t('privacy.watermark_subtitle')}
       >
         <Switch
-          aria-label={watermark ? t('privacy.watermark_title') : t('privacy.analytics_title')}
-          checked={!!(watermark ? state?.invisible_enabled : state?.opted_in)}
+          aria-label={t('privacy.watermark_title')}
+          checked={!!state?.invisible_enabled}
           disabled={!state || action.busy}
           onCheckedChange={(enabled) =>
             void action.run(async () => {
-              const next = await apiJson<PrivacyState>(
-                watermark ? '/watermark/settings?invisible=' + enabled : path,
-                watermark
-                  ? { method: 'POST' }
-                  : { method: 'PUT', body: JSON.stringify({ enabled }) },
+              const next = await apiJson<WatermarkState>(
+                '/watermark/settings?invisible=' + enabled,
+                { method: 'POST' },
               );
-              client.setQueryData(key, (prior: PrivacyState | undefined) => ({
+              client.setQueryData(key, (prior: WatermarkState | undefined) => ({
                 ...prior,
                 ...next,
               }));

@@ -500,9 +500,18 @@ async def dub_translate(req: TranslateRequest):
             return await start()
 
     try:
-        provider = (req.provider if req.provider else os.environ.get("TRANSLATE_PROVIDER", "google")).lower()
+        from core import prefs
         from services import translation_engines
 
+        # A caller omitting the engine can inherit a local selection, never
+        # implicitly send text to Google or a saved paid provider.
+        provider = (req.provider or os.getenv("TRANSLATE_PROVIDER") or "").lower()
+        if not provider:
+            provider = prefs.get("translation_backend", "argos")
+            if (translation_engines.get_engine(provider) or {}).get("category") != "offline":
+                return JSONResponse(status_code=400, content={
+                    "error": "Select an offline engine or specify the translation provider.",
+                })
         if not translation_engines.get_engine(provider):
             return JSONResponse(
                 status_code=400,
@@ -510,7 +519,6 @@ async def dub_translate(req: TranslateRequest):
             )
         _resolve_target_dialect(req)
         lang_code = TRANSLATE_CODES.get(req.target_lang, req.target_lang)
-        api_key = os.environ.get("TRANSLATE_API_KEY", "")
         loop = asyncio.get_running_loop()
         src_lang = _resolve_source_lang(req)
         if src_lang is None:
@@ -519,6 +527,33 @@ async def dub_translate(req: TranslateRequest):
                 "code": "source_language_required",
             })
 
+        if provider == "ollama-local":
+            from services.local_translation import LocalTranslationError, timeline_seconds, translate_local
+
+            if (req.quality or "").lower() == "agent":
+                return JSONResponse(status_code=400, content={
+                    "error": "Choose the Ollama engine instead of Agent to keep translation local.",
+                })
+            dialect = dialect_clause(req.dialect) if (
+                req.dialect and req.dialect.lower().startswith(req.target_lang.lower() + "-")
+            ) else ""
+            try:
+                translated = await translate_local(req, src_lang, LANG_NAMES, dialect)
+            except LocalTranslationError as exc:
+                return JSONResponse(status_code=409, content={"error": str(exc)})
+
+            # Only the pure planner is safe here. Cinematic, fit and condense
+            # resolve separate providers, potentially outside this computer.
+            if all(not s.target_lang or s.target_lang == req.target_lang for s in req.segments):
+                timed = [s for s in req.segments if timeline_seconds(s) is not None]
+                _stamp_duration_plan(translated, req.model_copy(update={"segments": timed}))
+            return {
+                "translated": translated, "target_lang": req.target_lang,
+                "source_lang": src_lang, "quality_used": "fast",
+                **_dialect_flags(req, applied=bool(dialect)),
+            }
+
+        api_key = os.environ.get("TRANSLATE_API_KEY", "")
         # Offline NLLB Transformer Translation
         if provider == "nllb":
             requested = [src_lang, req.target_lang, *(seg.target_lang for seg in req.segments if seg.target_lang)]

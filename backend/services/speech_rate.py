@@ -83,11 +83,15 @@ MEASURED_TOL_HIGH = 1.04
 _RATE_ALIASES = {"cmn": "zh", "yue": "zh", "zho": "zh"}
 
 
+def characters_per_second(lang: str) -> float:
+    """Estimated natural reading speed used for both planning and translation."""
+    base = (lang or "en").replace("_", "-").split("-")[0].lower()
+    return max(1.0, _RATE_CPS.get(_RATE_ALIASES.get(base, base), 13.0))
+
+
 def expected_duration(text: str, lang: str = "en") -> float:
     """Rough CPS-based duration estimate. Returns seconds."""
-    base = (lang or "en").replace("_", "-").split("-")[0].lower()
-    cps = _RATE_CPS.get(_RATE_ALIASES.get(base, base), 13.0)
-    return len(text) / max(1.0, cps)
+    return len(text) / characters_per_second(lang)
 
 
 def rate_ratio(text: str, slot_seconds: float, lang: str = "en") -> float:

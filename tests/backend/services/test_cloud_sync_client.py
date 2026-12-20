@@ -7,7 +7,7 @@ import pytest
 
 from services.cloud_sync.client import CloudOff, SyncApiError, SyncClient
 
-BASE = "https://appapi.voicestudio.sh/v1/sync"
+BASE = "http://127.0.0.1:8090/v1/sync"
 
 
 def make(handler, token="tok", device="Dv7kQ2mZx9LpR4sT"):
@@ -119,29 +119,40 @@ def test_a_rejected_token_is_replaced_once_then_the_call_retried():
     [
         ("http://evil.example/v1/sync", "Or1"),
         ("file:///etc/passwd", "Or1"),
-        ("https://appapi.voicestudio.sh/v1/sync", "../admin"),
-        ("https://appapi.voicestudio.sh/v1/sync", "Or1/x"),
+        (BASE, "../admin"),
+        (BASE, "Or1/x"),
     ],
 )
-def test_only_https_or_loopback_endpoints_and_base62_organizations(base, org):
+def test_only_local_endpoint_and_base62_organizations(base, org):
     with pytest.raises(ValueError):
         SyncClient(base, org, token=lambda: "t")
 
 
-def test_local_development_endpoint_is_allowed():
-    client = SyncClient("http://127.0.0.1:8090/v1/sync", "Or5tG7hJ9kL1zX3c", token=lambda: "t")
+@pytest.mark.parametrize("suffix", ["", "/"])
+def test_local_development_endpoint_bypasses_proxies_and_redirects(monkeypatch, suffix):
+    captured = {}
+
+    def record_client(**kwargs):
+        captured.update(kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", record_client)
+    client = SyncClient(BASE + suffix, "Or5tG7hJ9kL1zX3c", token=lambda: "t")
     assert client.base == "http://127.0.0.1:8090/v1/sync/organizations/Or5tG7hJ9kL1zX3c"
+    assert captured["trust_env"] is False
+    assert captured["follow_redirects"] is False
 
 
 @pytest.mark.parametrize("base", [
     "https://appapi.voicestudio.sh/v1/sync",
-    "https://dev-appapi.voicestudio.sh/v1/sync",
-    "http://127.0.0.1:8090/v1/sync",
+    "https://dev-appapi.voicestudio.sh/v1/sync/",
+    "https://attacker.example/v1/sync",
+    "http://127.0.0.1:8090@attacker.example/v1/sync",
+    "http://127.0.0.1:8091/v1/sync",
+    "http://localhost:8090/v1/sync",
+    BASE + "?redirect=1",
+    BASE + "/../admin",
 ])
-def test_the_known_sync_endpoints_are_accepted(base):
-    assert SyncClient(base, "Or1", token=lambda: "t").base.startswith(base + "/organizations/")
-
-
-def test_any_other_https_host_is_refused():
-    with pytest.raises(ValueError):
-        SyncClient("https://attacker.example/v1/sync", "Or1", token=lambda: "t")
+def test_hosted_and_lookalike_endpoints_refused_before_token_or_client(monkeypatch, base):
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: pytest.fail("unexpected HTTP client"))
+    with pytest.raises(ValueError, match="non-local"):
+        SyncClient(base, "Or1", token=lambda: pytest.fail("unexpected token access"))

@@ -1,5 +1,5 @@
 import { BotIcon, LoaderCircleIcon, Trash2Icon } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from '@/components/external-link';
@@ -19,16 +19,9 @@ import { apiFetch, apiJson, describeError } from '@/lib/api/client';
 import { isImeComposing } from '@/lib/ime';
 import { SettingsActionError } from './settings-action-error';
 import { SettingsRow, SettingsSection } from './settings-layout';
-
-interface McpBinding {
-  client_id: string;
-  label: string | null;
-  profile_id: string | null;
-  default_engine: string | null;
-}
+import { MCP_CLIENT_IDS, MCP_DOCS_URL, type McpBinding } from '@shared/mcp-bindings';
 
 const DEFAULT_PROFILE = '__default__';
-const MCP_DOCS_URL = 'https://github.com/debpalash/VoiceStudio/blob/main/docs/mcp.md';
 
 export function McpBindingsSettings() {
   const { t } = useTranslation();
@@ -38,6 +31,7 @@ export function McpBindingsSettings() {
     queryKey: ['mcp-bindings'],
     queryFn: ({ signal }) => apiJson<McpBinding[]>('/api/mcp/bindings', { signal }),
   });
+  const clientOptions = useId();
   const [clientId, setClientId] = useState('');
   const [label, setLabel] = useState('');
   const [profileId, setProfileId] = useState(DEFAULT_PROFILE);
@@ -153,6 +147,7 @@ export function McpBindingsSettings() {
         <SettingsRow id="sharing-mcp-add" title={t('settings.mcp_add_title')}>
           <div className="grid w-full min-w-0 gap-2 @xl:grid-cols-2 @3xl:grid-cols-[minmax(10rem,1fr)_minmax(10rem,1fr)_minmax(11rem,1fr)_auto]">
             <Input
+              list={clientOptions}
               value={clientId}
               maxLength={128}
               placeholder={t('settings.mcp_client_id_placeholder')}
@@ -163,6 +158,11 @@ export function McpBindingsSettings() {
                 if (event.key === 'Enter' && !isImeComposing(event)) void save();
               }}
             />
+            <datalist id={clientOptions}>
+              {Object.values(MCP_CLIENT_IDS).map((id) => (
+                <option key={id} value={id} />
+              ))}
+            </datalist>
             <Input
               value={label}
               placeholder={t('settings.mcp_label_placeholder')}

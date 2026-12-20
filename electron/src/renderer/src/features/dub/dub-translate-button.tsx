@@ -22,6 +22,7 @@ import {
 } from '@/features/settings/translation-settings';
 import { useSelection } from '@/features/settings/model-list/use-engine-select';
 import { hasCompleteTranslation } from '@shared/utils/multiLang';
+import { LOCAL_OLLAMA_TRANSLATOR } from '@shared/utils/translatorPrivacy';
 import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
 import { setDubQuality, type DubSession } from './dub-session';
 import { splitEngineName } from './dub-translation-panel';
@@ -83,10 +84,16 @@ export function DubTranslateButton({
   // The menu lines up with the whole control (picker and Translate), not the picker alone.
   const group = useRef<HTMLDivElement>(null);
   const engines = useTranslationEngines();
-  const selection = useSelection('translation', ['translation-engines', 'performance-profile']);
+  const selection = useSelection('translation', [
+    'translation-engines',
+    'performance-profile',
+    'system-info',
+  ]);
   const activeEngine = engines.data?.engines.find((engine) => engine.id === engines.data?.active);
   const usingAgent = session.quality === 'agent';
-  const agentReady = Boolean(selectedTranslationAgent) || llmAgentReady;
+  const agentReady =
+    Boolean(selectedTranslationAgent) ||
+    (llmAgentReady && activeEngine?.id !== LOCAL_OLLAMA_TRANSLATOR);
   const agentLoading = translationAgentsLoading || llmSkillsPending;
   const translator = usingAgent
     ? (selectedTranslationAgent?.label ?? t('dub.translator_agent'))
@@ -113,15 +120,20 @@ export function DubTranslateButton({
   );
 
   const chooseEngine = (engine: TranslationEngine) => {
-    setDubQuality(engineQuality);
-    if (engine.id === engines.data?.active) return;
-    void selection.run(() =>
-      apiJson<EngineSelectionResult>('/engines/translation/select', {
+    const quality = engine.id === LOCAL_OLLAMA_TRANSLATOR ? 'fast' : engineQuality;
+    if (engine.id === engines.data?.active) {
+      setDubQuality(quality);
+      return;
+    }
+    void selection.run(async () => {
+      const result = await apiJson<EngineSelectionResult>('/engines/translation/select', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ engine_id: engine.id }),
-      }),
-    );
+      });
+      setDubQuality(quality);
+      return result;
+    });
   };
   const chooseAgent = (agent?: RepairAgentInfo) => {
     setDubQuality('agent');
@@ -143,7 +155,7 @@ export function DubTranslateButton({
     ? agentChoice(availableTranslationAgents.length ? translationAgent : '')
     : engineChoice(engines.data?.active ?? '');
   const accuracy = usingAgent ? AGENT_ACCURACY : activeEngine && engineAccuracy(activeEngine.id);
-  const tier = accuracy === undefined ? undefined : accuracyTier(accuracy);
+  const tier = typeof accuracy === 'number' ? accuracyTier(accuracy) : undefined;
   const pickerLabel = tier
     ? `${t('about.translator')}, ${t('dub.translator_option', { name: translator, tier: t('dub.accuracy_' + tier), value: accuracy })}`
     : `${t('about.translator')}, ${translator}`;

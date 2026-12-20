@@ -1,9 +1,9 @@
 {
-  "productName": "VoiceStudio",
-  "appId": "com.voicestudio.desktop",
+  "productName": "VoiceCheap Local",
+  "appId": "ai.voicecheap.local",
   "ports": {
-    "backend": 3900,
-    "web": 3901,
-    "electronDev": 3902
+    "backend": 49370,
+    "web": 49371,
+    "electronDev": 49372
   }
 }

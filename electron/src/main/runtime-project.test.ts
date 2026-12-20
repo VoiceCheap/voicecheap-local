@@ -1609,13 +1609,37 @@ describe('packaged runtime setup', () => {
     await installRuntime(bundle, project, 'uv', run, new AbortController().signal);
     expect(run.mock.calls.some(([, args]) => args.includes('sync'))).toBe(true);
   });
-  it('pins the release workflow installer version', async () => {
-    const release = await readFile(
-      new URL('../../../.github/workflows/electron-release.yml', import.meta.url),
-      'utf8',
-    );
-    expect(release).toContain(`version: '${UV_VERSION}'`);
-  });
+  it.each(['linux', 'win32'] as const)(
+    'bootstraps the pinned uv into private tools without editing PATH on %s',
+    async (platform) => {
+      forcePlatform(platform);
+      vi.spyOn(process, 'arch', 'get').mockReturnValue('x64');
+      const { bundle, project } = await fixture();
+      const installer = vi.mocked(downloadRuntimeInstaller).mockClear().mockResolvedValue('# fixture');
+      const run = vi.fn(async (_command: string, _args: string[]) => {});
+      const signal = new AbortController().signal;
+      await installRuntime(bundle, project, null, run, signal, undefined, 'global');
+
+      const windows = platform === 'win32';
+      const tools = join(project, '.tools');
+      const script = windows ? 'install.ps1' : 'install.sh';
+      expect(UV_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(installer).toHaveBeenCalledExactlyOnceWith(
+        'https://astral.sh/uv/' + UV_VERSION + '/' + script,
+        expect.any(Object),
+        signal,
+      );
+      expect(run).toHaveBeenNthCalledWith(
+        1,
+        windows ? 'powershell.exe' : 'sh',
+        expect.arrayContaining([join(tools, script)]),
+        project,
+        expect.objectContaining({ UV_UNMANAGED_INSTALL: tools, UV_NO_MODIFY_PATH: '1' }),
+      );
+      const sync = run.mock.calls.find(([, args]) => args[0] === 'sync');
+      expect(sync?.[0]).toBe(join(tools, windows ? 'uv.exe' : 'uv'));
+    },
+  );
 });
 
 it('hands explicit download proxies and loopback bypasses to uv', async () => {

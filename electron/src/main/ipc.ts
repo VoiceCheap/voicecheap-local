@@ -1,3 +1,4 @@
+import { assertLocalStorage } from './local-storage';
 import { registerSiteBrowser } from './site-browser';
 import { portableFilename } from './portable-filename';
 import { saveFiltersFor } from './save-filters';
@@ -272,6 +273,7 @@ async function backendDataDirectory(supervisor: BackendSupervisor): Promise<stri
   ) {
     throw new Error('Backend did not advertise its data directory');
   }
+  assertLocalStorage(info.data_dir);
   return info.data_dir;
 }
 
@@ -303,6 +305,7 @@ async function waitForBackendDataDirectory(
 async function resetRoots(supervisor: BackendSupervisor): Promise<ResetRoots> {
   if (supervisor.connection.remote)
     throw new Error('Reset is available for the local backend only');
+  if (!supervisor.status.managed) throw new Error('backend_not_managed');
   const headers = supervisor.requestHeaders();
   const [infoResponse, modelsResponse] = await Promise.all([
     fetch(`${supervisor.baseUrl}/system/info`, {
@@ -337,11 +340,15 @@ async function resetRoots(supervisor: BackendSupervisor): Promise<ResetRoots> {
   ) {
     throw new Error('Backend returned invalid storage paths');
   }
+  assertLocalStorage(data);
+  assertLocalStorage(modelPath);
   const crash = info.crash_log_path;
   return {
     data,
     models: modelPath,
-    logs: typeof crash === 'string' && isAbsolute(crash) ? dirname(crash) : null,
+    logs: typeof crash === 'string' && isAbsolute(crash) && dirname(crash) !== data
+      ? dirname(crash)
+      : null,
     temp: tmpdir(),
   };
 }
@@ -353,7 +360,7 @@ async function uninstallRoots(supervisor: BackendSupervisor): Promise<UninstallR
     environment: app.getPath('userData'),
     runtimeEnvironment: supervisor.ownedRuntimeEntries,
     logs: app.getPath('logs'),
-    userEnvironment: join(homedir(), '.config', 'omnivoice'),
+    userEnvironment: join(homedir(), '.config', 'voicecheap-local'),
     models: roots.models,
   };
 }
@@ -619,6 +626,7 @@ export function registerIpc(
     );
     if (picked.canceled || !picked.filePaths[0]) return null;
     retainSecurityScopedDirectory(picked);
+    assertLocalStorage(picked.filePaths[0]);
     const plan = await inspectDataRelocation(source, picked.filePaths[0]);
     relocationSelection = {
       authorization: randomUUID(),
@@ -653,6 +661,7 @@ export function registerIpc(
       sendToLiveWindow(owner, CHANNELS.maintenanceRelocationProgress, { stage });
     maintenanceBusy = true;
     try {
+      assertLocalStorage(selected.target);
       return await relocateDataDirectory(selected.source, selected.target, {
         stop: () => supervisor.shutdown(),
         start: () => supervisor.start(),

@@ -33,23 +33,23 @@ def sandbox_group_dir() -> Path | None:
 
 
 def config_path() -> Path:
-    override = os.environ.get('VOICESTUDIO_CONFIG')
+    override = os.environ.get('VOICECHEAP_LOCAL_CONFIG')
     if override:
         return Path(override).expanduser()
     if group := sandbox_group_dir():
-        return group / 'voicestudio-cli' / 'config.json'
+        return group / 'voicecheap-local-cli' / 'config.json'
     base = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config')))
-    return base / 'voicestudio-cli' / 'config.json'
+    return base / 'voicecheap-local-cli' / 'config.json'
 
 
 def cache_dir() -> Path:
-    if os.environ.get('VOICESTUDIO_CONFIG') or sandbox_group_dir():
+    if os.environ.get('VOICECHEAP_LOCAL_CONFIG') or sandbox_group_dir():
         return config_path().parent / 'cache'
     if sys.platform == 'darwin':
-        return Path.home() / 'Library/Caches/voicestudio-cli'
+        return Path.home() / 'Library/Caches/voicecheap-local-cli'
     if sys.platform == 'win32':
-        return Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData/Local')) / 'voicestudio-cli/Cache'
-    return Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'voicestudio-cli'
+        return Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData/Local')) / 'voicecheap-local-cli/Cache'
+    return Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'voicecheap-local-cli'
 
 
 def load_config() -> dict:
@@ -108,22 +108,26 @@ def normalize_credential(value: str) -> str:
     return value.removeprefix('\ufeff').strip()
 
 
+def backend_port() -> int:
+    raw = os.environ.get('VOICECHEAP_LOCAL_PORT', '49370')
+    if len(raw) > 5 or not raw.isascii() or not raw.isdecimal() or not 0 < int(raw) < 65536:
+        raise CLIError('config_error', 'VOICECHEAP_LOCAL_PORT must be an integer from 1 to 65535')
+    return int(raw)
+
+
 def connection(explicit: str | None) -> tuple[str, str, str]:
     config = load_config()
-    candidates = [(explicit, 'flag'), (os.environ.get('VOICESTUDIO_URL'), 'environment'),
+    candidates = [(explicit, 'flag'), (os.environ.get('VOICECHEAP_LOCAL_URL'), 'environment'),
                   (config.get('url'), 'configuration')]
     chosen = next(((value, source) for value, source in candidates if value), None)
     if chosen:
         raw, source = chosen
     else:
-        raw_port = os.environ.get('OMNIVOICE_PORT', '3900')
-        if not raw_port.isascii() or not raw_port.isdecimal() or not 0 < int(raw_port) < 65536:
-            raise CLIError('config_error', 'OMNIVOICE_PORT must be an integer from 1 to 65535')
-        raw, source = f'http://127.0.0.1:{int(raw_port)}', 'default'
+        raw, source = f'http://127.0.0.1:{backend_port()}', 'default'
     url = normalize_url(raw)
     # Credentials saved for one endpoint must never follow a --url override elsewhere.
     saved_key = config.get('api_key', '') if config.get('credential_url') == url else ''
-    key = normalize_credential(os.environ.get('OMNIVOICE_API_KEY', saved_key))
+    key = normalize_credential(os.environ.get('VOICECHEAP_LOCAL_API_KEY', saved_key))
     if any(c in key for c in '\r\n'):
         raise CLIError('config_error', 'Invalid API credential')
     if key and urlsplit(url).scheme != 'https' and not loopback(urlsplit(url).hostname):

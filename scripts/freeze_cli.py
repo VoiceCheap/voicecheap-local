@@ -53,7 +53,7 @@ def main():
     if sys.platform == 'linux':
         distpath = Path(arguments[arguments.index('--distpath') + 1])
         runtime = f'libpython{sys.version_info.major}.{sys.version_info.minor}.so.1.0'
-        clear_linux_runtime_execstack(distpath / 'voicestudio' / '_internal' / runtime)
+        clear_linux_runtime_execstack(distpath / 'voicecheap' / '_internal' / runtime)
 
 
 if __name__ == '__main__':

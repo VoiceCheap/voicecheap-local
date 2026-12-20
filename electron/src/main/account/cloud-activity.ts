@@ -22,10 +22,10 @@ export class CloudActivity {
     private readonly opts: {
       isAllowed: () => boolean;
       origins: Set<string>;
-      fetchImpl?: FetchImpl;
+      fetchImpl: FetchImpl;
     },
   ) {
-    this.fetchImpl = opts.fetchImpl ?? fetch;
+    this.fetchImpl = opts.fetchImpl;
   }
 
   async fetch(

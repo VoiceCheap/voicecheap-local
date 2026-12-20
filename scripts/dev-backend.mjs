@@ -5,7 +5,7 @@
 // In dev, concurrently's --kill-others-on-fail used to tear the whole stack
 // down the moment uvicorn exited, and the only trace of WHY was whatever
 // scrolled past in the terminal — the browser tab just showed "Can't reach
-// the local VoiceStudio backend". This wrapper launches uvicorn directly,
+// the local VoiceCheap Local backend". This wrapper launches uvicorn directly,
 // owns Python source reloads, restarts isolated crashes with a bounded backoff,
 // and prints a boxed banner with:
 //   - the exit code / signal,
@@ -22,29 +22,30 @@
 // ──────────────────────────────────────────────────────────────────────────
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, watch } from "node:fs";
+import { existsSync, readFileSync, realpathSync, watch } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_BACKEND_PORT } from "../config/app-config.mjs";
+import { devEnvironment } from "../config/dev-environment.mjs";
+import { DEFAULT_BACKEND_PORT, PRODUCT_NAME } from "../config/app-config.mjs";
 import { asciiSafePthFilesSync } from "../electron/scripts/pth-ascii.mjs";
 
 export { DEFAULT_BACKEND_PORT };
 
-/** The port Vite proxies to (OMNIVOICE_PORT or config/app.json). */
+/** The port Vite proxies to (VOICECHEAP_LOCAL_PORT or config/app.json). */
 export function backendPort(env = process.env) {
-  const port = Number.parseInt(String(env.OMNIVOICE_PORT ?? "").trim(), 10);
+  const port = Number(env.VOICECHEAP_LOCAL_PORT);
   return Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_BACKEND_PORT;
 }
 
 /**
  * Loopback by default, like backend/main.py: the API ships unauthenticated on
- * loopback, so `dev:api` must not publish it to the LAN. OMNIVOICE_BIND_HOST
+ * loopback, so `dev:api` must not publish it to the LAN. VOICECHEAP_LOCAL_BIND_HOST
  * opts in to another interface, the same knob the backend honours.
  */
 export function bindHost(env = process.env) {
-  return String(env.OMNIVOICE_BIND_HOST ?? "").trim() || "127.0.0.1";
+  return String(env.VOICECHEAP_LOCAL_BIND_HOST ?? "").trim() || "127.0.0.1";
 }
 
 // The wrapper owns Python source reloads so uvicorn's reload parent cannot stay
@@ -92,17 +93,22 @@ export function isBackendSourceChange(filename) {
 /** Mirror backend/core/config.py::get_app_data_dir() so the banner reads the
  *  same omnivoice.log the backend writes. Pure — testable with fake inputs. */
 export function resolveDataDir(env = process.env, platform = process.platform, home = homedir()) {
-  if (env.OMNIVOICE_DATA_DIR) return env.OMNIVOICE_DATA_DIR;
-  if (platform === "darwin") return path.join(home, "Library/Application Support/OmniVoice");
-  if (platform === "win32") return path.join(env.APPDATA || "", "OmniVoice");
-  return path.join(home, ".omnivoice");
+  if (env.VOICECHEAP_LOCAL_DATA_DIR?.trim()) return env.VOICECHEAP_LOCAL_DATA_DIR.trim();
+  if (platform === "darwin") return path.join(home, "Library/Application Support", PRODUCT_NAME, "data");
+  if (platform === "win32") return path.join(env.APPDATA || path.join(home, "AppData", "Roaming"), PRODUCT_NAME, "data");
+  return path.join(home, ".voicecheap-local");
 }
 
 /** Last `n` lines of a file, or null when unreadable. Pure-ish (fs read). */
 export function tailFile(filePath, n = 20) {
   try {
     if (!existsSync(filePath)) return null;
-    const lines = readFileSync(filePath, "utf-8").split(/\r?\n/);
+    // A selected path or a symlink can still lead to an upstream log.
+    const real = realpathSync(filePath);
+    const foreign = /(?:^|[\\/])(?:\.?omnivoice|\.?voicestudio(?: dev|-electron)?|com\.debpalash\.omnivoice-studio|com\.voicestudio\.desktop|sh\.voicestudio\.mac)(?:[\\/]|$)/i;
+    if (foreign.test(filePath) || foreign.test(real) ||
+        existsSync(path.join(path.dirname(real), ".voicestudio-data-identity.json"))) return null;
+    const lines = readFileSync(real, "utf-8").split(/\r?\n/);
     while (lines.length && lines[lines.length - 1] === "") lines.pop();
     return lines.slice(-n).join("\n");
   } catch {
@@ -117,7 +123,7 @@ export function buildExitBanner({ code, signal, logTail, logPath, platform = pro
   const lines = [
     "",
     `╔${bar}╗`,
-    "║  OMNIVOICE BACKEND DIED — this is why the UI says it can't reach it.",
+    "║  VOICECHEAP LOCAL BACKEND DIED — this is why the UI says it can't reach it.",
     `║  uvicorn ended with ${how}.`,
     "╚" + bar + "╝",
     "",
@@ -158,7 +164,7 @@ export function uvRunArgs(env = process.env) {
  * are injectable so crash/restart/signal behavior is deterministic in tests.
  */
 export function createBackendSupervisor({
-  spawnBackend = () => spawn("uv", uvRunArgs(), { stdio: "inherit" }),
+  spawnBackend = () => spawn("uv", uvRunArgs(), { stdio: "inherit", env: devEnvironment() }),
   // A manual `uv sync` rewrites the editable .pth with the checkout path, which
   // a non-ASCII folder on a non-UTF-8 Windows code page cannot start (#1783).
   healPthFiles = () => asciiSafePthFilesSync(path.resolve(".venv")),
@@ -353,4 +359,13 @@ function main() {
 // where pathname yields "/C:/…" but argv[1] is "C:\…".
 const isMain =
   process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
-if (isMain) main();
+if (isMain) {
+  const { clearDevPorts } = await import("./clear-dev-ports.mjs");
+  try {
+    await clearDevPorts([backendPort()]);
+    main();
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

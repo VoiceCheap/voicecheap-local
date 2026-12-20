@@ -1,6 +1,6 @@
 """Reach the desktop app's local backend, starting the app in the background.
 
-The CLI never launches the Python backend itself. When no backend answers, it
+Only the explicit backend command starts a source server. When no backend answers, it
 starts the installed desktop app without a window; the app's own supervisor
 starts the backend with the same environment and port selection as the GUI,
 publishes the address in ``backend.json``, and stops after an idle period.
@@ -13,8 +13,8 @@ import subprocess
 import sys
 import time
 
-from .config import loopback, normalize_credential, sandbox_group_dir
-from .desktop import BACKGROUND_FLAG, STOP_FLAG, desktop_process
+from .config import backend_port, loopback, normalize_credential, normalize_url, sandbox_group_dir
+from .desktop import BACKGROUND_FLAG, STOP_FLAG, desktop_environment, desktop_process
 from .errors import CLIError
 from .transport import Client
 
@@ -29,17 +29,34 @@ sharing tailscale status|status|connection test'''.replace('\n', '').split('|'))
 DISCOVERY_FILE = 'backend.json'
 
 
+def serve_checkout():
+    """Explicit foreground launch only. No package manager, auto-sync or install."""
+    root = Path(__file__).resolve().parents[2]
+    python = root / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+    if not (root / 'backend/main.py').is_file() or not python.is_file() or getattr(sys, 'frozen', False):
+        raise CLIError('setup_required', 'Use bin/voicecheap backend in a prepared checkout. See docs/agents-local.md.')
+    port = str(backend_port())
+    env = desktop_environment()
+    env.update(OMNIVOICE_BIND_HOST='127.0.0.1', OMNIVOICE_PORT=port, HF_HUB_OFFLINE='1',
+               TRANSFORMERS_OFFLINE='1', TRANSLATE_PROVIDER='argos')
+    result = subprocess.run([str(python), '-m', 'uvicorn', 'main:app', '--app-dir', 'backend',
+                             '--host', '127.0.0.1', '--port', port], cwd=root, env=env, stdout=sys.stderr)
+    if result.returncode:
+        raise CLIError('backend_failed', f'Local server exited with status {result.returncode}.')
+    return {'stopped': True}
+
+
 def user_data():
-    if override := os.environ.get('VOICESTUDIO_USER_DATA'):
+    if override := os.environ.get('VOICECHEAP_LOCAL_USER_DATA'):
         return Path(override).expanduser()
     # The Mac App Store app publishes its record where its sandboxed command can read it.
     if group := sandbox_group_dir():
         return group
     if sys.platform == 'darwin':
-        return Path.home() / 'Library/Application Support/VoiceStudio'
+        return Path.home() / 'Library/Application Support/VoiceCheap Local'
     if sys.platform == 'win32':
-        return Path(os.environ.get('APPDATA', Path.home() / 'AppData/Roaming')) / 'VoiceStudio'
-    return Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'VoiceStudio'
+        return Path(os.environ.get('APPDATA', Path.home() / 'AppData/Roaming')) / 'VoiceCheap Local'
+    return Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'VoiceCheap Local'
 
 
 def discovery():
@@ -52,9 +69,9 @@ def discovery():
         return None
     from urllib.parse import urlsplit
     try:
+        record['url'] = normalize_url(record['url'])
         parsed = urlsplit(record['url'])
-        _ = parsed.port  # raises ValueError for an invalid port
-    except ValueError:
+    except (CLIError, ValueError):
         return None
     if not record.get('remote') and (parsed.scheme != 'http' or not loopback(parsed.hostname)):
         return None  # A local record must never redirect requests off this machine.
@@ -74,11 +91,10 @@ def running_backend(default_url):
     record = discovery()
     if record and record.get('remote'):
         raise CLIError('remote_backend',
-                       f'VoiceStudio is connected to the remote backend {record["url"]}. Use it with '
-                       f'"voicestudio connection set {record["url"]}" and "voicestudio connection auth set --stdin".')
+                       'VoiceCheap Local is using a remote backend. Switch to a local backend in the app.')
     # The default port may belong to another profile; a chosen profile is only
     # reached through its own published record.
-    fallback = [] if os.environ.get('VOICESTUDIO_USER_DATA') else [default_url]
+    fallback = [] if os.environ.get('VOICECHEAP_LOCAL_USER_DATA') else [default_url]
     for url in ([record['url']] if record else []) + fallback:
         if healthy(url):
             return url, record if record and record['url'] == url else None
@@ -88,16 +104,16 @@ def running_backend(default_url):
 def _check_stage(record):
     stage = record.get('stage') if record else None
     if stage == 'setup_required':
-        raise CLIError('runtime_not_ready', 'VoiceStudio has not finished setup. Open VoiceStudio, complete '
+        raise CLIError('runtime_not_ready', 'VoiceCheap Local has not finished setup. Open VoiceCheap Local, complete '
                        'setup, then run this command again.')
     if stage in {'failed', 'crashed', 'port_in_use'}:  # the app does not restart these on its own
-        raise CLIError('backend_failed', 'VoiceStudio could not start its backend. Open VoiceStudio to see '
+        raise CLIError('backend_failed', 'VoiceCheap Local could not start its backend. Open VoiceCheap Local to see '
                        'why and repair it, then run this command again.')
 
 
 def startup_budget():
     try:
-        value = float(os.environ.get('OMNIVOICE_STARTUP_BUDGET_S', ''))
+        value = float(os.environ.get('VOICECHEAP_LOCAL_STARTUP_BUDGET_S', ''))
     except ValueError:
         value = 0
     # Electron's low-spec budget doubles its default; never give up before it.
@@ -113,11 +129,10 @@ def start_backend(default_url, *, quiet=False):
     except CLIError as exc:
         if exc.code != 'desktop_not_found':
             raise
-        raise CLIError('backend_stopped', 'VoiceStudio is not running and the desktop app was not found. '
-                       'Install VoiceStudio, set VOICESTUDIO_DESKTOP_APP, or pass --url for another '
-                       'backend.') from None
+        raise CLIError('backend_stopped', 'VoiceCheap Local is not running and the desktop app was not found. '
+                       'Start a prepared checkout with "voicecheap backend", or set VOICECHEAP_LOCAL_DESKTOP_APP.') from None
     if not quiet:
-        print('Starting VoiceStudio in the background…', file=sys.stderr, flush=True)
+        print('Starting VoiceCheap Local in the background…', file=sys.stderr, flush=True)
     deadline = started + startup_budget()
     while time.monotonic() < deadline:
         url, record = running_backend(default_url)
@@ -129,24 +144,24 @@ def start_backend(default_url, *, quiet=False):
         if record and (record != before or code == 0):
             _check_stage(record)
         if code not in (None, 0):
-            raise CLIError('backend_failed', f'VoiceStudio exited during startup (status {code}). Open '
-                           'VoiceStudio to see why.')
+            raise CLIError('backend_failed', f'VoiceCheap Local exited during startup (status {code}). Open '
+                           'VoiceCheap Local to see why.')
         time.sleep(.5)
-    raise CLIError('runtime_timeout', 'VoiceStudio did not finish starting its backend in time. Open '
-                   'VoiceStudio to see its progress, or run "voicestudio status".')
+    raise CLIError('runtime_timeout', 'VoiceCheap Local did not finish starting its backend in time. Open '
+                   'VoiceCheap Local to see its progress, or run "voicecheap status".')
 
 
 def stop_backend(default_url):
     record = discovery()
     url = record['url'] if record and not record.get('remote') else None
     if not url or not healthy(url):
-        if not os.environ.get('VOICESTUDIO_USER_DATA') and healthy(default_url):
-            raise CLIError('not_app_owned', f'VoiceStudio at {default_url} cannot be stopped from the terminal: it '
-                           'was started by an older VoiceStudio app, a source checkout or Docker. Quit it where it '
-                           'was started (update VoiceStudio to stop it from the terminal next time).')
-        return {'stopped': False, 'message': 'VoiceStudio is not running.'}
+        if not os.environ.get('VOICECHEAP_LOCAL_USER_DATA') and healthy(default_url):
+            raise CLIError('not_app_owned', f'VoiceCheap Local at {default_url} cannot be stopped from the terminal: it '
+                           'was started by an older VoiceCheap Local app, a source checkout or Docker. Quit it where it '
+                           'was started (update VoiceCheap Local to stop it from the terminal next time).')
+        return {'stopped': False, 'message': 'VoiceCheap Local is not running.'}
     if record.get('window'):
-        raise CLIError('app_open', 'VoiceStudio is open in a window. Quit it from the app to stop it.')
+        raise CLIError('app_open', 'VoiceCheap Local is open in a window. Quit it from the app to stop it.')
     try:
         desktop_process([STOP_FLAG]).wait(timeout=30)
     except subprocess.TimeoutExpired:
@@ -154,9 +169,9 @@ def stop_backend(default_url):
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         if not healthy(url):
-            return {'stopped': True, 'message': 'VoiceStudio stopped.'}
+            return {'stopped': True, 'message': 'VoiceCheap Local stopped.'}
         time.sleep(.5)
-    raise CLIError('stop_timeout', 'VoiceStudio did not stop within 30 seconds; quit it from the app.')
+    raise CLIError('stop_timeout', 'VoiceCheap Local did not stop within 30 seconds; quit it from the app.')
 
 
 class LocalClient(Client):
@@ -172,12 +187,12 @@ class LocalClient(Client):
         url, _record = running_backend(self.url)
         if not url:
             if self.command in OBSERVE:
-                raise CLIError('backend_stopped', 'VoiceStudio is not running, so nothing is active. Open '
-                               'VoiceStudio, or run any other command to start it in the background.')
+                raise CLIError('backend_stopped', 'VoiceCheap Local is not running, so nothing is active. Open '
+                               'VoiceCheap Local, or run any other command to start it in the background.')
             url = start_backend(self.url, quiet=self.quiet)
         if url != self.url:
             # A saved credential is bound to its origin; only the environment key may follow.
-            self.key = normalize_credential(os.environ.get('OMNIVOICE_API_KEY', ''))
+            self.key = normalize_credential(os.environ.get('VOICECHEAP_LOCAL_API_KEY', ''))
         self.url = url
         self.remote = Client(url, self.key, self.timeout)
 

@@ -23,3 +23,5 @@ class CustomBuildHook(BuildHookInterface):
             license_file = root / 'LICENSE'
         if self.target_name == 'wheel':
             build_data.setdefault('force_include', {})[str(license_file)] = 'voicestudio_cli/licenses/AGPL-3.0.txt'
+            notice = license_file.with_name('LICENSE-NOTICE.md')
+            build_data['force_include'][str(notice)] = 'voicestudio_cli/licenses/LICENSE-NOTICE.md'

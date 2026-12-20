@@ -74,6 +74,20 @@ REGISTRY: dict[str, dict] = {
         "builtin": True,
         "notes": "Meta's 200-language NMT model. Large download (~2.4GB), best offline quality.",
     },
+    "ollama-local": {
+        "id": "ollama-local",
+        "display_name": "Ollama (Local, Contextual)",
+        "pip_package": None,
+        "probe_module": "httpx",
+        "category": "offline",
+        "needs_key": False,
+        "builtin": True,
+        "notes": (
+            "Uses the model saved under Settings → Models → LLM → Ollama. "
+            "Start Ollama with an installed local model whose terms permit your use. "
+            "The model is checked when translation starts."
+        ),
+    },
     "google": {
         "id": "google",
         "display_name": "Google Translate (Online, Free)",
@@ -260,6 +274,10 @@ def _llm_configured() -> tuple[bool, "str | None"]:
 def _configured(entry: dict) -> tuple[bool, str | None]:
     """Whether an installed engine has the configuration needed to run."""
     engine_id = entry.get("id")
+    if engine_id == "ollama-local":
+        from services.local_translation import local_config
+
+        return local_config() is not None, None
     if engine_id == "openai":
         return _llm_configured()
     if engine_id == "deepl":

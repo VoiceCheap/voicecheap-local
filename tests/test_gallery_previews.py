@@ -396,33 +396,26 @@ async def test_update_refetches_only_keys_already_cached(sandbox, stub):
     assert gallery.cached_preview(KEY_A).read_bytes() == _mp3(b"A2")
 
 
-@pytest.mark.asyncio
-async def test_background_refresh_respects_consent_and_the_throttle(sandbox, stub, monkeypatch):
-    """The only thing that schedules the daily check must not schedule it early.
+@pytest.mark.parametrize("enabled", [False, True])
+def test_playback_and_status_never_schedule_downloads_or_refreshes(client, sandbox, monkeypatch, enabled):
+    from unittest.mock import AsyncMock
 
-    Nothing else in the app polls, so if this fires while the gallery is off it
-    is an outbound call the user never agreed to.
-    """
-    calls: list[bool] = []
-
-    async def _record(**_kwargs):
-        calls.append(True)
-        return {}
-
-    monkeypatch.setattr(gallery, "check_for_updates", _record)
-    gallery.maybe_refresh_in_background()
-    assert calls == [], "disabled gallery must not schedule a check"
-
-    gallery.set_enabled(True)
-    gallery.maybe_refresh_in_background()
-    gallery.maybe_refresh_in_background()  # a second call must not pile up
-    await gallery._refresh_task
-    assert calls == [True]
-
-
-def test_background_refresh_is_a_noop_without_a_loop(sandbox):
-    gallery.set_enabled(True)
-    gallery.maybe_refresh_in_background()  # sync context — must not raise
+    gallery.set_enabled(enabled)
+    item, key = _first_archetype()
+    gallery.preview_path(key).write_bytes(_mp3(b"G"))
+    check = AsyncMock()
+    download = AsyncMock()
+    monkeypatch.setattr(gallery, "check_for_updates", check)
+    monkeypatch.setattr(gallery, "fetch_preview", download)
+    monkeypatch.setattr(gallery, "_client", lambda *_: pytest.fail("unexpected gallery HTTP client"))
+    for _ in range(2):
+        assert client.get("/archetypes/previews/status").json()["enabled"] is enabled
+        assert client.get(f"/archetypes/{item['id']}/preview/state").json()["source"] == "gallery"
+        result = client.get(f"/archetypes/{item['id']}/preview")
+        assert result.headers["X-OmniVoice-Preview-Source"] == "gallery"
+        assert result.content == _mp3(b"G")
+    check.assert_not_called()
+    download.assert_not_called()
 
 
 # ── Integrity ────────────────────────────────────────────────────────────────
@@ -542,12 +535,11 @@ def test_preview_serves_the_gallery_file_without_touching_the_engine(client, san
     assert resp.content == _mp3(b"G")
 
 
-def test_offline_gallery_miss_still_renders_locally(client, sandbox, stub, monkeypatch, caplog):
-    """Exercise the full route with an actual failing HTTP transport."""
+def test_gallery_miss_renders_locally_without_contacting_the_gallery(client, sandbox, stub, monkeypatch, caplog):
+    """A previously enabled gallery must never turn playback into a remote fetch."""
     gallery.set_enabled(True)
-    stub.raises = httpx.ConnectError("airplane mode")
-    offline_client = stub.client()
-    monkeypatch.setattr(gallery, "_client", lambda client=None: offline_client)
+    transport = stub.client()
+    monkeypatch.setattr(gallery, "_client", lambda client=None: transport)
 
     local_wav = _wav(b"O")
 
@@ -561,6 +553,7 @@ def test_offline_gallery_miss_still_renders_locally(client, sandbox, stub, monke
     assert resp.status_code == 200
     assert resp.headers["X-OmniVoice-Preview-Source"] == "local"
     assert resp.content == local_wav
+    assert stub.requests == []
     assert not [r for r in caplog.records if r.levelno >= 30]
 
 
@@ -618,21 +611,33 @@ def test_missing_model_gets_an_action_not_a_log_file(client, sandbox, monkeypatc
     assert "Logs" not in detail
 
 
-def test_consent_endpoints_round_trip(client, sandbox, stub, monkeypatch):
-    monkeypatch.setattr("api.routers.archetypes.gallery.fetch_featured",
-                        _stub_coro(lambda: gallery.status()))
+def test_downloads_only_on_explicit_enable_and_manual_check(client, sandbox, stub, monkeypatch):
+    transport = stub.client()
+    monkeypatch.setattr(gallery, "_client", lambda client=None: transport)
     assert client.get("/archetypes/previews/status").json()["enabled"] is False
-    client.put("/archetypes/previews", json={"enabled": True})
+    assert client.post("/archetypes/previews/check").status_code == 200
+    assert stub.requests == []
+
+    result = client.put("/archetypes/previews", json={"enabled": True})
+    assert result.status_code == 200 and result.json()["fetched"] == 2
+    assert result.json()["engine"] == "omnivoice"
+    assert stub.requests == ["/manifest.json", "/manifest.json.minisig", "/featured.tar.gz"]
     assert gallery.is_enabled() is True
-    client.put("/archetypes/previews", json={"enabled": False})
+    assert gallery.cached_preview(KEY_A) and gallery.cached_preview(KEY_B)
+    assert gallery.cached_preview(KEY_C) is None
+
+    stub.requests.clear()
+    assert client.put("/archetypes/previews", json={"enabled": True}).status_code == 200
+    assert client.get("/archetypes/previews/status").json()["enabled"] is True
+    assert stub.requests == []
+    assert client.post("/archetypes/previews/check").status_code == 200
+    assert stub.requests == ["/manifest.json"]
+    stub.requests.clear()
+    assert client.put("/archetypes/previews", json={"enabled": False}).status_code == 200
     assert gallery.is_enabled() is False
-
-
-def _stub_coro(fn):
-    async def _inner(*_a, **_k):
-        return fn()
-
-    return _inner
+    assert client.post("/archetypes/previews/check").status_code == 200
+    assert stub.requests == []
+    assert gallery.cached_preview(KEY_A) is not None
 
 
 # ── Structural guards ────────────────────────────────────────────────────────

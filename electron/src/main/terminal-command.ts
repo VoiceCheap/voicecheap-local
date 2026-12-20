@@ -26,16 +26,16 @@ export type TerminalCommandOptions = {
 };
 
 export type TerminalCommandStatus = {
-  /** This installation can publish `~/.local/bin/voicestudio` itself. */
+  /** This installation can publish `~/.local/bin/voicecheap` itself. */
   supported: boolean;
   /** The command in `~/.local/bin` runs this installation. */
   linked: boolean;
-  /** New shells find `~/.local/bin`, already or through VoiceStudio's profile lines. */
+  /** New shells find `~/.local/bin`, already or through VoiceCheap Local's profile lines. */
   onPath: boolean;
   command: string;
 };
 
-const PROFILE_MARKER = '# VoiceStudio terminal command\n';
+const PROFILE_MARKER = '# VoiceCheap Local terminal command\n';
 const PROFILE_BLOCK =
   PROFILE_MARKER +
   'case ":$PATH:" in\n    *":$HOME/.local/bin:"*) ;;\n' +
@@ -59,7 +59,7 @@ function commandTarget(options: TerminalCommandOptions): string | null {
   )
     return null;
   const target =
-    options.platform === 'darwin' ? join(options.resources, 'cli/voicestudio') : options.appImage;
+    options.platform === 'darwin' ? join(options.resources, 'cli/voicecheap') : options.appImage;
   return target && existsSync(target) ? target : null;
 }
 
@@ -75,7 +75,7 @@ function profilesToConfigure(options: TerminalCommandOptions): string[] {
       existsSync(join(options.home, file)),
   ).map((file) => join(options.home, file));
   if (existsSync(join(options.home, '.config/fish')))
-    files.push(join(options.home, '.config/fish/conf.d/voicestudio.fish'));
+    files.push(join(options.home, '.config/fish/conf.d/voicecheap.fish'));
   return files;
 }
 
@@ -93,13 +93,13 @@ function onSearchPath(options: TerminalCommandOptions): boolean {
 }
 
 function commandPath(home: string): string {
-  return join(home, '.local/bin', 'voicestudio');
+  return join(home, '.local/bin', 'voicecheap');
 }
 
 /**
  * The command already runs `target` without a link of ours: on a
- * case-insensitive disk `~/.local/bin/voicestudio` is the shell installer's
- * `~/.local/bin/VoiceStudio` AppImage, whose entry point is this command.
+ * case-insensitive disk `~/.local/bin/voicecheap` is the shell installer's
+ * `~/.local/bin/VoiceCheap` AppImage, whose entry point is this command.
  */
 function isSameFile(command: string, target: string): boolean {
   try {
@@ -112,14 +112,14 @@ function isSameFile(command: string, target: string): boolean {
   }
 }
 
-/** A dangling link left by a moved or replaced VoiceStudio, never someone else's command. */
+/** A dangling link left by a moved or replaced VoiceCheap Local, never someone else's command. */
 function isStaleOwnLink(command: string): boolean {
   // A relative target is relative to the link's folder, not the working directory.
   const target = resolve(dirname(command), readlinkSync(command));
   if (existsSync(target)) return false;
   return (
-    target.endsWith('/Contents/Resources/cli/voicestudio') ||
-    /^VoiceStudio.*\.AppImage$/i.test(basename(target))
+    target.endsWith('/Contents/Resources/cli/voicecheap') ||
+    /^VoiceCheap[- ]Local(?:-.*)?\.AppImage$/i.test(basename(target))
   );
 }
 
@@ -176,7 +176,7 @@ export function addTerminalCommandToPath(options: TerminalCommandOptions): Termi
   for (const profile of profilesToConfigure(options)) {
     if (profileConfigured(profile)) continue;
     if (profile.endsWith('.fish')) {
-      // VoiceStudio owns this conf.d file; rewrite an empty or truncated one.
+      // VoiceCheap Local owns this conf.d file; rewrite an empty or truncated one.
       mkdirSync(dirname(profile), { recursive: true });
       writeFileSync(profile, FISH_LINE);
     } else {
@@ -184,43 +184,4 @@ export function addTerminalCommandToPath(options: TerminalCommandOptions): Termi
     }
   }
   return terminalCommandStatus(options);
-}
-
-/**
- * First-launch setup for direct downloads (DMG, AppImage), matching what the
- * Windows installer and Linux packages do: `voicestudio` works in a new
- * terminal without visiting Settings. Profiles are edited once, only when new
- * shells would not already find `~/.local/bin`; `stateFile` records that the
- * setup ran, so a user who later removes the lines is not overridden.
- */
-export function setUpTerminalCommand(
-  options: TerminalCommandOptions,
-  stateFile: string,
-): TerminalCommandStatus {
-  if (linkTerminalCommand(options) !== 'linked' || setupRecorded(stateFile))
-    return terminalCommandStatus(options);
-  // Profiles are (re)written unless new shells already search ~/.local/bin; the
-  // state file is written only after every profile write succeeded.
-  const next = onSearchPath(options)
-    ? terminalCommandStatus(options)
-    : addTerminalCommandToPath(options);
-  try {
-    // Exclusive create: a second instance that finished first already recorded it.
-    writeFileSync(stateFile, `${JSON.stringify({ schema: 1, configured: true })}\n`, {
-      flag: 'wx',
-    });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-  }
-  return next;
-}
-
-/** Whether first-launch setup already ran; any state other than "absent" counts. */
-function setupRecorded(stateFile: string): boolean {
-  try {
-    readFileSync(stateFile);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code !== 'ENOENT';
-  }
 }

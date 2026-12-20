@@ -39,7 +39,8 @@ def test_diagnostics_refuses_plaintext_except_exact_loopback_literals(destinatio
     destination[field] = f'http://{host}'
     monkeypatch.setattr(analytics, '_destination', lambda: destination)
     # The analytics URL contract deliberately remains unchanged.
-    assert analytics.valid_url(destination[field], origin=field == 'host')
+    from core.analytics_transport import valid_url
+    assert valid_url(destination[field], origin=field == 'host')
     assert reporter.status()['available'] is False
     reporter.consent(True)
     reporter.capture('generation_failed')

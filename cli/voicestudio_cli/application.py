@@ -100,7 +100,7 @@ def appimage_metadata(path):
             return metadata
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         pass  # unreadable metadata: no version from this source
-    with tempfile.TemporaryDirectory(prefix='voicestudio-metadata-') as work:
+    with tempfile.TemporaryDirectory(prefix='voicecheap-metadata-') as work:
         result = subprocess.run([str(path), '--appimage-extract', 'resources/app.asar'],
                                 cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
         if result.returncode:
@@ -194,8 +194,8 @@ def inspect_application(path):
             return inspect_application(path.parent.parent.parent)
         metadata = package_metadata(path.parent / 'resources')
         method = 'nsis' if sys.platform == 'win32' else 'directory'
-        if sys.platform == 'linux' and (path.parent == Path('/opt/VoiceStudio') or
-                                        path.parent == Path('/opt/voicestudio-electron')):
+        if sys.platform == 'linux' and (path.parent == Path('/opt/VoiceCheap Local') or
+                                        path.parent in {Path('/opt/voicecheap-local'), Path('/opt/voicecheap-local-electron')}):
             method = 'deb'
     version = metadata['version']
     if not isinstance(version, str) or not VERSION.fullmatch(version):
@@ -236,18 +236,26 @@ def installed_application():
     except CLIError as exc:
         # A checkout is itself an application installation, but never overrides an
         # explicitly selected or registered desktop installation.
-        if exc.code == 'desktop_not_found' and not os.environ.get('VOICESTUDIO_DESKTOP_APP') and not desktop.launcher_config().exists():
+        if exc.code == 'desktop_not_found' and not os.environ.get('VOICECHEAP_LOCAL_DESKTOP_APP') and not desktop.launcher_config().exists():
             root = Path(__file__).resolve().parents[2]
             canonical = root / 'package.json'
             if canonical.is_file() and (root / 'electron').is_dir():
                 version = json.loads(canonical.read_text(encoding='utf-8'))['version']
                 if VERSION.fullmatch(version):
                     return Application(version, root, 'source', sys.platform, native_arch())
+            # A standalone wheel can operate against a source server without Electron.
+            from importlib.metadata import PackageNotFoundError, version as package_version
+            try:
+                version = package_version('voicecheap-local-cli')
+            except PackageNotFoundError:
+                pass
+            else:
+                return Application(version, Path(sys.executable), 'cli', sys.platform, native_arch())
         raise
     except (OSError, ValueError, KeyError, TypeError, struct.error, subprocess.TimeoutExpired) as exc:
         # The technical reason stays available to scripts and --verbose, not the headline.
-        raise CLIError('app_metadata_error', "Can't find the VoiceStudio app. Install VoiceStudio, or set "
-                       'VOICESTUDIO_DESKTOP_APP to where the app is installed.', details=str(exc)) from None
+        raise CLIError('app_metadata_error', "Can't find the VoiceCheap Local app. Install VoiceCheap Local, or set "
+                       'VOICECHEAP_LOCAL_DESKTOP_APP to where the app is installed.', details=str(exc)) from None
 
 
 def app_version():

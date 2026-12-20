@@ -4,6 +4,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { bunCommand, explainBunError } from "../electron/scripts/bun-command.mjs";
 import { assertSupportedNode } from "../electron/scripts/node-version.mjs";
 
+import { devEnvironment } from "../config/dev-environment.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 export function needsLocalBackendSetup({
@@ -11,12 +13,12 @@ export function needsLocalBackendSetup({
   platform = process.platform,
   arch = process.arch,
 } = {}) {
-  if (String(env.OMNIVOICE_BACKEND_CMD ?? "").trim()) return false;
-  if (env.VOICESTUDIO_SKIP_BACKEND === "1") return false;
+  if (String(env.VOICECHEAP_LOCAL_BACKEND_CMD ?? "").trim()) return false;
+  if (env.VOICECHEAP_LOCAL_SKIP_BACKEND === "1") return false;
   return platform !== "darwin" || arch !== "x64";
 }
 
-/** Validate Node before installing dependencies and preparing a local backend. */
+/** JS dependencies are managed by the checkout owner. Prepare only the local API. */
 export function prepareDev({
   nodeVersion = process.versions.node,
   env = process.env,
@@ -27,19 +29,17 @@ export function prepareDev({
   bun = bunCommand({ env, platform }),
 } = {}) {
   assertSupportedNode(nodeVersion);
-  const commands = [["install"]];
-  if (needsLocalBackendSetup({ env, platform, arch })) {
-    commands.push(["run", "setup:api"]);
-  } else {
-    log("[dev] Skipping local API setup; Electron will use the configured external backend.");
+  if (!needsLocalBackendSetup({ env, platform, arch })) {
+    log("[dev] Skipping local API setup. Electron will use the configured external backend.");
+    return 0;
   }
-
-  for (const args of commands) {
-    const result = run(bun, args, { cwd: root, env, stdio: "inherit" });
-    if (result.error) throw explainBunError(result.error);
-    if (result.status !== 0) return result.status ?? 1;
-  }
-  return 0;
+  const result = run(bun, ["run", "setup:api"], {
+    cwd: root,
+    env: devEnvironment(env),
+    stdio: "inherit",
+  });
+  if (result.error) throw explainBunError(result.error);
+  return result.status ?? 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

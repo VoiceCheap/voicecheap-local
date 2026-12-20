@@ -17,11 +17,11 @@ async function fixture(): Promise<UninstallRoots & { root: string }> {
   created.push(root);
   const roots = {
     root,
-    data: join(root, 'Application Support', 'OmniVoice', 'data'),
-    environment: join(root, 'Application Support', 'VoiceStudio', 'shell'),
-    logs: join(root, 'Application Support', 'OmniVoice', 'logs'),
-    userEnvironment: join(root, '.config', 'omnivoice'),
-    models: join(root, '.cache', 'huggingface'),
+    data: join(root, 'Application Support', 'VoiceCheap Local', 'data'),
+    environment: join(root, 'Application Support', 'VoiceCheap Local', 'shell'),
+    logs: join(root, 'Application Support', 'VoiceCheap Local', 'logs'),
+    userEnvironment: join(root, '.config', 'voicecheap-local'),
+    models: join(root, '.cache', 'voicecheap-local', 'models'),
   };
   for (const path of Object.values(roots).filter((value) => value !== root)) {
     await mkdir(path, { recursive: true });
@@ -70,7 +70,7 @@ it('does not offer a nested private model directory as a separately shared targe
 
 it('lists a setup-chosen location by its runtime folders so data and models stay separate choices (#2971)', async () => {
   const roots = await fixture();
-  const chosen = join(roots.root, 'E', 'VoiceStudio');
+  const chosen = join(roots.root, 'E', 'VoiceCheap Local');
   const data = join(chosen, 'data');
   const entries = [join(chosen, 'project'), join(chosen, '.uv-cache')];
   for (const path of [data, ...entries]) await mkdir(path, { recursive: true });
@@ -94,7 +94,7 @@ it('lists a setup-chosen location by its runtime folders so data and models stay
 
 it('protects a shared model cache reached through a data-path alias', async () => {
   const roots = await fixture();
-  const alias = join(roots.root, 'Application Support', 'VoiceStudio', 'data-alias');
+  const alias = join(roots.root, 'Application Support', 'VoiceCheap Local', 'data-alias');
   await symlink(roots.models, alias, process.platform === 'win32' ? 'junction' : 'dir');
   const targets = await scanUninstallTargets({ ...roots, data: alias });
   const model = targets.find((target) => target.key === 'models');
@@ -106,7 +106,7 @@ it('protects a shared model cache reached through a data-path alias', async () =
 
 it('counts overlapping parent and child targets only once in the deletion plan', async () => {
   const roots = await fixture();
-  const parent = join(roots.root, 'Application Support', 'VoiceStudio');
+  const parent = join(roots.root, 'Application Support', 'VoiceCheap Local');
   const child = join(parent, 'data');
   await mkdir(child, { recursive: true });
   await writeFile(join(child, 'prefs.json'), '12345');
@@ -147,4 +147,26 @@ it('keeps a model cache opt-in when it is the runtime folder itself (#3512)', as
   const targets = await scanUninstallTargets({ ...roots, models: roots.environment });
   expect(targets.find((target) => target.key === 'models')).toMatchObject({ shared: true });
   expect((await createUninstallPlan(targets, false, null)).paths).not.toContain(roots.environment);
+});
+
+it('refuses upstream and arbitrary model directories even when deletion includes models', async () => {
+  const roots = await fixture();
+  for (const dir of [
+    'VoiceStudio',
+    'OmniVoice',
+    '.omnivoice',
+    'com.debpalash.omnivoice-studio',
+    'custom',
+  ]) {
+    const data = join(roots.root, 'upstream', dir);
+    const models = join(data, 'models');
+    await mkdir(join(models, 'models--other'), { recursive: true });
+    await writeFile(join(data, 'omnivoice.db'), 'user data');
+    await writeFile(join(data, '.voicestudio-data-identity.json'), '{}');
+    const targets = await scanUninstallTargets({ ...roots, data, models });
+    const plan = await createUninstallPlan(targets, true, null);
+    expect(plan.refused).toEqual(expect.arrayContaining([data, models]));
+    expect(plan.paths).not.toContain(data);
+    expect(plan.paths).not.toContain(models);
+  }
 });

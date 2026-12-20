@@ -1,4 +1,4 @@
-"""Durable per-user environment file (`~/.config/omnivoice/env`).
+"""Durable per-user environment file (`~/.config/voicecheap-local/env`).
 
 `main.py` loads this file at startup (via dotenv) before importing torch/HF, so
 values written here take effect on the next backend launch. Used by the
@@ -17,7 +17,9 @@ import re
 import threading
 from typing import Optional
 
-USER_ENV_PATH = os.path.expanduser("~/.config/omnivoice/env")
+from core.local_storage import local_path
+
+USER_ENV_PATH = os.path.expanduser("~/.config/voicecheap-local/env")
 
 #: Serializes the read-modify-write in :func:`set_user_env` /
 #: :func:`unset_user_env` within this process. Cross-process writers (Electron's
@@ -31,8 +33,8 @@ _LAUNCH_WINS = frozenset({"OMNIVOICE_TORCH_VARIANT"})
 # that name one (core.browser_guard, core.url_safety). Stdlib-only module, so
 # the guarded yt-dlp subprocess can import it too.
 DESKTOP_ENV_FILE_HINT = (
-    "for the desktop app, as a line in ~/.config/omnivoice/env on macOS and "
-    "Linux, or %USERPROFILE%\\.config\\omnivoice\\env on Windows"
+    "for the desktop app, as a line in ~/.config/voicecheap-local/env on macOS and "
+    "Linux, or %USERPROFILE%\\.config\\voicecheap-local\\env on Windows"
 )
 
 
@@ -131,7 +133,7 @@ def _decode_value(raw: str) -> str:
 
 
 def get_user_env(key: str, path: Optional[str] = None) -> Optional[str]:
-    path = path or os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH  # resolved at call time so tests can monkeypatch
+    path = local_path(path or os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH)  # resolved at call time so tests can monkeypatch
     prefix = f"{key}="
     for line in _read_lines(path):
         if line.startswith(prefix):
@@ -141,7 +143,7 @@ def get_user_env(key: str, path: Optional[str] = None) -> Optional[str]:
 
 def set_user_env(key: str, value: str, path: Optional[str] = None) -> None:
     """Upsert ``KEY=value``, preserving all other lines."""
-    path = path or os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH
+    path = local_path(path or os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH)
     prefix = f"{key}="
     encoded = _encode_value(value)
     # The read and the write must be one critical section: both Settings handlers
@@ -164,7 +166,7 @@ def set_user_env(key: str, value: str, path: Optional[str] = None) -> None:
 
 def unset_user_env(key: str, path: Optional[str] = None) -> None:
     """Remove ``KEY=...`` if present, preserving all other lines."""
-    path = path or os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH
+    path = local_path(path or os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH)
     prefix = f"{key}="
     with _WRITE_LOCK:
         lines = [ln for ln in _read_lines(path) if not ln.startswith(prefix)]
@@ -185,7 +187,7 @@ def load_into_environ(path: Optional[str] = None) -> bool:
     the launcher's default, so we override. Restores this file's documented
     "values written here take effect on the next backend launch" contract.
     """
-    path = path or os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH
+    path = local_path(path or os.environ.get("OMNIVOICE_ENV_FILE") or USER_ENV_PATH)
     if not os.path.isfile(path):
         return False
     try:
@@ -207,6 +209,11 @@ def load_into_environ(path: Optional[str] = None) -> bool:
             continue
         if key not in single_quoted and expanded.get(key) is not None:
             value = expanded[key]
+        # A saved setting must not redirect later writes to a different env file.
+        if key == "OMNIVOICE_ENV_FILE":
+            continue
+        if key in (*_PATH_KEYS, "OMNIVOICE_ENGINES_DIR", "HF_HOME", "HF_HUB_CACHE", "TORCH_HOME") and value:
+            local_path(value)
         os.environ[key] = value
     _drop_invalid_path_keys()
     return True
@@ -252,7 +259,7 @@ def _drop_invalid_path_keys() -> None:
             # Existing-but-read-only (an external mount, a permissions accident)
             # passes isdir yet fails on first real use — probe actual write
             # capability, not just existence (review finding).
-            probe = os.path.join(val, f".omnivoice-write-probe-{os.getpid()}")
+            probe = os.path.join(val, f".voicecheap-local-write-probe-{os.getpid()}")
             with open(probe, "w") as f:
                 f.write("ok")
             os.remove(probe)

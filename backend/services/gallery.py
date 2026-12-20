@@ -18,17 +18,12 @@ is discarded outright (including a manifest already on disk: it is re-verified
 on every load, not trusted because it was trusted once). No new key, no new
 infrastructure, no second trust root.
 
-Consent — the gallery is OPT-IN
-===============================
-Downloading previews is a new outbound call, and CLAUDE.md's local-first
-guarantee is that nothing leaves the machine without an explicit yes. "It fails
-silently offline and can be turned off" is not consent, so there is **no
-on-install background fetch**: :func:`is_enabled` is false until the user turns
-the gallery on in Settings, and every network entry point in this module is a
-no-op while it is off. Turning it on is the yes, and it is what schedules the
-featured-set download. With the gallery off — or unreachable — previews render
-locally exactly as they always have, which is the whole app remaining functional
-with everything declined.
+User-initiated downloads
+========================
+Turning on voice previews in Settings downloads the signed featured set.
+Check now refreshes the manifest and changed cached previews. Ordinary
+playback and status reads use local files only, including after a restart
+with the gallery enabled. A cache miss falls back to local rendering.
 
 Fixed reference renderings
 ==========================
@@ -48,7 +43,6 @@ cloned voice is built from.
 """
 from __future__ import annotations
 
-import asyncio
 import base64
 import hashlib
 import json
@@ -426,8 +420,7 @@ async def check_for_updates(
     Only previews **already cached** are re-fetched: the preview key is derived
     from the archetype definition, so a re-render keeps its key and changes only
     its bytes, which makes the per-file SHA-256 the thing the updater diffs on.
-    Bulk-fetching every changed key would turn a silent background refresh into
-    a 1126-file download nobody asked for.
+    An explicit refresh must not download uncached voices.
     """
     state = load_state()
     if not state.get("enabled"):
@@ -497,29 +490,6 @@ async def check_for_updates(
     out = status(now=now)
     out["refreshed"] = refreshed
     return out
-
-
-_refresh_task: Optional["asyncio.Task"] = None
-
-
-def maybe_refresh_in_background() -> None:
-    """Kick a throttled update check without making the caller wait for it.
-
-    The 24 h throttle only means something if something asks, and nothing else
-    in the app polls — there is no background scheduler to hang this on. Serving
-    a preview is the honest trigger: it is the moment previews matter, and the
-    check is a no-op on all but the first request of the day. The task handle is
-    held module-level because a bare ``create_task`` result can be garbage
-    collected mid-flight.
-    """
-    global _refresh_task
-    if not is_enabled() or (_refresh_task is not None and not _refresh_task.done()):
-        return
-    try:
-        loop = asyncio.get_running_loop()
-    except RuntimeError:  # sync context (CLI, tests) — nothing to schedule onto
-        return
-    _refresh_task = loop.create_task(check_for_updates())
 
 
 # ── Per-file fetch ───────────────────────────────────────────────────────────

@@ -39,28 +39,14 @@ fn home_dir() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-fn has_signature(path: &Path, allow_model_cache: bool) -> bool {
-    [
-        "omnivoice.db",
-        "prefs.json",
-        "voices",
-        "outputs",
-        "engines",
-        "runtime",
-    ]
-    .iter()
-    .any(|name| path.join(name).exists())
-        || (allow_model_cache
-            && (path.join("hub").is_dir()
-                || fs::read_dir(path).is_ok_and(|entries| {
-                    entries
-                        .filter_map(Result::ok)
-                        .any(|entry| entry.file_name().to_string_lossy().starts_with("models--"))
-                })))
+fn has_signature(path: &Path) -> bool {
+    path.join(".voicecheap-local-data-identity.json")
+        .symlink_metadata()
+        .is_ok_and(|info| info.is_file())
 }
 
 // Folders the OS (or the app's installer) puts per-app directories in. A bare app-named
-// directory anywhere else, such as ~/Documents/VoiceStudio, is the user's own unless it
+// directory anywhere else, such as ~/Documents/VoiceCheap Local, is the user's own unless it
 // carries the app's signature.
 const APP_PARENTS: [&str; 10] = [
     "Application Support",
@@ -98,13 +84,15 @@ fn app_parent(path: &Path, home: Option<&Path>) -> bool {
 
 fn exact_managed_layout(path: &Path, home: Option<&Path>) -> bool {
     const APP_NAMES: [&str; 4] = [
-        "OmniVoice",
-        ".omnivoice",
-        "VoiceStudio",
-        "com.debpalash.omnivoice-studio",
+        "VoiceCheap Local",
+        "VoiceCheap Local Dev",
+        ".voicecheap-local",
+        "voicecheap-local",
     ];
-    const CHILDREN: [&str; 9] = [
+    const CHILDREN: [&str; 11] = [
         "data",
+        "models",
+        "hf_cache",
         "logs",
         "runtime",
         "shell",
@@ -147,24 +135,53 @@ fn exact_managed_layout(path: &Path, home: Option<&Path>) -> bool {
         && CHILDREN.iter().any(|name| leaf.eq_ignore_ascii_case(name))
 }
 
-fn exact_model_layout(path: &Path) -> bool {
-    let leaf = path.file_name().and_then(|part| part.to_str());
-    let parent = path
-        .parent()
-        .and_then(Path::file_name)
-        .and_then(|part| part.to_str());
-    matches!((leaf, parent), (Some(leaf), Some(parent))
-        if (leaf.eq_ignore_ascii_case("huggingface") && parent.eq_ignore_ascii_case(".cache"))
-            || (leaf.eq_ignore_ascii_case("hub") && parent.eq_ignore_ascii_case("huggingface")))
+// Match Electron's reset-data.ts even for a plan that bypassed its checks.
+fn protected_storage(path: &Path) -> bool {
+    const OTHER_PRODUCTS: [&str; 10] = [
+        "VoiceStudio",
+        ".voicestudio",
+        "VoiceStudio Dev",
+        "sh.voicestudio.mac",
+        "com.voicestudio.desktop.dev",
+        "voicestudio-electron",
+        "OmniVoice",
+        ".omnivoice",
+        "com.debpalash.omnivoice-studio",
+        "com.voicestudio.desktop",
+    ];
+    path.ancestors().any(|dir| {
+        let Some(name) = dir.file_name().and_then(|part| part.to_str()) else {
+            return false;
+        };
+        OTHER_PRODUCTS
+            .iter()
+            .any(|other| name.eq_ignore_ascii_case(other))
+            || (name.eq_ignore_ascii_case("huggingface")
+                && dir
+                    .parent()
+                    .and_then(Path::file_name)
+                    .and_then(|part| part.to_str())
+                    .is_some_and(|parent| parent.eq_ignore_ascii_case(".cache")))
+    })
 }
 
 fn recognizably_owned(path: &Path, home: Option<&Path>, kind: &CleanupKind) -> bool {
-    if !path.is_absolute() || path.parent().is_none() || home == Some(path) {
+    if !path.is_absolute()
+        || path.parent().is_none()
+        || home == Some(path)
+        || protected_storage(path)
+        || path.join(".voicestudio-data-identity.json").exists()
+    {
         return false;
     }
     exact_managed_layout(path, home)
-        || (*kind == CleanupKind::Models && exact_model_layout(path))
-        || has_signature(path, *kind == CleanupKind::Models)
+        || has_signature(path)
+        || (*kind == CleanupKind::Models
+            && path.ancestors().skip(1).any(|dir| {
+                has_signature(dir)
+                    || (dir.file_name().is_some_and(|name| name == "data")
+                        && exact_managed_layout(dir, home))
+            }))
 }
 
 #[cfg(target_os = "windows")]
@@ -239,7 +256,8 @@ pub fn run(owner_pid: u32, plan_path: &Path) -> io::Result<()> {
     let mut paths = Vec::new();
     for target in plan.paths {
         let canonical = fs::canonicalize(&target.path)?;
-        if !recognizably_owned(&canonical, home.as_deref(), &target.kind)
+        if protected_storage(&target.path)
+            || !recognizably_owned(&canonical, home.as_deref(), &target.kind)
             || !seen.insert(canonical.clone())
         {
             return Err(io::Error::new(
@@ -247,7 +265,7 @@ pub fn run(owner_pid: u32, plan_path: &Path) -> io::Result<()> {
                 "Unsafe cleanup target",
             ));
         }
-        paths.push(canonical);
+        paths.push((canonical, target.kind));
     }
     if !wait_for_owner(owner_pid) {
         return Err(io::Error::new(
@@ -256,7 +274,14 @@ pub fn run(owner_pid: u32, plan_path: &Path) -> io::Result<()> {
         ));
     }
     let mut failures = Vec::new();
-    for path in paths {
+    for (path, kind) in paths {
+        // The user can move the app or change a junction while its process exits.
+        if !fs::canonicalize(&path).is_ok_and(|current| current == path)
+            || !recognizably_owned(&path, home.as_deref(), &kind)
+        {
+            failures.push("Cleanup target changed after validation".to_owned());
+            continue;
+        }
         if let Err(error) = remove_target(&path) {
             failures.push(format!("{}: {error}", path.display()));
         }
@@ -277,7 +302,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("desktop-cleanup-{}", std::process::id()));
         let signed = root.join("custom-data");
         fs::create_dir_all(&signed).unwrap();
-        fs::write(signed.join("omnivoice.db"), b"db").unwrap();
+        fs::write(signed.join(".voicecheap-local-data-identity.json"), b"db").unwrap();
         assert!(recognizably_owned(
             &signed,
             home_dir().as_deref(),
@@ -300,7 +325,7 @@ mod tests {
         let target = root.join("custom-data");
         let plan = root.join("plan.json");
         fs::create_dir_all(&target).unwrap();
-        fs::write(target.join("omnivoice.db"), b"db").unwrap();
+        fs::write(target.join(".voicecheap-local-data-identity.json"), b"db").unwrap();
         fs::write(
             &plan,
             serde_json::to_vec(&serde_json::json!({
@@ -316,15 +341,36 @@ mod tests {
     }
 
     #[test]
+    fn refuses_upstream_roots_and_shared_models_despite_matching_files() {
+        let root = std::env::temp_dir().join(format!("native-other-{}", std::process::id()));
+        for name in [
+            "VoiceStudio",
+            "OmniVoice",
+            ".omnivoice",
+            ".cache/huggingface/hub",
+        ] {
+            let other = root.join(name);
+            fs::create_dir_all(other.join("models--other")).unwrap();
+            fs::write(other.join("omnivoice.db"), b"db").unwrap();
+            assert!(!recognizably_owned(&other, None, &CleanupKind::App));
+            assert!(!recognizably_owned(&other, None, &CleanupKind::Models));
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn validation_rejects_lookalike_ancestors_and_model_markers_for_app_targets() {
         let root = std::env::temp_dir().join(format!("native-validation-{}", std::process::id()));
-        let lookalike = root.join("VoiceStudio").join("personal").join("documents");
+        let lookalike = root
+            .join("VoiceCheap Local")
+            .join("personal")
+            .join("documents");
         let cache = root.join("external-cache");
         fs::create_dir_all(&lookalike).unwrap();
         fs::create_dir_all(cache.join("models--owner--model")).unwrap();
         assert!(!recognizably_owned(&lookalike, None, &CleanupKind::App));
         assert!(!recognizably_owned(&cache, None, &CleanupKind::App));
-        assert!(recognizably_owned(&cache, None, &CleanupKind::Models));
+        assert!(!recognizably_owned(&cache, None, &CleanupKind::Models));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -332,7 +378,7 @@ mod tests {
     fn validation_does_not_authorize_a_marker_file_as_a_cleanup_root() {
         let root = std::env::temp_dir().join(format!("native-marker-{}", std::process::id()));
         let signed = root.join("custom-data");
-        let marker = signed.join("omnivoice.db");
+        let marker = signed.join(".voicecheap-local-data-identity.json");
         fs::create_dir_all(&signed).unwrap();
         fs::write(&marker, b"db").unwrap();
         assert!(recognizably_owned(&signed, None, &CleanupKind::App));
@@ -343,10 +389,10 @@ mod tests {
     #[test]
     fn bare_app_named_directory_needs_an_app_parent_or_a_signature() {
         let root = std::env::temp_dir().join(format!("native-app-parent-{}", std::process::id()));
-        let personal = root.join("Documents").join("VoiceStudio");
-        let installed = root.join(".config").join("VoiceStudio");
-        let shared = root.join(".local").join("share").join("OmniVoice");
-        let stray_share = root.join("share").join("OmniVoice");
+        let personal = root.join("Documents").join("VoiceCheap Local");
+        let installed = root.join(".config").join("VoiceCheap Local");
+        let shared = root.join(".local").join("share").join("voicecheap-local");
+        let stray_share = root.join("share").join("voicecheap-local");
         for dir in [&personal, &installed, &shared, &stray_share] {
             fs::create_dir_all(dir.join("data")).unwrap();
         }
@@ -356,10 +402,10 @@ mod tests {
         assert!(recognizably_owned(&installed, None, &app));
         assert!(recognizably_owned(&installed.join("data"), None, &app));
         assert!(recognizably_owned(&shared, None, &app));
-        let home_app = root.join(".omnivoice");
+        let home_app = root.join(".voicecheap-local");
         fs::create_dir_all(&home_app).unwrap();
         assert!(recognizably_owned(&home_app, Some(&root), &app));
-        fs::write(personal.join("omnivoice.db"), b"db").unwrap();
+        fs::write(personal.join(".voicecheap-local-data-identity.json"), b"db").unwrap();
         assert!(recognizably_owned(&personal, None, &app));
         fs::remove_dir_all(root).unwrap();
     }

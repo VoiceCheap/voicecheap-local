@@ -73,7 +73,6 @@ test("dev setup runs the Bun that started it", () => {
     },
   });
   assert.deepEqual(calls, [
-    [npmBun, "install"],
     [npmBun, "run", "setup:api"],
   ]);
 });

@@ -2,7 +2,7 @@ import { lstat, realpath } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import {
   directorySize,
-  isValidVoiceStudioRoot,
+  isValidLocalRoot,
   modelsAreShared,
   normalized,
   strictlyWithin,
@@ -150,7 +150,7 @@ export async function createUninstallPlan(
   for (const target of eligible) {
     if (
       !isAbsolute(target.path) ||
-      !(await isValidVoiceStudioRoot(target.path, home, target.key === 'models'))
+      !(await isValidLocalRoot(target.path, home, target.key === 'models'))
     ) {
       refused.push(target.path);
     } else {

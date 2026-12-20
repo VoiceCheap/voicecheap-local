@@ -78,6 +78,8 @@ function stubHealth(health: Health): void {
       if (health.mode === 'rejected') {
         return new Response('{}', { status: 503, headers: { 'x-omnivoice-backend': 'test' } });
       }
+      if (String(input).endsWith('/openapi.json'))
+        return Response.json({ info: { title: 'VoiceCheap Local API' } });
       if (String(input).endsWith('/system/info')) {
         if (health.authInconclusive === 'timeout') {
           throw new DOMException('timed out', 'TimeoutError');

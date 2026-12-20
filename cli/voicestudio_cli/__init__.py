@@ -1,1 +1,1 @@
-"""VoiceStudio desktop launcher and standard-library HTTP CLI."""
+"""VoiceCheap Local desktop launcher and standard-library HTTP CLI."""

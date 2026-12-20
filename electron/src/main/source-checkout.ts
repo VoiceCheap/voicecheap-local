@@ -1,4 +1,5 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { APP_ID } from '../../../config/app-config.mjs';
 import { dirname, join, resolve } from 'node:path';
 
 /** Why a picked folder cannot be used for source repair. Shown to the user. */
@@ -8,15 +9,22 @@ export type SourceCheckoutResult =
   | { ok: true; root: string }
   | { ok: false; reason: SourceCheckoutProblem };
 
-// Files every VoiceStudio clone has had since the Electron migration.
+// Never probe for write access in an upstream clone with the same layout.
 const MARKERS = ['backend/main.py', 'electron/package.json', 'package.json'];
 
-const hasMarkers = (dir: string) => MARKERS.every((entry) => existsSync(join(dir, entry)));
+function hasMarkers(dir: string): boolean {
+  if (!MARKERS.every((entry) => existsSync(join(dir, entry)))) return false;
+  try {
+    return JSON.parse(readFileSync(join(dir, 'config', 'app.json'), 'utf8')).appId === APP_ID;
+  } catch {
+    return false;
+  }
+}
 const isGitRoot = (dir: string) => existsSync(join(dir, '.git'));
 
 function isInstalledApp(dir: string): boolean {
   // Packaged builds keep the app in resources/app.asar (Windows, Linux) or
-  // VoiceStudio.app/Contents/Resources/app.asar (macOS). Neither is source.
+  // VoiceCheap Local.app/Contents/Resources/app.asar (macOS). Neither is source.
   return (
     /\.app$/i.test(dir) ||
     existsSync(join(dir, 'resources', 'app.asar')) ||
@@ -28,7 +36,7 @@ function isInstalledApp(dir: string): boolean {
 /** A real write probe: access(W_OK) ignores ACLs and folder attributes on Windows. */
 function writable(dir: string): boolean {
   try {
-    const probe = mkdtempSync(join(dir, '.voicestudio-write-check-'));
+    const probe = mkdtempSync(join(dir, '.voicecheap-local-write-check-'));
     rmSync(probe, { recursive: true, force: true });
     return true;
   } catch {
@@ -60,7 +68,7 @@ function childCheckouts(dir: string): string[] {
 }
 
 /**
- * Resolve the folder a user picked to a writable VoiceStudio clone root.
+ * Resolve the folder a user picked to a writable VoiceCheap Local clone root.
  *
  * Accepts the clone itself, any folder inside it, and the folder `git clone`
  * ran in when it holds exactly one clone. Otherwise names the problem.

@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LOCAL_OLLAMA_TRANSLATOR } from '@shared/utils/translatorPrivacy';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
 import type { RepairAgentInfo } from '../../../../preload/index.d';
 import { setDubQuality, setDubTranslationOptions, type DubSession } from './dub-session';
@@ -92,7 +93,7 @@ function TranslatorItem({
   value: string;
   name: string;
   detail?: string;
-  accuracy?: number;
+  accuracy?: number | null;
   agent?: boolean;
   disabled?: boolean;
   title?: string;
@@ -100,7 +101,7 @@ function TranslatorItem({
   const { t } = useTranslation();
   const Icon = agent ? WandSparklesIcon : LanguagesIcon;
   const tier: AccuracyTier | undefined =
-    accuracy === undefined ? undefined : accuracyTier(accuracy);
+    typeof accuracy === 'number' ? accuracyTier(accuracy) : undefined;
   return (
     <Menu.RadioItem
       value={value}
@@ -111,7 +112,7 @@ function TranslatorItem({
       aria-label={
         tier
           ? t('dub.translator_option', { name, tier: t('dub.accuracy_' + tier), value: accuracy })
-          : name
+          : [name, detail].filter(Boolean).join(', ')
       }
       className={ROW}
     >
@@ -134,7 +135,7 @@ function TranslatorItem({
         )}
       </span>
       {/* The accuracy takes the free width on the right instead of a line of its own. */}
-      {accuracy !== undefined && (
+      {typeof accuracy === 'number' && (
         <span data-slot="translator-accuracy" className="shrink-0">
           <AccuracyMeter value={accuracy} />
         </span>
@@ -175,6 +176,8 @@ export function DubTranslatorMenu({
 }: DubTranslatorMenuProps) {
   const { t } = useTranslation();
   const toggles = translationToggleRows(activeEngine);
+  const localOllama = activeEngine?.id === LOCAL_OLLAMA_TRANSLATOR;
+  const qualities = localOllama ? (['fast'] as const) : QUALITIES;
   return (
     <>
       {/* How it translates, up top: style tiles, refinements and settings as icons. */}
@@ -182,20 +185,20 @@ export function DubTranslatorMenu({
         <div className="flex gap-1">
           {!usingAgent && (
             <Menu.RadioGroup
-              value={session.quality}
+              value={localOllama ? 'fast' : session.quality}
               disabled={locked}
               onValueChange={(value) => setDubQuality(value as (typeof QUALITIES)[number])}
               aria-label={t('settings.translate_quality')}
-              className="grid flex-1 grid-cols-3 gap-1"
+              className={cn('grid flex-1 gap-1', !localOllama && 'grid-cols-3')}
             >
-              {QUALITIES.map((quality) => {
+              {qualities.map((quality) => {
                 const Icon = QUALITY_ICON[quality];
                 return (
                   <Menu.RadioItem
                     key={quality}
                     value={quality}
                     closeOnClick={false}
-                    title={t('settings.translate_quality_desc')}
+                    title={localOllama ? undefined : t('settings.translate_quality_desc')}
                     className={cn(TILE, 'h-12 flex-col gap-1')}
                   >
                     <Icon aria-hidden="true" className="size-4" />
@@ -216,7 +219,7 @@ export function DubTranslatorMenu({
             <Settings2Icon aria-hidden="true" className="size-4" />
           </Menu.Item>
         </div>
-        {!usingAgent && (
+        {!usingAgent && toggles.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {toggles.map((row) => {
               const Icon = TOGGLE_ICON[row.key];
@@ -258,8 +261,8 @@ export function DubTranslatorMenu({
               value={agentChoice()}
               name={t('dub.translator_agent')}
               accuracy={AGENT_ACCURACY}
-              disabled={!llmAgentReady}
-              title={llmAgentReady ? undefined : t('dub.no_local_agents')}
+              disabled={localOllama || !llmAgentReady}
+              title={localOllama || !llmAgentReady ? t('dub.no_local_agents') : undefined}
             />
           )}
         </Menu.Group>
@@ -274,12 +277,22 @@ export function DubTranslatorMenu({
               {group.map((engine) => {
                 const ready = engine.ready ?? engine.installed;
                 const [name, detail] = splitEngineName(engine.display_name);
+                const needsSetup =
+                  engine.id === LOCAL_OLLAMA_TRANSLATOR && engine.installed && !ready;
                 return (
                   <TranslatorItem
                     key={engine.id}
                     value={engineChoice(engine.id)}
                     name={name}
-                    detail={ready ? detail : t('repairAgent.notInstalled')}
+                    detail={
+                      ready
+                        ? detail
+                        : t(
+                            needsSetup
+                              ? 'settings.llmskills_needs_setup'
+                              : 'repairAgent.notInstalled',
+                          )
+                    }
                     accuracy={engineAccuracy(engine.id)}
                     disabled={!ready}
                     title={engine.availability_reason ?? engine.display_name}

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { renameWithRetry } from './rename-retry';
 
-const FILE = '.voicestudio-data-identity.json';
+const FILE = '.voicecheap-local-data-identity.json';
 const LIMIT = 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // On Windows a file being deleted or replaced stays "delete pending" until every

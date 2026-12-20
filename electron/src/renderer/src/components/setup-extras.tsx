@@ -1,14 +1,14 @@
-import { BookOpenIcon, BugIcon, CloudIcon, CpuIcon, GemIcon, WrenchIcon } from 'lucide-react';
+import { BookOpenIcon, BugIcon, CloudIcon, CpuIcon, WrenchIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UpdatePill } from './app-shell/update-pill';
-import { DISCORD_URL, ISSUES_URL } from '@shared/utils/contactLinks';
+import { CLOUD_URL, ISSUES_URL, REPO_URL } from '@shared/utils/contactLinks';
 import type { BackendStatus } from '../../../preload/index.d';
 import { appVersion, platformFamily } from './bridge';
 import { ExternalLink } from './external-link';
 import { ReleaseNotesDialog } from './release-notes-dialog';
 
-const REPO = 'https://github.com/debpalash/VoiceStudio';
+const REPO = 'https://github.com/VoiceCheap/voicecheap-local';
 const INSTALL_GUIDES = {
   mac: `${REPO}/blob/main/docs/install/macos.md`,
   windows: `${REPO}/blob/main/docs/install/windows.md`,
@@ -75,30 +75,9 @@ export function SetupHelpLinks({ leading, report }: { leading?: ReactNode; repor
   );
 }
 
-function DiscordMark() {
-  return (
-    <img
-      src="./social/discord.svg"
-      alt=""
-      className="size-4 shrink-0 opacity-80 brightness-0 dark:invert"
-    />
-  );
-}
-
 export function SetupHeaderLinks() {
-  const { t } = useTranslation();
   const links = [
-    { label: t('setupHelp.discord_short'), href: DISCORD_URL, icon: <DiscordMark /> },
-    {
-      label: t('supportPlans.pro'),
-      href: 'https://voicestudio.sh/pro',
-      icon: <GemIcon aria-hidden="true" />,
-    },
-    {
-      label: t('setupHelp.cloud'),
-      href: 'https://app.voicestudio.sh',
-      icon: <CloudIcon aria-hidden="true" />,
-    },
+    { label: 'VoiceCheap Cloud', href: CLOUD_URL, icon: <CloudIcon aria-hidden="true" /> },
   ];
   return (
     <div className="ms-auto flex shrink-0 items-center gap-0.5">
@@ -124,12 +103,12 @@ export function SetupCommunityFooter() {
   return (
     <footer className="setup-community-footer flex shrink-0 items-center justify-center border-t border-border/50 bg-background">
       <ExternalLink
-        href={DISCORD_URL}
+        href={REPO_URL}
         showIcon={false}
         className="h-auto min-h-8 max-w-full gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-normal"
       >
-        <DiscordMark />
-        {t('setupHelp.discord')}
+
+        {t('support.star_github')}
       </ExternalLink>
     </footer>
   );

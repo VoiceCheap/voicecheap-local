@@ -178,7 +178,7 @@ describe('Electron binary resolution', () => {
 });
 
 describe('macOS development bundle branding', () => {
-  it('uses a VoiceStudio bundle while preserving Electron development detection', () => {
+  it('uses a VoiceCheap Local Dev bundle while preserving Electron development detection', () => {
     const plan = createMacDevBundlePlan({
       electronExecutable: '/source/Electron.app/Contents/MacOS/Electron',
       electronVersion: '44.3.0',
@@ -190,11 +190,11 @@ describe('macOS development bundle branding', () => {
 
     expect(plan.sourceBundle).toBe(resolve('/source/Electron.app'));
     expect(plan.destinationBundle).toBe(
-      join(resolve('/cache'), '44.3.0-0.5.6-arm64-1024-123_5', 'VoiceStudio.app'),
+      join(resolve('/cache'), '44.3.0-0.5.6-arm64-1024-123_5', 'VoiceCheap Local Dev.app'),
     );
     expect(basename(plan.destinationExecutable)).toBe('Electron');
     expect(plan.destinationExecutable).toContain(
-      join('VoiceStudio.app', 'Contents', 'MacOS', 'Electron'),
+      join('VoiceCheap Local Dev.app', 'Contents', 'MacOS', 'Electron'),
     );
   });
 });
@@ -205,14 +205,16 @@ it('calls the macOS system tools by absolute path, never whatever PATH finds fir
     const icon = join(dir, 'icon.icns');
     writeFileSync(icon, 'icon');
     const commands: string[] = [];
+    const plist = new Map<string, string>();
     prepareMacDevElectron({
       electronExecutable: join(dir, 'src', 'Electron.app', 'Contents', 'MacOS', 'Electron'),
       electronVersion: '44.3.0',
-      appVersion: '0.5.6',
+      appVersion: '0.1.0-beta.1',
       iconPath: icon,
       cacheRoot: join(dir, 'cache'),
       runCommand(command: string, args: string[]) {
         commands.push(command);
+        if (command === MAC_TOOLS.plutil) plist.set(args[1], args[3]);
         if (command !== MAC_TOOLS.cp) return;
         const target = args[args.length - 1];
         mkdirSync(join(target, 'Contents', 'MacOS'), { recursive: true });
@@ -220,6 +222,10 @@ it('calls the macOS system tools by absolute path, never whatever PATH finds fir
         writeFileSync(join(target, 'Contents', 'MacOS', 'Electron'), 'binary');
       },
     });
+    expect(plist.get('CFBundleName')).toBe('VoiceCheap Local Dev');
+    expect(plist.get('CFBundleIdentifier')).toBe('ai.voicecheap.local.dev');
+    expect(plist.get('CFBundleShortVersionString')).toBe('0.1.0');
+    expect(plist.get('CFBundleVersion')).toBe('0.1.0');
     expect(new Set(commands)).toEqual(new Set(['/bin/cp', '/usr/bin/plutil', '/usr/bin/codesign']));
   } finally {
     removeTempDir(dir);
@@ -287,7 +293,14 @@ describe('macOS development bundle cache pruning', () => {
 describe.skipIf(process.platform !== 'darwin')('macOS cache cleanup safety', () => {
   it('preserves a bundle used by an already-running Electron instance', async () => {
     const root = mkdtempSync(join(tmpdir(), 'vs-dev-active-'));
-    const executable = join(root, 'active', 'VoiceStudio.app', 'Contents', 'MacOS', 'Electron');
+    const executable = join(
+      root,
+      'active',
+      'VoiceCheap Local Dev.app',
+      'Contents',
+      'MacOS',
+      'Electron',
+    );
     mkdirSync(join(executable, '..'), { recursive: true });
     mkdirSync(join(root, 'current'));
     writeFileSync(executable, '');
@@ -516,4 +529,32 @@ describe.skipIf(process.platform !== 'darwin')('macOS bundle lifetime coordinati
       removeTempDir(root);
     }
   });
+});
+
+it('web dev uses the Local backend and UI ports without launching Electron or reading the upstream profile', () => {
+  const child = new EventEmitter();
+  const spawn = vi.fn(
+    (_command: string, _args: string[], _options: { env: NodeJS.ProcessEnv }) => child,
+  );
+  const electron = vi.fn(() => {
+    throw new Error('unexpected Electron resolution');
+  });
+  try {
+    vi.stubEnv('OMNIVOICE_PORT', '3900');
+    vi.stubEnv('OMNIVOICE_UI_PORT', '3901');
+    vi.stubEnv('VOICESTUDIO_USER_DATA', '/upstream');
+    vi.stubEnv('VOICECHEAP_LOCAL_PORT', '4110');
+    vi.stubEnv('VOICECHEAP_LOCAL_UI_PORT', '4111');
+    launchElectronVite(['web'], spawn, electron);
+    expect(electron).not.toHaveBeenCalled();
+    const [, args, { env }] = spawn.mock.calls[0];
+    expect(args.slice(1)).toEqual(['--config', 'vite.web.config.ts']);
+    expect(env.OMNIVOICE_PORT).toBe('4110');
+    expect(env.OMNIVOICE_UI_PORT).toBe('4111');
+    expect(env.VOICESTUDIO_USER_DATA).toBeUndefined();
+    expect(process.env.OMNIVOICE_PORT).toBe('3900');
+  } finally {
+    child.emit('exit', 0, null);
+    vi.unstubAllEnvs();
+  }
 });

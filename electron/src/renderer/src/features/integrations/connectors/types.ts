@@ -20,7 +20,7 @@ export interface RenderedSetup {
 export type ConnectorShape =
   /**
    * A JSON config file holding MCP servers under `root`, speaking Streamable
-   * HTTP natively: `{ [root]: { voicestudio: { type?, [urlKey]: url, headers } } }`.
+   * HTTP natively: `{ [root]: { voicecheap: { type?, [urlKey]: url, headers } } }`.
    */
   | {
       kind: 'mcpJson';
@@ -36,9 +36,9 @@ export type ConnectorShape =
       envSyntax?: 'plain' | 'env-prefix';
     }
   /**
-   * A client that only launches local (stdio) servers: bridge to VoiceStudio's
-   * HTTP endpoint with `npx -y mcp-remote` (needs Node.js). Rendered as
-   * `{ [root]: { voicestudio: { command: 'npx', args: [...] } } }`.
+   * A client that only launches local (stdio) servers: bridge to VoiceCheap Local's
+   * HTTP endpoint with `npx --no-install mcp-remote` (needs Node.js). Rendered as
+   * `{ [root]: { voicecheap: { command: 'npx', args: [...] } } }`.
    */
   | { kind: 'mcpRemote'; file: string; root?: string }
   /**
@@ -49,7 +49,7 @@ export type ConnectorShape =
    */
   | { kind: 'mcpUi' }
   /**
-   * A workflow or app platform that calls VoiceStudio's OpenAI-compatible
+   * A workflow or app platform that calls VoiceCheap Local's OpenAI-compatible
    * speech API from an HTTP step. Rendered as base URL + speech curl.
    */
   | { kind: 'httpApi' }
@@ -63,7 +63,7 @@ export type ConnectorShape =
       /** Shown as "Merge this configuration into {{file}}" when set. */
       file?: string;
       /**
-       * The client cannot send VoiceStudio's API key (no header or token
+       * The client cannot send VoiceCheap Local's API key (no header or token
        * field). For a backend that needs one (remote https) the setup is
        * withheld with an explanation instead of a config that cannot connect.
        */
@@ -84,19 +84,19 @@ export interface ConnectorContext {
   /** Header name for the client id. */
   clientIdHeader: string;
   /**
-   * `bearer`: remote https, reference `$OMNIVOICE_API_KEY` from the user's
+   * `bearer`: remote https, reference `$VOICECHEAP_LOCAL_API_KEY` from the user's
    * environment (never a literal key). `none`: loopback. `insecure`: remote
    * plain http, export no key at all.
    */
   auth: 'none' | 'bearer' | 'insecure';
-  /** `OMNIVOICE_API_KEY` */
+  /** `VOICECHEAP_LOCAL_API_KEY` */
   apiKeyEnv: string;
 }
 
 /**
  * One directory connector. Adding an entry here gives it a card, a detail page
  * and copyable setup; it must therefore be a real, verified way to use
- * VoiceStudio with that product.
+ * VoiceCheap Local with that product.
  */
 export interface ConnectorEntry {
   /** Display name. The slug is `integrationSlug(name)`. */

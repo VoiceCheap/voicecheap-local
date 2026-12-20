@@ -14,25 +14,44 @@ const mocks = vi.hoisted(() => {
 vi.mock('electron', () => ({ nativeImage: { createFromPath: mocks.createFromPath } }));
 import { createTrayIcon } from './tray-icon';
 
-it('uses the canonical waveform and spark without the app-icon tile', () => {
-  const root = resolve(import.meta.dirname, '../../..');
-  const logo = readFileSync(resolve(root, 'docs/logo.svg'), 'utf8');
-  const normal = readFileSync(resolve(root, 'electron/build/icons/trayTemplate.svg'), 'utf8');
-  const recording = readFileSync(
-    resolve(root, 'electron/build/icons/trayRecordingTemplate.svg'),
-    'utf8',
-  );
-  const canonicalPaths = [...logo.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1]);
+const icons = resolve(import.meta.dirname, '../../build/icons');
 
-  expect(canonicalPaths).toHaveLength(2);
-  for (const path of canonicalPaths) {
-    expect(normal).toContain(`d="${path}"`);
-    expect(recording).toContain(`d="${path}"`);
+it('uses the VoiceCheap Local monogram without its tile and only adds a dot when recording', () => {
+  const logo = readFileSync(resolve(import.meta.dirname, '../../public/favicon.svg'), 'utf8');
+  const normal = readFileSync(resolve(icons, 'trayTemplate.svg'), 'utf8');
+  const recording = readFileSync(resolve(icons, 'trayRecordingTemplate.svg'), 'utf8');
+  const paths = (svg: string) =>
+    [...svg.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)].map((match) => match[1]);
+  const monogram = paths(logo);
+  expect(monogram).toHaveLength(2);
+  for (const template of [normal, recording]) {
+    expect(template).toContain('<title>VoiceCheap Local</title>');
+    expect(template).toContain('viewBox="0 0 128 128"');
+    expect(paths(template)).toEqual(monogram);
+    expect(template).not.toContain('<rect');
+    expect(template.match(/stroke="#111111"/g)).toHaveLength(2);
   }
-  expect(normal).not.toContain('<rect');
-  expect(recording).not.toContain('<rect');
   expect(normal).not.toContain('<circle');
-  expect(recording).toContain('<circle');
+  expect(recording.match(/<circle\b/g)).toHaveLength(1);
+  expect(recording).toContain('<circle cx="102" cy="96" r="15"');
+});
+
+it.each([
+  ['trayTemplate.png', 'trayRecordingTemplate.png', 40, 40],
+  ['32x32.png', 'tray-recording.png', 32, 48],
+] as const)('ships distinct RGBA images for %s and %s', (idle, live, idleSize, liveSize) => {
+  const image = (name: string, size: number) => {
+    const png = readFileSync(resolve(icons, name));
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(png.toString('ascii', 12, 16)).toBe('IHDR');
+    expect(png.readUInt32BE(16)).toBe(size);
+    expect(png.readUInt32BE(20)).toBe(size);
+    expect(png[25]).toBe(6); // Truecolor with alpha for a transparent tray background.
+    expect(png.includes('IDAT')).toBe(true);
+    expect(png.subarray(-8, -4).toString('ascii')).toBe('IEND');
+    return png;
+  };
+  expect(image(idle, idleSize).equals(image(live, liveSize))).toBe(false);
 });
 
 it.each([

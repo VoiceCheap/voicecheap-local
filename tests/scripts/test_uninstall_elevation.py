@@ -1,145 +1,157 @@
-"""Run the PowerShell uninstaller with mocked Windows platform boundaries.
+"""Windows desktop scripts. Static contracts plus a PowerShell fixture when available."""
 
-The script itself and its filesystem cleanup run for real. Identity, registry,
-ACL and process-launch APIs are simulated; this is not a Windows ACL test.
-"""
-from __future__ import annotations
-
+import json
 import os
+import uuid
 from pathlib import Path
 import shutil
 import subprocess
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "uninstall.ps1"
-PWSH = shutil.which("pwsh")
-pytestmark = pytest.mark.skipif(PWSH is None, reason="PowerShell is unavailable")
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+INSTALL = SCRIPTS / "install.ps1"
+REMOVE = SCRIPTS / "uninstall.ps1"
+PWSH = shutil.which("pwsh") or shutil.which("powershell")
 
-HARNESS = r'''
-param([string]$ScriptPath, [string]$Root, [string]$Elevated, [string]$Apply, [string]$Remove)
+
+@pytest.mark.parametrize("script", [INSTALL, REMOVE])
+def test_windows_no_privilege_or_policy_override(script):
+    text = script.read_text()
+    assert "IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)" in text
+    assert "throw 'Run this script from a non-elevated" in text
+    assert "[IO.FileAttributes]::ReparsePoint" in text
+    assert text.index("if (!$Yes)") < text.index("Start-Process")
+    assert "/currentuser" in text
+    for token in (
+        "-verb runas",
+        "unblock-file",
+        "executionpolicy",
+        "invoke-expression",
+        "uninstallstring",
+        "voicestudio.sh",
+        "github_token",
+        "authorization",
+    ):
+        assert token not in text.lower()
+
+
+def test_nsis_registry_identity_matches_builder():
+    identity = json.loads((SCRIPTS.parent / "config/app.json").read_text())["appId"]
+    builder_namespace = uuid.UUID("50e065bc-3134-11e6-9bab-38c9862bdaf3")
+    expected = str(uuid.uuid5(builder_namespace, identity))
+    for path in (INSTALL, REMOVE):
+        assert f"$appGuid = '{expected}'" in path.read_text()
+    assert "$registered -ne $folder" in REMOVE.read_text()
+
+
+def test_windows_only_launch_verified_packages():
+    text = INSTALL.read_text()
+    assert "VoiceCheap/voicecheap-local" in text
+    assert (
+        "SHA256SUMS.txt" in text
+        and "Get-FileHash -LiteralPath $Path -Algorithm SHA256" in text
+    )
+    assert (
+        text.index("Package SHA-256 mismatch")
+        < text.index("Get-AuthenticodeSignature")
+        < text.index("Start-Process")
+    )
+    assert "Zone.Identifier" in text
+    assert "$handler.AllowAutoRedirect = $false" in text
+    assert "$handler.UseDefaultCredentials = $false" in text
+    assert "desktop-installer.md#source-build" in text
+    text = REMOVE.read_text()
+    assert "'Uninstall VoiceCheap Local.exe'" in text
+    assert "Remove-Item" not in text and "APPDATA" not in text
+    assert "Get-AuthenticodeSignature -LiteralPath $uninstaller" in text
+    assert (
+        "SignerCertificate.Thumbprint -ne $removeSignature.SignerCertificate.Thumbprint"
+        in text
+    )
+
+
+@pytest.mark.skipif(not PWSH, reason="PowerShell is unavailable")
+def test_windows_offline_fixtures(tmp_path):
+    harness = tmp_path / "fixtures.ps1"
+    harness.write_text(
+        r"""
+param($Scripts)
 $ErrorActionPreference = 'Stop'
-$global:caseRoot = $Root
-$global:candidate = Join-Path $Root 'shared/VoiceStudio/Uninstall VoiceStudio.exe'
-function Get-ItemProperty {
-  [CmdletBinding()] param([string[]]$Path)
-  [pscustomobject]@{
-    DisplayName = 'VoiceStudio'
-    UninstallString = '"' + $global:candidate + '" /allusers'
-    PSPath = 'Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\Software\Uninstall\VoiceStudio'
-    PSChildName = 'VoiceStudio'
-  }
-}
-function Get-Acl {
-  param([string]$LiteralPath)
-  # The leaf and immediate parent look administrator-only. The shared ancestor
-  # is writable by another user: checking only those two ACLs cannot prove safety.
-  Add-Content -LiteralPath (Join-Path $global:caseRoot 'acl-reads.txt') -Value $LiteralPath
-  $acl = [pscustomobject]@{Shared=($LiteralPath -eq (Join-Path $global:caseRoot 'shared'))}
-  $acl | Add-Member ScriptMethod GetOwner { param($type)
-    [pscustomobject]@{Value='S-1-5-32-544'}
-  }
-  $acl | Add-Member ScriptMethod GetAccessRules { param($explicit,$inherited,$type)
-    if ($this.Shared) {
-      [pscustomobject]@{AccessControlType='Allow'; PropagationFlags=0;
-        FileSystemRights=[Security.AccessControl.FileSystemRights]::FullControl;
-        IdentityReference=[pscustomobject]@{Value='S-1-1-0'}}
+. (Join-Path $Scripts 'install.ps1')
+. (Join-Path $Scripts 'uninstall.ps1')
+function Expect-Rejection([scriptblock]$action, $reason) {
+    try { & $action } catch {
+        if ($_.Exception.Message -like "*$reason*") { return }
+        throw
     }
-  }
-  return $acl
+    throw "Accepted unsafe input: $reason"
 }
-function Start-Process {
-  param($FilePath,$ArgumentList,[switch]$Wait,[switch]$PassThru)
-  Set-Content -LiteralPath (Join-Path $global:caseRoot 'launched.txt') -Value $FilePath
-  return [pscustomobject]@{ExitCode=0}
+function Start-Process { throw 'Unexpected execution' }
+function Get-ReleaseFile { throw 'Unexpected network' }
+$asset = @{ name = 'VoiceCheap-Local-1.2.3-win-arm64.exe'; size = 10; state = 'uploaded' }
+$manifest = @{ name = 'SHA256SUMS.txt'; size = 100; state = 'uploaded' }
+$release = @{ tag_name = 'v1.2.3'; draft = $false; prerelease = $false; assets = @($asset, $manifest) }
+$selected = Select-DesktopAssets $release 'v1.2.3' 'arm64'
+if ($selected.Package.name -ne $asset.name) { throw 'Wrong asset' }
+Expect-Rejection { Select-DesktopAssets $release '' 'x64' } 'Missing or ambiguous'
+Expect-Rejection { Select-DesktopAssets $release 'v1.2.4' 'arm64' } 'matching published'
+$beta = @{ tag_name = 'v0.1.0-beta.1'; draft = $false; prerelease = $true; assets = @(
+    @{ name = 'VoiceCheap-Local-0.1.0-beta.1-win-x64.exe'; size = 10; state = 'uploaded' }, $manifest
+) }
+Expect-Rejection { Select-DesktopAssets $beta '' 'x64' } 'matching published'
+$null = Select-DesktopAssets $beta 'v0.1.0-beta.1' 'x64'
+$release.assets += $asset
+Expect-Rejection { Select-DesktopAssets $release '' 'arm64' } 'Missing or ambiguous'
+$release.assets = @($asset)
+Expect-Rejection { Select-DesktopAssets $release '' 'arm64' } 'Missing or ambiguous'
+$release.assets = @($asset, $manifest)
+$sums = Join-Path $PSScriptRoot 'sums.txt'
+$hash = 'a' * 64
+$line = "$hash  $($asset.name)"
+[IO.File]::WriteAllLines($sums, [string[]]@($line, $line))
+Expect-Rejection { Get-PackageChecksum $sums $asset } 'duplicate'
+[IO.File]::WriteAllText($sums, $line)
+if ((Get-PackageChecksum $sums $asset) -ne $hash) { throw 'Incorrect digest' }
+$asset.digest = 'sha256:' + ('b' * 64)
+Expect-Rejection { Get-PackageChecksum $sums $asset } 'digest mismatch'
+$asset.Remove('digest')
+$manifest.size = $line.Length
+function Get-ReleaseFile($Url, $Path, $Limit) {
+    if ($Url -like '*/latest') { [IO.File]::WriteAllText($Path, ($release | ConvertTo-Json -Depth 5)) }
+    elseif ($Url -like '*/SHA256SUMS.txt') { [IO.File]::WriteAllText($Path, $line) }
+    else { [IO.File]::WriteAllText($Path, '0123456789') }
 }
-# Substitute only Windows identity detection assignments. All safety branches,
-# registry selection, dry-run behavior and filesystem operations remain intact.
-$source = Get-Content -LiteralPath $ScriptPath -Raw
-$tokens = $null; $errors = $null
-$ast = [System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
-if ($errors.Count) { throw 'Uninstaller syntax errors' }
-$assignments = $ast.FindAll({param($node)
-  $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
-  $node.Left.Extent.Text -in @('$isElevated','$currentIdentity')
-}, $true) | Sort-Object { $_.Extent.StartOffset } -Descending
-if (-not ($assignments | Where-Object {$_.Left.Extent.Text -eq '$isElevated'})) {
-  throw 'No elevation detection assignment found'
+$Yes = $true
+Expect-Rejection { Install-DesktopRelease '' 'arm64' $PSScriptRoot 'unused' } 'SHA-256 mismatch'
+function Get-Item {
+    param($LiteralPath, [switch]$Force)
+    return @{ Attributes = $flags; VersionInfo = @{ ProductName = 'VoiceCheap Local' } }
 }
-foreach ($assignment in $assignments) {
-  $replacement = if ($assignment.Left.Extent.Text -eq '$isElevated') {
-    '$isElevated = $' + $Elevated
-  } else {
-    '$currentIdentity = [pscustomobject]@{User=[pscustomobject]@{Value="S-1-5-32-544"}}'
-  }
-  $source = $source.Remove($assignment.Extent.StartOffset,
-    $assignment.Extent.EndOffset - $assignment.Extent.StartOffset).Insert(
-    $assignment.Extent.StartOffset,$replacement)
+function Get-AuthenticodeSignature($LiteralPath) {
+    $thumb = if ($LiteralPath -like '*Uninstall*') { $signer } else { 'expected' }
+    return @{ Status = 'Valid'; SignerCertificate = @{ Thumbprint = $thumb } }
 }
-$parameters = @{}
-if ($Remove -eq 'true') { $parameters.RemoveApp=$true }
-if ($Apply -eq 'true') { $parameters.Yes=$true }
-& ([scriptblock]::Create($source)) @parameters
-'''
-
-
-def run_uninstaller(tmp_path, *, elevated, apply, remove_app=True):
-    data = tmp_path / "appdata" / "OmniVoice"
-    userdata = tmp_path / "appdata" / "VoiceStudio"
-    installation = tmp_path / "shared" / "VoiceStudio"
-    for folder in (data, userdata, installation, tmp_path / "localapp", tmp_path / "profile"):
-        folder.mkdir(parents=True, exist_ok=True)
-    (data / "project.txt").write_text("user project")
-    (userdata / "settings.json").write_text("{}")
-    executable = installation / "Uninstall VoiceStudio.exe"
-    executable.write_text("synthetic executable placeholder; never executed")
-    harness = tmp_path / "harness.ps1"
-    harness.write_text(HARNESS)
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("OMNIVOICE_", "HF_"))}
-    env.update(APPDATA=str(tmp_path / "appdata"), LOCALAPPDATA=str(tmp_path / "localapp"),
-               USERPROFILE=str(tmp_path / "profile"))
-    result = subprocess.run(
-        [PWSH, "-NoProfile", "-File", str(harness), "-ScriptPath", str(SCRIPT),
-         "-Root", str(tmp_path), "-Elevated", str(elevated).lower(), "-Apply", str(apply).lower(),
-         "-Remove", str(remove_app).lower()],
-        env=env, capture_output=True, text=True, timeout=30,
+$flags = [IO.FileAttributes]::ReparsePoint
+Expect-Rejection { Get-VerifiedUninstaller $PSScriptRoot } 'linked'
+$flags = [IO.FileAttributes]::Normal
+$signer = 'other'
+Expect-Rejection { Get-VerifiedUninstaller $PSScriptRoot } 'matching signatures'
+$signer = 'expected'
+if ((Get-VerifiedUninstaller $PSScriptRoot) -notlike '*Uninstall VoiceCheap Local.exe') {
+    throw 'Wrong uninstaller'
+}
+""",
+        encoding="ascii",
     )
-    return result, data, userdata, executable
-
-
-def test_elevated_app_removal_preserves_resources_even_with_protected_leaf(tmp_path):
-    result, data, userdata, executable = run_uninstaller(tmp_path, elevated=True, apply=True)
-    assert result.returncode != 0
-    assert "without administrator rights" in result.stdout + result.stderr
-    assert (data / "project.txt").read_text(encoding="utf-8") == "user project"
-    assert (userdata / "settings.json").read_text(encoding="utf-8") == "{}"
-    assert executable.exists()
-    assert not (tmp_path / "launched.txt").exists()
-    assert not (tmp_path / "acl-reads.txt").exists(), "refuse rather than trusting a path ACL scan"
-
-
-def test_unelevated_app_removal_keeps_existing_cleanup_and_launcher_flow(tmp_path):
-    result, data, userdata, executable = run_uninstaller(tmp_path, elevated=False, apply=True)
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert not data.exists()
-    assert not userdata.exists()
-    assert (tmp_path / "launched.txt").read_text(encoding="utf-8").strip() == str(executable)
-
-
-def test_elevated_dry_run_lists_app_without_deleting_or_launching(tmp_path):
-    result, data, userdata, executable = run_uninstaller(tmp_path, elevated=True, apply=False)
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "DRY RUN" in result.stdout
-    assert str(executable) in result.stdout
-    assert data.exists() and userdata.exists() and executable.exists()
-    assert not (tmp_path / "launched.txt").exists()
-
-
-def test_elevated_data_only_cleanup_keeps_the_installed_app(tmp_path):
-    result, data, userdata, executable = run_uninstaller(
-        tmp_path, elevated=True, apply=True, remove_app=False,
+    subprocess.run(
+        [PWSH, "-NoProfile", "-NonInteractive", "-File", str(harness), str(SCRIPTS)],
+        check=True,
+        timeout=30,
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "POWERSHELL_TELEMETRY_OPTOUT": "1",
+            "POWERSHELL_UPDATECHECK": "Off",
+        },
     )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert not data.exists() and not userdata.exists()
-    assert executable.exists()
-    assert not (tmp_path / "launched.txt").exists()

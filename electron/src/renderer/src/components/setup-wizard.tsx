@@ -1,30 +1,23 @@
 import { ModelLibrary, PerformanceModelPacks } from '@/features/settings/model-library';
 import { ModelStoreShownContext } from '@/features/settings/model-list/model-store-context';
-import { AnalyticsConsent } from './analytics-consent';
-import { AccountConsent } from './account-consent';
-import { DiagnosticConsent } from './diagnostic-consent';
 import { SetupRecovery } from './setup-recovery';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
 import type { PreflightReport } from '@shared/api/setup-types';
 import { SystemPreflight } from '@/features/settings/system-preflight';
-import { PermissionsSettings } from '@/features/settings/permissions-settings';
 import { SetupMediaEngine } from '@/features/settings/media-tools';
 import { ModelSettings } from '@/features/settings/model-settings';
 import { modelFamilies, type ModelFamily } from '@/features/settings/model-family';
 import { MirrorSettings } from '@/features/settings/mirror-settings';
-import { PrivacySettings } from '@/features/settings/privacy-settings';
-import { ShortcutSettings } from '@/features/settings/shortcut-settings';
 import { brandIcon } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import { appearanceScales, useAppearance } from '@/hooks/use-appearance';
-import { FIRST_SOUND_EVENT } from '@/lib/first-sound';
 import { isMac } from './bridge';
 import { rememberSetupCompleted } from '@/lib/setup-progress';
-import { ArrowUpIcon, CheckIcon } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { SettingsStepTitleContext } from '@/features/settings/settings-layout';
 
 export interface SetupStatus {
@@ -34,8 +27,6 @@ export interface SetupStatus {
 const steps = [
   'setup.system_check',
   'models.pack_title',
-  'settings.privacy',
-  'setup.enter_studio',
 ] as const;
 
 /**
@@ -44,24 +35,12 @@ const steps = [
  * startup bundle.
  */
 export function SetupWizard({ onComplete }: { onComplete: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const appearance = useAppearance();
   const [step, setStep] = useState(0);
-  const [setupAdvanced, setSetupAdvanced] = useState(false);
-  const [dictationSetup, setDictationSetup] = useState(true);
-  const advanced = step === 3 ? dictationSetup : setupAdvanced;
-  const setAdvanced = step === 3 ? setDictationSetup : setSetupAdvanced;
+  const [advanced, setAdvanced] = useState(false);
   const [family, setFamily] = useState<ModelFamily>('tts');
-  const [consentRequired, setConsentRequired] = useState<boolean>();
-  const [accountChoiceRequired, setAccountChoiceRequired] = useState<boolean>();
-  const accountOptions = useRef<HTMLDivElement>(null);
-  const analyticsOptions = useRef<HTMLDivElement>(null);
-  const pendingOptions = accountChoiceRequired
-    ? accountOptions
-    : consentRequired
-      ? analyticsOptions
-      : null;
   const [enteringStudio, setEnteringStudio] = useState(false);
   const status = useQuery({
     queryKey: ['setup-status'],
@@ -75,15 +54,7 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
     enabled: step === 0,
     retry: false,
   });
-  const canContinue =
-    !enteringStudio &&
-    (step === 0
-      ? preflight.data?.ok
-      : step === 1
-        ? status.data?.models_ready
-        : step === 2
-          ? consentRequired === false && accountChoiceRequired === false
-          : true);
+  const canContinue = !enteringStudio && (step !== 0 || preflight.data?.ok);
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <header
@@ -173,7 +144,6 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
                 )}
                 {step === 0 && (
                   <>
-                    <DiagnosticConsent />
                     <SystemPreflight />
                     <SetupMediaEngine />
                     {preflight.data?.checks?.some(
@@ -219,50 +189,6 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
                     preflight.isError ||
                     preflight.data?.ok === false ||
                     status.isError) && <SetupRecovery />}
-                {step === 2 && (
-                  <>
-                    <div ref={accountOptions} id="setup-account-options" className="empty:hidden">
-                      <AccountConsent onRequirementChange={setAccountChoiceRequired} />
-                    </div>
-                    <div
-                      ref={analyticsOptions}
-                      id="setup-analytics-options"
-                      className="empty:hidden"
-                    >
-                      <AnalyticsConsent onRequirementChange={setConsentRequired} />
-                    </div>
-                    {advanced && <PrivacySettings showAnalytics={false} />}
-                    {canContinue && (
-                      <p
-                        role="status"
-                        className="flex items-center gap-2 text-sm text-muted-foreground"
-                      >
-                        <CheckIcon aria-hidden="true" className="size-4 text-primary" />
-                        {t('setup.privacy_ready')}
-                      </p>
-                    )}
-                  </>
-                )}
-                {step === 3 && (
-                  <div className="space-y-6">
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {t('setup.ready_desc')}
-                    </p>
-                    <Button
-                      variant="outline"
-                      aria-expanded={dictationSetup}
-                      onClick={() => setDictationSetup((value) => !value)}
-                    >
-                      {t('demo.dictation_title')} · {t('firstrun.chip_optional')}
-                    </Button>
-                    {dictationSetup && (
-                      <>
-                        <PermissionsSettings />
-                        <ShortcutSettings />
-                      </>
-                    )}
-                  </div>
-                )}
               </div>
             </SettingsStepTitleContext.Provider>
           </main>
@@ -275,27 +201,6 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
             >
               {t('setup.back')}
             </Button>
-            {step === 2 && pendingOptions && (
-              <button
-                type="button"
-                aria-controls={
-                  accountChoiceRequired ? 'setup-account-options' : 'setup-analytics-options'
-                }
-                className="ms-auto flex min-w-0 items-center gap-1.5 rounded-md px-1 text-start text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                onClick={() => {
-                  const region = pendingOptions.current;
-                  const choice =
-                    region?.querySelector<HTMLButtonElement>('[data-consent-choice]') ??
-                    region?.querySelector('button');
-                  choice?.focus();
-                }}
-              >
-                <ArrowUpIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                {t('setup.choose_to_continue', {
-                  section: t(accountChoiceRequired ? 'account.title' : 'consent.title'),
-                })}
-              </button>
-            )}
             <Button
               className="h-auto min-h-8 min-w-0 max-w-[55%] whitespace-normal py-1.5 text-center"
               disabled={!canContinue}
@@ -308,20 +213,21 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
                 try {
                   // The model job can mark setup ready just before its library
                   // invalidations settle. Refresh both gates before handing off
-                  // so first sound never waits forever on stale "not installed" data.
+                  // so the workspaces see the newly installed models.
                   await Promise.all([
                     queryClient.invalidateQueries({ queryKey: ['model-catalogue'] }),
                     queryClient.invalidateQueries({ queryKey: ['engines'] }),
                   ]);
                   rememberSetupCompleted();
                   onComplete();
-                  queueMicrotask(() => window.dispatchEvent(new Event(FIRST_SOUND_EVENT)));
                 } finally {
                   setEnteringStudio(false);
                 }
               }}
             >
-              {t(step === steps.length - 1 ? 'setup.enter_studio' : 'setup.continue_ok')}
+              {step === 0 ? t('setup.continue_ok') : status.data?.models_ready
+                ? t('setup.enter_studio')
+                : i18n.language.startsWith('fr') ? 'Choisir plus tard' : 'Choose later'}
             </Button>
           </footer>
         </div>

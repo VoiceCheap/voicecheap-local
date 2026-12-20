@@ -460,14 +460,12 @@ def preview_gallery_status():
 async def set_preview_gallery(enabled: bool = Body(..., embed=True)):
     """Turn pre-rendered previews on or off.
 
-    Turning it ON is the user's explicit yes to an outbound call, and is the
-    only thing that ever starts one — there is no on-install background fetch.
-    The featured set is pulled right here so the yes has a visible effect;
-    failures are silent by design (``fetch_featured`` swallows them) and leave
-    previews rendering locally.
+    The user enables downloads in Settings to fetch the signed featured set.
+    Replaying the same preference must not trigger another download.
     """
+    was_enabled = gallery.is_enabled()
     state = gallery.set_enabled(enabled)
-    if enabled:
+    if enabled and not was_enabled:
         state = await gallery.fetch_featured()
     return state
 
@@ -543,16 +541,10 @@ async def preview_archetype(
         raise HTTPException(status_code=404, detail="Archetype not found")
 
     key = _preview_key(a)
-    # Gallery first, and only for /preview: these bytes are audio we can prove
-    # the provenance of, so they beat a local render of the same key. A miss
-    # (offline, disabled, key not published) is silent — we just render.
+    # A media GET can be prefetched. Only explicit Settings actions may
+    # download previews or refresh the manifest, even with a saved opt-in.
     gallery_path = None if local else gallery.cached_preview(key)
-    if gallery_path is None and not local:
-        gallery_path = await gallery.fetch_preview(key)
     if gallery_path is not None:
-        # Nothing else in the app polls, so the daily refresh hangs off the
-        # request that proves previews are being used. Fire-and-forget.
-        gallery.maybe_refresh_in_background()
         return FileResponse(
             str(gallery_path),
             media_type="audio/mpeg",

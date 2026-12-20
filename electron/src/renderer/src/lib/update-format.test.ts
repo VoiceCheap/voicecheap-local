@@ -43,16 +43,28 @@ describe("updateErrorTitleKey", () => {
 });
 
 describe("updateReleaseUrl", () => {
+  test.each([
+    "https://example.invalid/releases/tag/v1.2.3",
+    "v1.2.3?file=private",
+    "1.2.3#fragment",
+    "1.2.3/../../other",
+    "1.2.3%0aextra",
+    "1.2.3+local-build",
+    "",
+  ])("never includes untrusted version data in a release link (%s)", (input) => {
+    expect(updateReleaseUrl(input)).toBe("https://github.com/VoiceCheap/voicecheap-local/releases");
+  });
+
   test("links a release version, or the releases list otherwise", () => {
     expect(updateReleaseUrl("0.5.8-beta.3")).toBe(
-      "https://github.com/debpalash/VoiceStudio/releases/tag/v0.5.8-beta.3",
+      "https://github.com/VoiceCheap/voicecheap-local/releases/tag/v0.5.8-beta.3",
     );
     expect(updateReleaseUrl("v0.5.9")).toBe(
-      "https://github.com/debpalash/VoiceStudio/releases/tag/v0.5.9",
+      "https://github.com/VoiceCheap/voicecheap-local/releases/tag/v0.5.9",
     );
-    expect(updateReleaseUrl(undefined)).toBe("https://github.com/debpalash/VoiceStudio/releases");
+    expect(updateReleaseUrl(undefined)).toBe("https://github.com/VoiceCheap/voicecheap-local/releases");
     expect(updateReleaseUrl("../../evil")).toBe(
-      "https://github.com/debpalash/VoiceStudio/releases",
+      "https://github.com/VoiceCheap/voicecheap-local/releases",
     );
   });
 });

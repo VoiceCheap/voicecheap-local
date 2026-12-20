@@ -115,9 +115,9 @@ it('allows an unrelated project dotenv without lending a different root authorit
 it('does not substitute the parent home when launch dotenv can redirect the default saved env', async () => {
   vi.stubEnv('HOME', fixture.root);
   const otherHome = join(fixture.root, 'other-home');
-  await mkdir(join(otherHome, '.config', 'omnivoice'), { recursive: true });
+  await mkdir(join(otherHome, '.config', 'voicecheap-local'), { recursive: true });
   await writeFile(
-    join(otherHome, '.config', 'omnivoice', 'env'),
+    join(otherHome, '.config', 'voicecheap-local', 'env'),
     'OMNIVOICE_DATA_DIR=/different\n',
   );
   await writeFile(join(fixture.root, '.env'), `HOME=${otherHome}\n`);
@@ -129,7 +129,7 @@ it('does not substitute the parent home when launch dotenv can redirect the defa
   expect(identity(result.supervisor)).toBeUndefined();
 });
 it('recognizes ordinary default-location saved settings under the actual launch home', async () => {
-  const directory = join(fixture.root, '.config', 'omnivoice');
+  const directory = join(fixture.root, '.config', 'voicecheap-local');
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'env'), 'HF_ENDPOINT=https://hf-mirror.com\n');
   const result = await launch(true, (value) => {
@@ -146,14 +146,14 @@ async function defaultLaunch(settings?: string) {
   const appData = join(fixture.root, 'app-data');
   const data =
     process.platform === 'darwin'
-      ? join(home, 'Library', 'Application Support', 'OmniVoice')
+      ? join(home, 'Library', 'Application Support', 'VoiceCheap Local', 'data')
       : process.platform === 'win32'
-        ? join(appData, 'OmniVoice')
-        : join(home, '.omnivoice');
+        ? join(appData, 'VoiceCheap Local', 'data')
+        : join(home, '.voicecheap-local');
   await mkdir(data, { recursive: true });
   if (settings !== undefined) {
-    await mkdir(join(home, '.config', 'omnivoice'), { recursive: true });
-    await writeFile(join(home, '.config', 'omnivoice', 'env'), settings);
+    await mkdir(join(home, '.config', 'voicecheap-local'), { recursive: true });
+    await writeFile(join(home, '.config', 'voicecheap-local', 'env'), settings);
   }
   const result = await launch(true, (value) => {
     delete value.env.OMNIVOICE_DATA_DIR;
@@ -176,7 +176,7 @@ it.each([
     await first.internal.markReady(1, {}, false);
     expect(identity(first.supervisor)).toMatch(/^[0-9a-f-]{36}$/);
     const metadata = JSON.parse(
-      await filesystem.readFile(join(first.data, '.voicestudio-data-identity.json'), 'utf8'),
+      await filesystem.readFile(join(first.data, '.voicecheap-local-data-identity.json'), 'utf8'),
     );
     expect(metadata.id).toBe(identity(first.supervisor));
     const next = await defaultLaunch(settings);
@@ -209,6 +209,8 @@ it.each([
   "'OMNIVOICE_DATA_DIR'=/different\n",
   'omnivoice_data_dir=/different\n',
   'OMNIVOICE_ENV_FILE=/different.env\n',
+  'VOICECHEAP_LOCAL_DATA_DIR=/another-root\n',
+  'VOICECHEAP_LOCAL_ENV_FILE=/other-settings\n',
   'HF_ENDPOINT="first\nOMNIVOICE_DATA_DIR=/ambiguous\nlast"\n',
 ])('keeps redirected or ambiguous saved settings unknown: %s', async (text) => {
   await writeFile(join(fixture.root, 'absent-env'), text);

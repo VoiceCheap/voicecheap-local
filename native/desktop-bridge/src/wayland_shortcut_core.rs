@@ -123,7 +123,7 @@ struct DesktopIdentity {
 impl Default for DesktopIdentity {
     fn default() -> Self {
         Self {
-            desktop_id: "com.debpalash.omnivoice-studio",
+            desktop_id: "ai.voicecheap.local",
             executable: None,
         }
     }
@@ -208,7 +208,7 @@ fn desktop_exec_path() -> Result<std::path::PathBuf, String> {
     if let Some(path) = std::env::var_os("APPIMAGE").filter(|path| !path.is_empty()) {
         return Ok(path.into());
     }
-    std::env::current_exe().map_err(|error| format!("could not locate VoiceStudio: {error}"))
+    std::env::current_exe().map_err(|error| format!("could not locate VoiceCheap Local: {error}"))
 }
 
 fn desktop_exec_value(path: &std::path::Path) -> String {
@@ -248,12 +248,20 @@ fn ensure_desktop_identity(identity: &DesktopIdentity) -> Result<(), String> {
             .map_err(|error| format!("could not create applications directory: {error}"))?;
     }
     let entry = format!(
-        "[Desktop Entry]\nType=Application\nName=VoiceStudio\nExec={}\nTerminal=false\nNoDisplay=true\nStartupWMClass=VoiceStudio\nX-VoiceStudio-Generated=true\n",
-        desktop_exec_value(&identity.executable.clone().map(Ok).unwrap_or_else(desktop_exec_path)?)
+        "[Desktop Entry]\nType=Application\nName=VoiceCheap Local\nExec={}\nTerminal=false\nNoDisplay=true\nStartupWMClass={}\nX-VoiceCheap-Local-Generated=true\n",
+        desktop_exec_value(&identity.executable.clone().map(Ok).unwrap_or_else(desktop_exec_path)?),
+        identity.desktop_id,
     );
-    std::fs::write(&path, entry)
-        .map_err(|error| format!("could not create {}: {error}", path.file_name().unwrap_or_default().to_string_lossy()))?;
-    log::info!("Installed Wayland portal identity at {}", path.file_name().unwrap_or_default().to_string_lossy());
+    std::fs::write(&path, entry).map_err(|error| {
+        format!(
+            "could not create {}: {error}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        )
+    })?;
+    log::info!(
+        "Installed Wayland portal identity at {}",
+        path.file_name().unwrap_or_default().to_string_lossy()
+    );
     Ok(())
 }
 
@@ -558,7 +566,7 @@ fn bind(
     };
 
     let mut shortcut_info = VariantMap::new();
-    shortcut_info.insert("description".into(), variant_string("VoiceStudio"));
+    shortcut_info.insert("description".into(), variant_string("VoiceCheap Local"));
     if let Some(trigger) = portal_trigger(&accelerator) {
         shortcut_info.insert("preferred_trigger".into(), variant_string(&trigger));
     }
@@ -728,9 +736,10 @@ mod tests {
         let stale = "[Desktop Entry]\nType=Application\nExec=/gone/omnivoice-studio\n";
         assert!(super::entry_needs_rewrite(stale, |_| false));
 
-        let healthy = "[Desktop Entry]\nType=Application\nExec=\"/opt/VoiceStudio.AppImage\"\n";
+        let healthy =
+            "[Desktop Entry]\nType=Application\nExec=\"/opt/VoiceCheap Local.AppImage\"\n";
         assert!(!super::entry_needs_rewrite(healthy, |path| {
-            path == std::path::Path::new("/opt/VoiceStudio.AppImage")
+            path == std::path::Path::new("/opt/VoiceCheap Local.AppImage")
         }));
     }
 

@@ -1,3 +1,21 @@
+# VoiceCheap Local · License and modifications
+
+This fork is independently maintained by VoiceCheap. Modified 20 December 2026.
+The desktop interface, app identity, installers, storage isolation, CLI, MCP,
+setup, optional paid web links and offline translation differ from upstream.
+The corresponding source and build scripts are available at
+[VoiceCheap/voicecheap-local](https://github.com/VoiceCheap/voicecheap-local).
+This program is distributed without warranty under [AGPL-3.0-only](LICENSE).
+
+The original desktop and backend sources come from [VoiceStudio 0.6.1](https://github.com/debpalash/VoiceStudio/tree/941939f6a75fe71b21fe3d62d9de0f4795b8bc4a).
+We do not distribute its proprietary Pro product, accounts or hosted service.
+References to the original vendor, its commercial licensing and contributor agreement
+in the following archived notice describe the upstream project only.
+The [original agreement](https://github.com/debpalash/VoiceStudio/blob/v0.6.1/.github/CLA-1.0.md)
+is available upstream. Model files retain their separate terms.
+
+---
+
 # VoiceStudio — License Notice
 
 ## Abbreviation
@@ -29,7 +47,7 @@ other inquiries contact `hi@voicestudio.sh`.
 
 Contributors license their contributions to Yupcha Softwares Private Limited,
 the company that maintains VoiceStudio, under the
-[Contributor License Agreement](.github/CLA-1.0.md). While a contribution is
+[Contributor License Agreement](https://github.com/debpalash/VoiceStudio/blob/v0.6.1/.github/CLA-1.0.md). While a contribution is
 in the public repository, it stays available there under the AGPL-3.0 or
 another OSI-approved licence (CLA section 4).
 

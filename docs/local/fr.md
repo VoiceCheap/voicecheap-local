@@ -1,0 +1,21 @@
+# VoiceCheap Local
+
+Crée une voix off, transcris un enregistrement ou double une vidéo sur ton ordinateur. Aucun compte n’est nécessaire en local.
+
+**Aperçu du code source.** [Voir les versions disponibles](https://github.com/VoiceCheap/voicecheap-local/releases) · [Guide de compilation](../../README.md#build-the-desktop-app)
+
+## À donner à ton agent
+
+> Aide-moi à installer VoiceCheap Local depuis https://github.com/VoiceCheap/voicecheap-local. Vérifie la branche de préversion et lis AGENTS.md. Indique-moi la taille des téléchargements et les licences des modèles avant de commencer. Double ma vidéo intro.mp4 en français sur mon ordinateur, conserve l’original, enregistre intro.fr.mp4 et vérifie le résultat. Garde mes fichiers en local.
+
+L’agent doit pouvoir exécuter des commandes sur ta machine. Si aucun installeur compatible n’est publié, il peut utiliser le code source. Les dépendances et les modèles peuvent prendre plusieurs Go. [Guide des agents](../agents-local.md)
+
+## Dans l’application
+
+1. Vérifie la compatibilité puis choisis un profil. Tu peux aussi ouvrir l’éditeur sans télécharger de modèle.
+2. Pour un doublage, choisis une transcription locale, installe la paire de langues et sélectionne un moteur qui peut reproduire la voix. Utilise uniquement des voix autorisées.
+3. Vérifie les phrases et le rythme avant l’export. Le projet reste disponible sur ton ordinateur.
+
+L’offre web payante de VoiceCheap donne accès à des traitements sur nos serveurs et à la synchronisation labiale selon le forfait. Ouvrir la page des offres n’envoie aucun média.
+
+Adapté de VoiceStudio 0.6.1. Le [code est sous AGPL-3.0](../../LICENSE). Les modèles ont leurs propres conditions. Les poids d’OmniVoice et NLLB-200 sont réservés aux usages non commerciaux. Un abonnement ne modifie pas ces licences.

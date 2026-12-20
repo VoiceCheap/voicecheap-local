@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { localDataIdentity, localDataIdentityFailures } from './local-data-identity';
 let root: string;
-const FILE = '.voicestudio-data-identity.json';
+const FILE = '.voicecheap-local-data-identity.json';
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'vs-opaque-data-'));
 });

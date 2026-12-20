@@ -110,7 +110,7 @@ const unsupportedMessageKey = (reason: UpdateState['unsupportedReason']) =>
       : reason === 'store'
         ? 'settings.updater_store'
         : reason === 'no-update-config'
-          ? 'settings.updater_no_config'
+          ? 'updates.releases'
           : 'settings.updater_desktop';
 
 function formatEta(seconds: number): string {
@@ -118,11 +118,33 @@ function formatEta(seconds: number): string {
   return `${minutes}:${String(remainder).padStart(2, '0')}`;
 }
 
+function ReleasesLink() {
+  const { t } = useTranslation();
+  return (
+    <a
+      href={updateReleaseUrl()}
+      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+      onClick={(event) => {
+        event.preventDefault();
+        void openUpdateRelease().catch(() => toast.error(t('update.failed')));
+      }}
+    >
+      <ExternalLinkIcon className="size-3" aria-hidden="true" />
+      {t('updates.open_releases')}
+    </a>
+  );
+}
+
 export function UpdateSettings() {
   const { t } = useTranslation();
   const updates = getBridge()?.updates;
-  const canListReleases = typeof updates?.listReleases === 'function';
   const [state, setState] = useState(initial);
+  // Wait for capabilities before asking for release history. Local has no feed,
+  // so its only release check is a user opening the public releases page.
+  const manualOnly =
+    state.status === 'unsupported' && state.unsupportedReason === 'no-update-config';
+  const canListReleases =
+    state.status !== 'unsupported' && typeof updates?.listReleases === 'function';
   const [action, setAction] = useState(false);
   const channelGroup = useRef<HTMLDivElement>(null);
   const refocusChannel = useRef(false);
@@ -218,8 +240,8 @@ export function UpdateSettings() {
       <RefreshCwIcon className="size-5 animate-spin text-primary motion-reduce:animate-none" />
     ) : state.status === 'available' ? (
       <DownloadIcon className="size-5 text-primary" />
-    ) : state.status === 'downloaded' ? (
-      <CheckCircle2Icon className="size-5 text-success" />
+    ) : state.status === 'unsupported' ? (
+      <Clock3Icon className="size-5 text-muted-foreground" />
     ) : (
       <CheckCircle2Icon className="size-5 text-success" />
     );
@@ -310,6 +332,7 @@ export function UpdateSettings() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {manualOnly && <ReleasesLink />}
             {(state.status === 'idle' || state.status === 'error') && (
               <Button
                 size="sm"
@@ -365,7 +388,7 @@ export function UpdateSettings() {
             )}
           </div>
         </div>
-        {state.autoDownload !== undefined && (
+        {state.status !== 'unsupported' && state.autoDownload !== undefined && (
           <div className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p id="update-auto-download-label" className="text-sm font-medium">
@@ -389,7 +412,7 @@ export function UpdateSettings() {
             />
           </div>
         )}
-        {state.channel && (
+        {state.status !== 'unsupported' && state.channel && (
           <div className="flex flex-col gap-2 px-4 py-3 @2xl:flex-row @2xl:items-center">
             <div className="min-w-0 flex-1">
               <p id="update-channel-label" className="text-sm font-medium">
@@ -565,17 +588,7 @@ export function UpdateSettings() {
           {releaseHistory.isError || releasesDeadline.expired ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm text-muted-foreground">
               <span className="min-w-0 flex-1">{t('updates.load_error')}</span>
-              <a
-                href={updateReleaseUrl()}
-                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                onClick={(event) => {
-                  event.preventDefault();
-                  void openUpdateRelease().catch(() => toast.error(t('update.failed')));
-                }}
-              >
-                <ExternalLinkIcon className="size-3" aria-hidden="true" />
-                {t('updates.open_releases')}
-              </a>
+              <ReleasesLink />
               <Button
                 size="sm"
                 variant="ghost"

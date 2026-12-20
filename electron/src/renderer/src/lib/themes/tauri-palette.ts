@@ -1,17 +1,14 @@
+// Default Local palette. Preserve the upstream theme id for existing preferences.
 import { GROVE_THEME, type ThemeColors, type ThemeDefinition } from './t3-palettes';
-
-// VoiceStudio Classic: a warm near-black canvas with a low dark-purple tint,
-// warm off-white text and muted lavender actions.
-// The light variant is a complementary adaptation; the original default is dark.
 function colors(light: boolean): ThemeColors {
-  const canvas = light ? '#f8f6f4' : '#1b181d';
-  const chrome = light ? '#efecea' : '#151316';
-  const surface = light ? '#fffdfb' : '#252128';
-  const text = light ? '#2e2a30' : '#ece8e4';
-  const muted = light ? '#6f6870' : '#a69ea4';
-  const action = light ? '#8f3f71' : '#b8a2d6';
+  const canvas = light ? '#f9faf9' : '#141918';
+  const chrome = light ? '#eff3f1' : '#101413';
+  const surface = light ? '#ffffff' : '#1c2422';
+  const text = light ? '#17201f' : '#ecf3ef';
+  const muted = light ? '#52605b' : '#a1afa9';
+  const action = light ? '#07624f' : '#86e3bf';
   const border = light ? 'rgb(60 45 70 / 12%)' : 'rgb(236 225 240 / 9%)';
-  const hover = light ? '#ebe6e8' : '#322d35';
+  const hover = light ? '#e6efea' : '#26322e';
   return {
     ...(light ? GROVE_THEME.colors : GROVE_THEME.variants!.dark!),
     canvas,
@@ -23,8 +20,8 @@ function colors(light: boolean): ThemeColors {
     toolbarControlForeground: text,
     toolbarControlHover: hover,
     surface,
-    surfaceRaised: light ? '#ffffff' : '#2b272e',
-    surfaceOverlay: light ? '#fffdfb' : '#2b272e',
+    surfaceRaised: light ? '#ffffff' : '#222d2a',
+    surfaceOverlay: light ? '#ffffff' : '#222d2a',
     text,
     textMuted: muted,
     border,
@@ -54,7 +51,7 @@ function colors(light: boolean): ThemeColors {
     messageForeground: text,
     messageAction: action,
     messageActionForeground: light ? '#ffffff' : '#1d2021',
-    messageActionHover: light ? '#7b305e' : '#a58ac6',
+    messageActionHover: light ? '#014a3f' : '#67d5ad',
     codeBackground: chrome,
     codeForeground: text,
     sidebar: chrome,
@@ -62,7 +59,7 @@ function colors(light: boolean): ThemeColors {
     sidebarMutedForeground: muted,
     sidebarControlSurface: surface,
     sidebarRowHover: hover,
-    sidebarRowActive: light ? '#e3dbe6' : '#3a3043',
+    sidebarRowActive: light ? '#d7e9e1' : '#283c35',
     sidebarRowSelected: surface,
     sidebarBorder: border,
     terminalBackground: canvas,
@@ -75,9 +72,9 @@ function colors(light: boolean): ThemeColors {
 }
 export const TAURI_THEME: ThemeDefinition = {
   id: 'heritage',
-  label: 'VoiceStudio Classic',
+  label: 'VoiceCheap Local',
   appearance: 'dark',
   colors: colors(false),
   variants: { light: colors(true) },
-  sidebarArtwork: true,
+  sidebarArtwork: false,
 };

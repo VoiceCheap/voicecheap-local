@@ -1,274 +1,92 @@
 import assert from "node:assert/strict";
+import { EventEmitter, once } from "node:events";
+import { createServer } from "node:net";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { clearDevPorts, webDevPorts } from "../../scripts/clear-dev-ports.mjs";
 
-import {
-  APP_BUNDLE_ID,
-  belongsToCheckout,
-  clearDevPortsWith,
-  inspectWindows,
-  isUninspectableProcessError,
-  processExists,
-  parseSsListeners,
-  parseWindowsListeners,
-  stopWindowsProcess,
-  stopUnixProcess,
-} from "../../scripts/clear-dev-ports.mjs";
-
-test("parses only requested Windows TCP listeners", () => {
-  const output = [
-    "  TCP    0.0.0.0:3900    0.0.0.0:0    LISTENING    1234",
-    "  TCP    [::]:3901       [::]:0       LISTENING    5678",
-    "  TCP    0.0.0.0:5173    0.0.0.0:0    LISTENING    9999",
-  ].join("\r\n");
-  assert.deepEqual(parseWindowsListeners(output, [3900, 3901]), [1234, 5678]);
+test("the web preflight uses Local defaults and explicit Local overrides only", () => {
+  assert.deepEqual(webDevPorts({}), [49370, 49371]);
+  assert.deepEqual(webDevPorts({ OMNIVOICE_PORT: "3900", VOICESTUDIO_UI_PORT: "3901" }), [49370, 49371]);
+  assert.deepEqual(webDevPorts({ VOICECHEAP_LOCAL_PORT: "4100", VOICECHEAP_LOCAL_UI_PORT: "4101" }).map(Number), [4100, 4101]);
 });
 
-test("parses only requested Linux listeners and deduplicates pids", () => {
-  const output = [
-    'LISTEN 0 512 *:3900 *:* users:(("bun",pid=1234,fd=11))',
-    'LISTEN 0 512 127.0.0.1:3901 0.0.0.0:* users:(("bun",pid=1234,fd=12))',
-    'LISTEN 0 512 *:5173 *:* users:(("bun",pid=9999,fd=8))',
-  ].join("\n");
-  assert.deepEqual(parseSsListeners(output, [3900, 3901]), [1234]);
+for (const ports of [[], [0], [-1], [1.5], [65536], [NaN], ["bad"], [4100, "4100"]]) {
+  test("invalid or duplicate ports fail before binding: " + JSON.stringify(ports), async () => {
+    await assert.rejects(clearDevPorts(ports, () => assert.fail("unexpected bind")), /Invalid|distinct/);
+  });
+}
+
+function harness({ error, failHost = "127.0.0.1", closeError } = {}) {
+  const operations = [];
+  return {
+    operations,
+    factory() {
+      const server = new EventEmitter();
+      server.listen = ({ port, host, exclusive }, done) => {
+        assert.equal(exclusive, true);
+        operations.push(["bind", host, port]);
+        if (error && host === failHost) server.emit("error", Object.assign(new Error(error), { code: error }));
+        else done();
+      };
+      server.close = (done) => {
+        operations.push(["close"]);
+        done(closeError);
+      };
+      return server;
+    },
+  };
+}
+
+test("bind checks immediately release their own IPv4 and IPv6 probes", async () => {
+  const probe = harness();
+  await clearDevPorts([4100, 4101], probe.factory);
+  assert.deepEqual(probe.operations, [4100, 4101].flatMap(port => [
+    ["bind", "127.0.0.1", port], ["close"], ["bind", "::1", port], ["close"],
+  ]));
 });
 
-test("command ownership requires a checkout path boundary", () => {
-  const root = "/work/VoiceStudio";
-  assert.equal(belongsToCheckout("", `bun ${root}/scripts/dev.mjs`, "", false, root), true);
-  assert.equal(belongsToCheckout("", `bun '${root}'`, "", false, root), true);
-  assert.equal(belongsToCheckout("", `bun --cwd=${root}/frontend`, "", false, root), true);
-  assert.equal(belongsToCheckout("", `bun ${root}-old/scripts/dev.mjs`, "", false, root), false);
-  assert.equal(belongsToCheckout("", `bun ${root}2/scripts/dev.mjs`, "", false, root), false);
-  assert.equal(belongsToCheckout("", `bun /tmp${root}/scripts/dev.mjs`, "", false, root), false);
-  assert.equal(belongsToCheckout("", "bun C:/repo/scripts/dev.mjs", "", true, "C:\\repo"), true);
-});
-
-test("permission and exit races make a process uninspectable", () => {
-  for (const code of ["ENOENT", "ESRCH", "EACCES", "EPERM"]) {
-    assert.equal(isUninspectableProcessError({ code }), true);
+for (const host of ["127.0.0.1", "::1"]) {
+  for (const code of ["EADDRINUSE", "EACCES", "EMFILE", "EPERM"]) {
+    test(host + " " + code + " never triggers process lookup or termination", async () => {
+      const probe = harness({ error: code, failHost: host });
+      await assert.rejects(clearDevPorts([4100, 4101], probe.factory), (error) => {
+        assert.equal(error.cause.code, code);
+        assert.match(error.message, /4100/);
+        return true;
+      });
+      assert.deepEqual(probe.operations.at(-1), ["bind", host, 4100]);
+    });
   }
-  assert.equal(isUninspectableProcessError({ code: "EIO" }), false);
-});
+}
 
-test("an already-exited Unix process counts as stopped", () => {
-  const missing = Object.assign(new Error("gone"), { code: "ESRCH" });
-  assert.doesNotThrow(() =>
-    stopUnixProcess(1234, false, () => {
-      throw missing;
-    }),
-  );
-  assert.throws(
-    () =>
-      stopUnixProcess(1234, true, () => {
-        throw Object.assign(new Error("denied"), { code: "EPERM" });
-      }),
-    /denied/,
-  );
-});
-
-test("refuses an unrelated listener without signalling it", async () => {
-  const signals = [];
-  const ops = {
-    listeners: async () => [1234],
-    inspect: async () => ({ identity: "start-a", owned: false }),
-    stop: async (...args) => signals.push(args),
-    sleep: async () => {},
-  };
-  await assert.rejects(clearDevPortsWith([3900], ops), /Refusing to stop unrelated process 1234/);
-  assert.deepEqual(signals, []);
-});
-
-test("refuses Windows auto-stop when termination cannot bind to the inspected process", async () => {
-  const signals = [];
-  const ops = {
-    canStop: false,
-    listeners: async () => [1234],
-    inspect: async () => ({ identity: "windows:start-a", owned: true }),
-    stop: async (...args) => signals.push(args),
-    sleep: async () => {},
-  };
-  await assert.rejects(clearDevPortsWith([3900], ops), /stop it in Task Manager and retry/);
-  assert.deepEqual(signals, []);
-});
-
-test("never force-kills a recycled pid", async () => {
-  const signals = [];
-  let inspections = 0;
-  let discovery = 0;
-  const ops = {
-    listeners: async () => (discovery++ === 0 ? [1234] : []),
-    inspect: async () => {
-      inspections += 1;
-      if (inspections <= 3) return { identity: "start-a", owned: true };
-      return { identity: "start-b", owned: false };
-    },
-    stop: async (pid, force) => signals.push([pid, force]),
-    sleep: async () => {},
-  };
-  await clearDevPortsWith([3900], ops);
-  assert.deepEqual(signals, [[1234, false]]);
-});
-
-test("escalates only while ownership and identity remain stable", async () => {
-  const signals = [];
-  let discovery = 0;
-  const ops = {
-    listeners: async () => (discovery++ === 0 ? [1234] : []),
-    inspect: async () => ({ identity: "start-a", owned: true }),
-    stop: async (pid, force) => signals.push([pid, force]),
-    sleep: async () => {},
-  };
-  await clearDevPortsWith([3900], ops);
-  assert.deepEqual(signals, [
-    [1234, false],
-    [1234, true],
-  ]);
-});
-
-test("does not force-kill when the platform cannot prove process identity precisely", async () => {
-  const signals = [];
-  let discovery = 0;
-  const ops = {
-    canForce: false,
-    listeners: async () => (discovery++ === 0 ? [1234] : []),
-    inspect: async () => ({ identity: "mac:start-second", owned: true }),
-    stop: async (pid, force) => signals.push([pid, force]),
-    sleep: async () => {},
-  };
-  await clearDevPortsWith([3900], ops);
-  assert.deepEqual(signals, [[1234, false]]);
-});
-
-test("waits for the listener to disappear after force stop", async () => {
-  const signals = [];
-  let discovery = 0;
-  let sleeps = 0;
-  const ops = {
-    listeners: async () => (++discovery < 4 ? [1234] : []),
-    inspect: async () => ({ identity: "start-a", owned: true }),
-    stop: async (pid, force) => signals.push([pid, force]),
-    sleep: async () => {
-      sleeps += 1;
-    },
-  };
-  await clearDevPortsWith([3900], ops);
-  assert.deepEqual(signals, [
-    [1234, false],
-    [1234, true],
-  ]);
-  assert.equal(sleeps, 12);
-});
-
-test("Windows termination rechecks identity before terminating", () => {
-  let script = "";
-  stopWindowsProcess(42, false, "windows:2026-01-02T03:04:05.0000000Z", (_cmd, args) => {
-    script = args.at(-1);
-    return { status: 0, stdout: "" };
+for (const code of ["EAFNOSUPPORT", "EADDRNOTAVAIL"]) {
+  test("an IPv4-only host can start: " + code, async () => {
+    await clearDevPorts([4100], harness({ error: code, failHost: "::1" }).factory);
+    await assert.rejects(clearDevPorts([4100], harness({ error: code }).factory));
   });
-  assert.match(script, /ProcessId = 42/);
-  assert.match(script, /2026-01-02T03:04:05\.0000000Z/);
-  assert.ok(script.indexOf("$stamp -ne") < script.indexOf("Invoke-CimMethod"));
-  assert.match(script, /ReturnValue/);
+}
+
+test("failure to release a probe stops preflight", async () => {
+  await assert.rejects(clearDevPorts([4100], harness({ closeError: new Error("close failed") }).factory), /close failed/);
 });
 
-test("Windows termination ignores a recycled pid and surfaces failures", () => {
-  assert.doesNotThrow(() => stopWindowsProcess(42, false, "windows:x", () => ({ status: 3 })));
-  assert.throws(() => stopWindowsProcess(42, false, "windows:x", () => ({ status: 1 })), /42/);
-  assert.throws(
-    () => stopWindowsProcess(42, false, "windows:x", () => ({ status: 4, stdout: "2\n" })),
-    /return value 2/,
-  );
+test("a real listener in this checkout survives a conflict and its port is reusable after it closes", async () => {
+  const listener = createServer();
+  listener.listen(0, "127.0.0.1");
+  await once(listener, "listening");
+  const { port } = listener.address();
+  try {
+    await assert.rejects(clearDevPorts([port]), /EADDRINUSE/);
+    assert.equal(listener.listening, true);
+    assert.equal(listener.address().port, port);
+  } finally {
+    await new Promise(resolve => listener.close(resolve));
+  }
+  await clearDevPorts([port]);
 });
 
-test("POSIX ownership uses POSIX separators regardless of host", () => {
-  assert.equal(
-    belongsToCheckout("", "bun /repo/app/scripts/dev.mjs", "", false, "/repo/app"),
-    true,
-  );
+test("the preflight cannot signal a recycled pid, installed app or foreign process", () => {
+  const source = readFileSync(new URL("../../scripts/clear-dev-ports.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /child_process|process\.kill|taskkill|Stop-Process|SIGKILL|SIGTERM|lsof/);
 });
-
-// #1974: a backend the Tauri shell spawned lives under a per-app directory
-// named after the bundle id, not under the git checkout. The ownership test
-// only knew about the checkout, so the launcher treated its own orphaned
-// backend as a stranger, refused to reclaim port 3900, and aborted the run
-// with no way forward but Task Manager.
-test("an app-managed backend is recognised as ours", () => {
-  const root = "/work/VoiceStudio";
-  const macApp = `/Users/x/Library/Application Support/${APP_BUNDLE_ID}/project/.venv/bin/python`;
-  assert.equal(belongsToCheckout("", "", macApp, false, root), true);
-  assert.equal(belongsToCheckout("", `${macApp} -m uvicorn main:app`, "", false, root), true);
-
-  // Built by join so the Windows separators need no escaping in source.
-  const sep = String.fromCharCode(92);
-  const winApp = ["C:", "Users", "x", "AppData", "Roaming", APP_BUNDLE_ID, "project", ".venv", "Scripts", "python.exe"].join(sep);
-  assert.equal(belongsToCheckout("", "", winApp, true, ["C:", "repo"].join(sep)), true);
-});
-
-test("an Electron-managed runtime backend is recognised as ours", () => {
-  const root = "/work/VoiceStudio";
-  const linux = "/home/x/.config/VoiceStudio/runtime/project/.venv/bin/python";
-  assert.equal(belongsToCheckout("", `${linux} -m uvicorn main:app`, "", false, root), true);
-  const custom = "/mnt/fast/VoiceStudio/project/.venv/bin/python";
-  assert.equal(belongsToCheckout("", "", custom, false, root), true);
-  const sep = String.fromCharCode(92);
-  const win = ["C:", "Users", "x", "AppData", "Roaming", "VoiceStudio", "runtime", "project", ".venv", "Scripts", "python.exe"].join(sep);
-  assert.equal(belongsToCheckout("", "", win, true, ["C:", "repo"].join(sep)), true);
-  // Another project's venv in a folder that merely mentions the name is not ours.
-  assert.equal(belongsToCheckout("", "", "/srv/voicestudio-clone/.venv/bin/python", false, root), false);
-});
-
-test("the bundle id match is case-insensitive", () => {
-  // Windows paths come back with inconsistent casing depending on the API.
-  const root = "/work/VoiceStudio";
-  const shouty = `/Users/x/Library/Application Support/${APP_BUNDLE_ID.toUpperCase()}/project/.venv/bin/python`;
-  assert.equal(belongsToCheckout("", "", shouty, false, root), true);
-});
-
-test("a foreign process is still refused", () => {
-  // The guard exists to avoid killing someone else's service on the port;
-  // widening ownership must not widen it to everything.
-  const root = "/work/VoiceStudio";
-  assert.equal(belongsToCheckout("", "python -m http.server 3900", "", false, root), false);
-  assert.equal(belongsToCheckout("", "", "/usr/bin/python3", false, root), false);
-  assert.equal(
-    belongsToCheckout("", "node /opt/com.someoneelse.app/server.js", "", false, root),
-    false,
-  );
-});
-
-test("a Windows listener that exits while it is inspected counts as gone", () => {
-  const failed = () => ({ status: 1, stdout: "", stderr: "Get-CimInstance : Not found\r\n" });
-  assert.equal(inspectWindows(4242, failed, () => false), null);
-  assert.throws(
-    () => inspectWindows(4242, failed, () => true),
-    /inspection failed for pid 4242: Get-CimInstance : Not found$/,
-  );
-});
-
-test("a Windows process without a start time is never stopped blind", () => {
-  const undated = () => ({
-    status: 0,
-    stdout: JSON.stringify({ ProcessId: 7, CommandLine: "node vite", CreationDate: null }),
-  });
-  assert.equal(inspectWindows(7, undated, () => false), null);
-  assert.throws(() => inspectWindows(7, undated, () => true), /Task Manager/);
-});
-
-test("processExists treats EPERM as alive and ESRCH as gone", () => {
-  const fail = (code) => () => {
-    throw Object.assign(new Error(code), { code });
-  };
-  assert.equal(processExists(1, () => true), true);
-  assert.equal(processExists(1, fail("EPERM")), true);
-  assert.equal(processExists(1, fail("ESRCH")), false);
-});
-
-test(
-  "the real Windows inspection parses and identifies a running process",
-  { skip: process.platform !== "win32" },
-  () => {
-    const info = inspectWindows(process.pid);
-    assert.match(info?.identity ?? "", /^windows:\d{4}-\d{2}-\d{2}T/);
-    assert.equal(inspectWindows(2 ** 31 - 2), null);
-  },
-);

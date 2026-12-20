@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -30,8 +30,8 @@ test('CPU/CUDA/ROCm restarts skip sync while preserving bind-host and port overr
   for (const variant of ['auto', 'cpu', 'cuda', 'rocm']) {
     const args = uvRunArgs({
       OMNIVOICE_TORCH_VARIANT: variant,
-      OMNIVOICE_BIND_HOST: '192.0.2.10',
-      OMNIVOICE_PORT: '4321',
+      VOICECHEAP_LOCAL_BIND_HOST: '192.0.2.10',
+      VOICECHEAP_LOCAL_PORT: '4321',
     });
     assert.deepEqual(args.slice(0, 2), ['run', '--no-sync']);
     assert.equal(args[args.indexOf('--host') + 1], '192.0.2.10');
@@ -105,19 +105,19 @@ function supervisorHarness(overrides = {}) {
 test('uvicorn runs directly on loopback because the wrapper owns source reloads', () => {
   assert.equal(
     ['uv', ...uvicornArgs({})].join(' '),
-    'uv run uvicorn main:app --app-dir backend --host 127.0.0.1 --port 3900',
+    'uv run uvicorn main:app --app-dir backend --host 127.0.0.1 --port 49370',
   );
   assert.equal(uvicornArgs({}).includes('--reload'), false);
 });
 
 test('dev backend honours the backend bind host and port knobs', () => {
-  const args = uvicornArgs({ OMNIVOICE_BIND_HOST: '0.0.0.0', OMNIVOICE_PORT: '3912' });
+  const args = uvicornArgs({ VOICECHEAP_LOCAL_BIND_HOST: '0.0.0.0', VOICECHEAP_LOCAL_PORT: '3912' });
   assert.deepEqual(args.slice(-4), ['--host', '0.0.0.0', '--port', '3912']);
   for (const bad of ['', 'nope', '0', '70000']) {
-    assert.deepEqual(uvicornArgs({ OMNIVOICE_PORT: bad }).slice(-2), ['--port', '3900']);
+    assert.deepEqual(uvicornArgs({ VOICECHEAP_LOCAL_PORT: bad }).slice(-2), ['--port', '49370']);
   }
-  assert.deepEqual(uvicornArgs({ OMNIVOICE_BIND_HOST: '  ' }).slice(-4, -2), ['--host', '127.0.0.1']);
-  assert.deepEqual(uvRunArgs({ OMNIVOICE_TORCH_VARIANT: 'rocm', OMNIVOICE_PORT: '3912' }).slice(0, 3), [
+  assert.deepEqual(uvicornArgs({ VOICECHEAP_LOCAL_BIND_HOST: '  ' }).slice(-4, -2), ['--host', '127.0.0.1']);
+  assert.deepEqual(uvRunArgs({ OMNIVOICE_TORCH_VARIANT: 'rocm', VOICECHEAP_LOCAL_PORT: '3912' }).slice(0, 3), [
     'run',
     '--no-sync',
     'uvicorn',
@@ -132,16 +132,16 @@ test('only Python source changes trigger backend reloads', () => {
 });
 
 test('resolveDataDir mirrors backend/core/config.py::get_app_data_dir', () => {
-  assert.equal(resolveDataDir({ OMNIVOICE_DATA_DIR: '/x' }, 'linux', '/home/u'), '/x');
+  assert.equal(resolveDataDir({ VOICECHEAP_LOCAL_DATA_DIR: '/x' }, 'linux', '/home/u'), '/x');
   assert.equal(
     resolveDataDir({}, 'darwin', '/Users/u'),
-    path.join('/Users/u', 'Library/Application Support/OmniVoice'),
+    path.join('/Users/u', 'Library/Application Support/VoiceCheap Local/data'),
   );
   assert.equal(
     resolveDataDir({ APPDATA: 'C:\\Users\\u\\AppData\\Roaming' }, 'win32', 'C:\\Users\\u'),
-    path.join('C:\\Users\\u\\AppData\\Roaming', 'OmniVoice'),
+    path.join('C:\\Users\\u\\AppData\\Roaming', 'VoiceCheap Local', 'data'),
   );
-  assert.equal(resolveDataDir({}, 'linux', '/home/u'), path.join('/home/u', '.omnivoice'));
+  assert.equal(resolveDataDir({}, 'linux', '/home/u'), path.join('/home/u', '.voicecheap-local'));
 });
 
 test('tailFile returns the last N lines, and null for a missing file', () => {
@@ -160,7 +160,7 @@ test('banner names the exit, embeds the log tail, and points at the crash notice
     logPath: '/data/omnivoice.log',
     platform: 'darwin',
   });
-  assert.match(banner, /OMNIVOICE BACKEND DIED/);
+  assert.match(banner, /VOICECHEAP LOCAL BACKEND DIED/);
   assert.match(banner, /exit code 1/);
   assert.match(banner, /ERROR the last thing logged/);
   assert.match(banner, /crash notice in the UI the next time/);
@@ -395,4 +395,23 @@ test('every launch heals the checkout .venv first, and a failed heal never block
   harness.runNextTimer();
   order.push(`spawn${harness.children.length}`);
   assert.deepEqual(order, ['heal', 'spawn1', 'heal', 'spawn2']);
+});
+
+test('the upstream shell cannot choose the Local server or its crash log', () => {
+  const env = { OMNIVOICE_PORT: '3900', OMNIVOICE_BIND_HOST: '0.0.0.0', OMNIVOICE_DATA_DIR: '/other' };
+  assert.deepEqual(uvRunArgs(env).slice(-4), ['--host', '127.0.0.1', '--port', '49370']);
+  assert.equal(resolveDataDir(env, 'linux', '/home/u'), path.join('/home/u', '.voicecheap-local'));
+});
+
+test('a symlink cannot make the crash banner read upstream data', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'local-banner-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const other = path.join(root, 'OmniVoice');
+  mkdirSync(other);
+  writeFileSync(path.join(other, 'omnivoice.log'), 'other product');
+  symlinkSync(other, path.join(root, 'alias'), process.platform === 'win32' ? 'junction' : 'dir');
+  assert.equal(tailFile(path.join(root, 'alias', 'omnivoice.log')), null);
+  writeFileSync(path.join(root, 'omnivoice.log'), 'old custom directory');
+  writeFileSync(path.join(root, '.voicestudio-data-identity.json'), '{}');
+  assert.equal(tailFile(path.join(root, 'omnivoice.log')), null);
 });

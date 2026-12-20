@@ -172,14 +172,13 @@ test("root dev prepares the API before launch", () => {
     0,
   );
   assert.deepEqual(calls, [
-    ["bun", "install"],
     ["bun", "run", "setup:api"],
   ]);
 });
 
 test("root dev leaves external-backend and Intel Mac launches usable", () => {
-  assert.equal(needsLocalBackendSetup({ env: { VOICESTUDIO_SKIP_BACKEND: "1" } }), false);
-  assert.equal(needsLocalBackendSetup({ env: { OMNIVOICE_BACKEND_CMD: '["python"]' } }), false);
+  assert.equal(needsLocalBackendSetup({ env: { VOICECHEAP_LOCAL_SKIP_BACKEND: "1" } }), false);
+  assert.equal(needsLocalBackendSetup({ env: { VOICECHEAP_LOCAL_BACKEND_CMD: '["python"]' } }), false);
   assert.equal(needsLocalBackendSetup({ env: {}, platform: "darwin", arch: "x64" }), false);
 });
 
@@ -335,4 +334,28 @@ test("setup heals the checkout .venv before every uv call and survives a failed 
     0,
   );
   assert.deepEqual(order, ["heal", "sync", "heal", "run"]);
+});
+
+test('dev setup receives Local paths and ignores inherited upstream launch flags', () => {
+  const original = {
+    VOICESTUDIO_SKIP_BACKEND: "1",
+    OMNIVOICE_BACKEND_CMD: "old-python",
+    OMNIVOICE_ENV_FILE: "/old/env",
+    OMNIVOICE_CACHE_DIR: "/old/models",
+    UV_PROJECT_ENVIRONMENT: "/old/project/.venv",
+    VOICECHEAP_LOCAL_DATA_DIR: "/local/data",
+  };
+  const calls = [];
+  prepareDev({
+    platform: "linux", arch: "x64", env: original,
+    run(_command, args, { env }) {
+      calls.push(args);
+      assert.equal(env.OMNIVOICE_DATA_DIR, "/local/data");
+      for (const key of ["OMNIVOICE_ENV_FILE", "OMNIVOICE_CACHE_DIR", "UV_PROJECT_ENVIRONMENT", "OMNIVOICE_BACKEND_CMD", "VOICESTUDIO_SKIP_BACKEND"])
+        assert.equal(env[key], undefined);
+      return { status: 0 };
+    },
+  });
+  assert.deepEqual(calls, [["run", "setup:api"]]);
+  assert.equal(original.OMNIVOICE_ENV_FILE, "/old/env");
 });

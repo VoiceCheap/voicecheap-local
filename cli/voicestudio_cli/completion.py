@@ -1,6 +1,6 @@
 """Tab completion for bash, zsh, fish and PowerShell.
 
-Each shell script calls ``voicestudio __complete <words…>`` on every Tab; the
+Each shell script calls ``voicecheap __complete <words…>`` on every Tab; the
 last word is the one being completed (empty after a space). Command names come
 from a lightweight index of command paths, so completing them builds no
 parsers at all. Options and fixed choices build the parser of the one command
@@ -101,43 +101,43 @@ def complete(words):
     return []
 
 
-BASH = r'''# VoiceStudio Tab completion for bash: eval "$(voicestudio completion bash)"
-_voicestudio() {
+BASH = r'''# VoiceCheap Local Tab completion for bash: eval "$(voicecheap completion bash)"
+_voicecheap() {
     # Slice before changing IFS: bash 3.2 (macOS /bin/bash) joins a sliced
     # array into one word when IFS has no space.
     local words=("${COMP_WORDS[@]:1:COMP_CWORD}")
     local IFS=$'\n'
-    COMPREPLY=($(voicestudio __complete "${words[@]}" 2>/dev/null | cut -f1))
+    COMPREPLY=($(voicecheap __complete "${words[@]}" 2>/dev/null | cut -f1))
 }
-complete -o default -F _voicestudio voicestudio
+complete -o default -F _voicecheap voicecheap
 '''
 
-ZSH = r'''# VoiceStudio Tab completion for zsh: eval "$(voicestudio completion zsh)"
-_voicestudio() {
+ZSH = r'''# VoiceCheap Local Tab completion for zsh: eval "$(voicecheap completion zsh)"
+_voicecheap() {
     local -a items
     local line
-    for line in "${(@f)$(voicestudio __complete "${(@)words[2,CURRENT]}" 2>/dev/null)}"; do
+    for line in "${(@f)$(voicecheap __complete "${(@)words[2,CURRENT]}" 2>/dev/null)}"; do
         [[ -n $line ]] && items+=("${${line%%$'\t'*}//:/\\:}:${line#*$'\t'}")
     done
-    if (( ${#items} )); then _describe 'voicestudio' items; else _files; fi
+    if (( ${#items} )); then _describe 'voicecheap' items; else _files; fi
 }
 (( $+functions[compdef] )) || { autoload -Uz compinit && compinit; }
-compdef _voicestudio voicestudio
+compdef _voicecheap voicecheap
 '''
 
-FISH = r'''# VoiceStudio Tab completion for fish: voicestudio completion fish | source
-complete -c voicestudio -e
-complete -c voicestudio -a '(voicestudio __complete (commandline -opc)[2..-1] (commandline -ct) 2>/dev/null)'
+FISH = r'''# VoiceCheap Local Tab completion for fish: voicecheap completion fish | source
+complete -c voicecheap -e
+complete -c voicecheap -a '(voicecheap __complete (commandline -opc)[2..-1] (commandline -ct) 2>/dev/null)'
 '''
 
-POWERSHELL = r'''# VoiceStudio Tab completion for PowerShell: voicestudio completion powershell | Out-String | Invoke-Expression
-# Windows resolves the command to voicestudio.exe (installer) or a .cmd shim.
-Register-ArgumentCompleter -Native -CommandName voicestudio, voicestudio.exe, voicestudio.cmd -ScriptBlock {
+POWERSHELL = r'''# VoiceCheap Local Tab completion for PowerShell: voicecheap completion powershell | Out-String | Invoke-Expression
+# Windows resolves the command to voicecheap.exe (installer) or a .cmd shim.
+Register-ArgumentCompleter -Native -CommandName voicecheap, voicecheap.exe, voicecheap.cmd -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
     $words = @($commandAst.CommandElements | Select-Object -Skip 1 |
         Where-Object { $_.Extent.EndOffset -le $cursorPosition } | ForEach-Object { $_.ToString() })
     if ($wordToComplete -eq '') { $words += '' }
-    voicestudio __complete @words 2>$null | ForEach-Object {
+    voicecheap __complete @words 2>$null | ForEach-Object {
         $name, $description = $_ -split "`t", 2
         if (-not $description) { $description = $name }
         [System.Management.Automation.CompletionResult]::new($name, $name, 'ParameterValue', $description)

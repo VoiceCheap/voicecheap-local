@@ -40,11 +40,11 @@ export function cliBuildArguments(work, platform = process.platform) {
     '--onedir',
     '--console',
     '--name',
-    'voicestudio',
+    'voicecheap',
     '--collect-data',
     'voicestudio_cli',
     '--copy-metadata',
-    'voicestudio-cli',
+    'voicecheap-local-cli',
     '--distpath',
     join(work, 'dist'),
     '--workpath',
@@ -64,12 +64,12 @@ export function wirePackagedCli(context, bundle) {
   cpSync(bundle, destination, { recursive: true, verbatimSymlinks: true });
   let desktop;
   if (platform === 'linux') {
-    desktop = join(context.appOutDir, 'voicestudio-desktop');
+    desktop = join(context.appOutDir, 'voicecheap-desktop');
     const publicEntry = join(context.appOutDir, context.packager.executableName);
     renameSync(publicEntry, desktop);
     writeFileSync(
       publicEntry,
-      '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/resources/cli/voicestudio" "$@"\n',
+      '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/resources/cli/voicecheap" "$@"\n',
     );
     chmodSync(publicEntry, 0o755);
   } else if (platform === 'darwin') {
@@ -100,7 +100,7 @@ export function wirePackagedCli(context, bundle) {
         distribution: context.packager.config?.extraMetadata?.voicestudioDistribution ?? 'direct',
         // The sandboxed MAS command finds its configuration and the app's
         // backend record in this shared group container.
-        ...(context.packager.config?.extraMetadata?.voicestudioDistribution === 'mac-app-store'
+        ...(MAS_APP_GROUP && context.packager.config?.extraMetadata?.voicestudioDistribution === 'mac-app-store'
           ? { appGroup: MAS_APP_GROUP }
           : {}),
       },
@@ -108,7 +108,7 @@ export function wirePackagedCli(context, bundle) {
       2,
     ) + '\n',
   );
-  return join(destination, `voicestudio${platform === 'win32' ? '.exe' : ''}`);
+  return join(destination, `voicecheap${platform === 'win32' ? '.exe' : ''}`);
 }
 
 export async function packageCli(context) {
@@ -118,7 +118,7 @@ export async function packageCli(context) {
   ) {
     throw new Error('Build the CLI on a runner matching the desktop target OS and architecture.');
   }
-  const work = mkdtempSync(join(tmpdir(), 'voicestudio-cli-build-'));
+  const work = mkdtempSync(join(tmpdir(), 'voicecheap-cli-build-'));
   let command;
   try {
     execFileSync(process.env.VOICESTUDIO_BUILD_UV || 'uv', cliBuildArguments(work), {
@@ -126,7 +126,7 @@ export async function packageCli(context) {
       stdio: 'inherit',
       windowsHide: true,
     });
-    command = wirePackagedCli(context, join(work, 'dist/voicestudio'));
+    command = wirePackagedCli(context, join(work, 'dist/voicecheap'));
     if (packagePlatform(context) === 'win32') {
       const signFiles = async (directory) => {
         for (const item of readdirSync(directory, { withFileTypes: true })) {

@@ -159,7 +159,7 @@ export async function validatePythonRuntime(pythonPath: string, cwd: string): Pr
   try {
     if (!statSync(normalized).isFile()) return { ok: false, pythonPath: normalized, detail: 'interpreter_not_file' };
   } catch { return { ok: false, pythonPath: normalized, detail: 'interpreter_not_readable' }; }
-  const sandbox = mkdtempSync(join(tmpdir(), 'voicestudio-runtime-probe-'));
+  const sandbox = mkdtempSync(join(tmpdir(), 'voicecheap-local-runtime-probe-'));
   try {
     const output = await runRuntimeProbe(normalized, ['-c', SELECTED_RUNTIME_IMPORT_PROBE], cwd, {
       ...sanitizedPythonEnvironment(),
@@ -167,6 +167,9 @@ export async function validatePythonRuntime(pythonPath: string, cwd: string): Pr
       PYTHONNOUSERSITE: '1',
       HF_HUB_OFFLINE: '1',
       TRANSFORMERS_OFFLINE: '1',
+      VOICECHEAP_LOCAL_DATA_DIR: join(sandbox, 'data'),
+      VOICECHEAP_LOCAL_CACHE_DIR: join(sandbox, 'models'),
+      VOICECHEAP_LOCAL_ENV_FILE: join(sandbox, 'env'),
       OMNIVOICE_DATA_DIR: join(sandbox, 'data'),
       OMNIVOICE_CACHE_DIR: join(sandbox, 'models'),
       HF_HOME: join(sandbox, 'models'),

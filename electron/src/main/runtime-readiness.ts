@@ -67,6 +67,6 @@ async function structuralReason(bundle: string, project: string): Promise<string
   // Reuses this decision's native result; it never starts another probe.
   if (await windowsRocmDecidedNotReady(project)) return 'its Windows ROCm verification failed';
   if ((await runtimeStampAccepted(bundle, project)) === false)
-    return 'it was installed for a different VoiceStudio version or device build';
-  return 'its install record was not accepted by this VoiceStudio build';
+    return 'it was installed for a different VoiceCheap Local version or device build';
+  return 'its install record was not accepted by this VoiceCheap Local build';
 }

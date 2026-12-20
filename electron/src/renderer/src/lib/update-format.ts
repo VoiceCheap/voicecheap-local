@@ -1,3 +1,4 @@
+import { REPO_URL } from "@shared/utils/contactLinks";
 import type { UpdateState } from "../../../preload/index.d";
 
 export function formatBytes(bytes: number): string {
@@ -50,11 +51,11 @@ export function updateErrorTitleKey(
   }
 }
 
-const RELEASES_PAGE = "https://github.com/debpalash/VoiceStudio/releases";
+const RELEASES_PAGE = `${REPO_URL}/releases`;
 
 /** The GitHub release page for a version, or the releases list when unknown. */
 export function updateReleaseUrl(version?: string): string {
-  const clean = version?.trim().replace(/^v/, "");
+  const clean = typeof version === "string" ? version.trim().replace(/^v/, "") : "";
   return clean && /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(clean)
     ? `${RELEASES_PAGE}/tag/v${clean}`
     : RELEASES_PAGE;

@@ -9,7 +9,7 @@ import { directoryEntries } from '../directory';
 import type { SetupBlock } from '../setup-registry';
 import en from '@/i18n/locales/en.json';
 
-const LOCAL = 'http://127.0.0.1:3900';
+const LOCAL = 'http://127.0.0.1:49370';
 const REMOTE = 'https://voice.example.com';
 const INSECURE = 'http://voice.example.com';
 
@@ -93,7 +93,7 @@ it('gives a remote https backend its API key, or withholds setup the client cann
       continue;
     }
     const text = blocks.map((block) => block.text).join('\n');
-    expect(text, `${entry.name} cannot authenticate`).toContain('OMNIVOICE_API_KEY');
+    expect(text, `${entry.name} cannot authenticate`).toContain('VOICECHEAP_LOCAL_API_KEY');
   }
 });
 
@@ -101,7 +101,7 @@ it('never asks for an API key when the backend takes none (loopback) or must not
   for (const entry of CONNECTORS) {
     for (const base of [LOCAL, INSECURE]) {
       for (const block of connectorSetup(entry).blocks(base)!) {
-        expect(block.text, `${entry.name} @ ${base}`).not.toContain('OMNIVOICE_API_KEY');
+        expect(block.text, `${entry.name} @ ${base}`).not.toContain('VOICECHEAP_LOCAL_API_KEY');
         // What the user is told to do (the copyable values and the steps) never
         // involves a key; hints and notes may still explain why none is used.
         const instructions = [block.text, ...(block.steps ?? []).map((step) => english(step.key))];

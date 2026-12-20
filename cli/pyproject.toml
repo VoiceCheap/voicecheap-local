@@ -3,15 +3,15 @@ requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "voicestudio-cli"
+name = "voicecheap-local-cli"
 dynamic = ["version"]
-description = "Unified VoiceStudio desktop launcher and HTTP command-line client"
+description = "Unified VoiceCheap Local desktop launcher and HTTP command-line client"
 requires-python = ">=3.11"
 license = "AGPL-3.0-only"
 dependencies = []
 
 [project.scripts]
-voicestudio = "voicestudio_cli.__main__:main"
+voicecheap = "voicestudio_cli.__main__:main"
 
 [tool.hatch.metadata.hooks.custom]
 
@@ -21,8 +21,9 @@ packages = ["voicestudio_cli"]
 [tool.hatch.build.hooks.custom]
 
 [tool.hatch.build.targets.sdist]
-include = ["voicestudio_cli", "frozen_main.py", "hatch_build.py", "pyproject.toml", "package.json", "LICENSE"]
+include = ["voicestudio_cli", "frozen_main.py", "hatch_build.py", "pyproject.toml", "package.json", "LICENSE", "LICENSE-NOTICE.md"]
 
 [tool.hatch.build.targets.sdist.force-include]
 "../package.json" = "package.json"
 "../LICENSE" = "LICENSE"
+"../LICENSE-NOTICE.md" = "LICENSE-NOTICE.md"

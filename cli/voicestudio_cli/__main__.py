@@ -17,7 +17,8 @@ from .config import connection, load_config, normalize_credential, save_config
 from .errors import CLIError, scrub
 from .registry import COMMANDS
 from .transport import Client, download
-from . import updates
+from . import dub, updates
+from .upgrade import DELIVERIES, delivery_option
 from .desktop import app_switches, launch_desktop, launcher_targets, remember_launcher_arguments, split_arguments
 from .render import render
 from .terminal import is_terminal
@@ -55,7 +56,7 @@ class Parser(argparse.ArgumentParser):
 
 class AppVersionAction(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
-        print('VoiceStudio ' + app_version())
+        print('VoiceCheap Local ' + app_version())
         parser.exit()
 
 
@@ -72,7 +73,7 @@ def positive(value):
 def common(parser):
     # Suppressed defaults prevent a nested parser resetting inherited flags.
     parser.add_argument('--url', default=argparse.SUPPRESS,
-                        help='Use the VoiceStudio backend at this address instead of this computer\'s app')
+                        help='Use the VoiceCheap Local backend at this address instead of this computer\'s app')
     parser.add_argument('--json', action='store_true', default=argparse.SUPPRESS,
                         help='Print machine-readable JSON (errors too, on stderr)')
     parser.add_argument('--verbose', action='store_true', default=argparse.SUPPRESS,
@@ -83,12 +84,16 @@ def common(parser):
                         help='Save the result to this file; - prints it')
     parser.add_argument('--overwrite', action='store_true', default=argparse.SUPPRESS,
                         help='Replace the --output file if it exists')
+    parser.add_argument('--no-upgrade', action='store_true', default=argparse.SUPPRESS,
+                        help='Silence the one-time optional paid alternative after media delivery')
+    parser.add_argument('--include-upgrade', action='store_true', default=argparse.SUPPRESS,
+                        help='Allow optional_upgrade metadata once with --json after file delivery')
     parser.add_argument('--yes', action='store_true', default=argparse.SUPPRESS,
                         help='Delete without asking for confirmation')
 
 
 # Commands with hand-written arguments and handlers (the rest come from the registry).
-CUSTOM = {'status', 'version', 'help', 'connection show', 'connection set', 'connection test',
+CUSTOM = {'backend', 'voiceover', 'dub run', 'status', 'version', 'help', 'connection show', 'connection set', 'connection test',
           'connection auth set', 'connection auth clear', 'speak', 'transcribe', 'translate-audio',
           'voices clone', 'voices design', 'voices describe', 'voices consent show',
           'voices compare', 'projects rename', 'history star', 'history unstar',
@@ -101,9 +106,9 @@ CUSTOM = {'status', 'version', 'help', 'connection show', 'connection set', 'con
 
 def build_parser(only=None):
     """The command tree; ``only`` builds just one command path, for fast completion."""
-    root = Parser(prog='voicestudio', description='Launch VoiceStudio with no arguments, or use its features from the terminal.', allow_abbrev=False)
+    root = Parser(prog='voicecheap', description='Launch VoiceCheap Local with no arguments, or use its features from the terminal.', allow_abbrev=False)
     common(root)
-    root.add_argument('-v', '--version', action=AppVersionAction, nargs=0, help='Show the installed VoiceStudio version')
+    root.add_argument('-v', '--version', action=AppVersionAction, nargs=0, help='Show the installed VoiceCheap Local version')
     nodes = {(): root}
     groups = {}
     def command(path, handler, description, hidden=False):
@@ -116,7 +121,7 @@ def build_parser(only=None):
                 if n == len(parts):
                     text = description
                 elif hidden:
-                    text = 'Former command group; run voicestudio --help for current names'
+                    text = 'Former command group; run voicecheap --help for current names'
                 else:
                     text = GROUPS.get(' '.join(key), key[-1])
                 # Old names stay accepted but are left out of help listings.
@@ -132,11 +137,11 @@ def build_parser(only=None):
         """The public path, plus the hidden former path of a renamed command."""
         description = DESCRIPTIONS.get(name) or next(spec.description for spec in COMMANDS if spec.name == name)
         if name in HIDDEN:
-            yield name, 'Former command; run voicestudio --help for current names', True
+            yield name, 'Former command; run voicecheap --help for current names', True
             return
         yield RENAMED.get(name, name), description, False
         if name in RENAMED:
-            yield name, f'Former name of voicestudio {RENAMED[name]}', True
+            yield name, f'Former name of voicecheap {RENAMED[name]}', True
 
     custom = CUSTOM
     def registry_args(p, spec):
@@ -162,7 +167,7 @@ def build_parser(only=None):
             p.add_argument('backend_url', nargs='?')
         elif name == 'connection auth set' or name == 'settings hf-token set':
             p.add_argument('--stdin', action='store_true', required=True)
-        elif name in {'speak', 'voices compare'}:
+        elif name in {'speak', 'voiceover', 'voices compare'}:
             if name == 'voices compare':
                 p.add_argument('ids', nargs='+')
                 p.add_argument('--out-dir', required=True)
@@ -170,7 +175,10 @@ def build_parser(only=None):
             else:
                 p.add_argument('text', nargs='?')
                 p.add_argument('--text-file')
-            p.add_argument('--voice', required=name == 'speak')
+            selection = p.add_mutually_exclusive_group(required=name != 'voices compare')
+            selection.add_argument('--voice', help='Saved voice name or ID')
+            if name != 'voices compare':
+                selection.add_argument('--preset', help='Built-in voice ID for the selected --engine')
             p.add_argument('--engine', help='Per-request TTS engine override')
             p.add_argument('--language')
             p.add_argument('--speed', type=positive, default=1)
@@ -223,6 +231,8 @@ def build_parser(only=None):
             p.add_argument('--client', default='generic', choices=['generic', 'claude-code', 'cursor', 'codex'])
         elif name == 'integrations mcp bindings set':
             p.add_argument('client'); p.add_argument('--voice', required=True)
+        elif name == 'dub run':
+            dub.add_arguments(p)
         elif name == 'dub export':
             p.add_argument('id')
             p.add_argument('--format', choices=list(DUB_EXPORTS), default='video')
@@ -256,6 +266,8 @@ def build_parser(only=None):
                 hidden |= {'url', 'timeout', 'output', 'overwrite'}
             if not (spec and spec.destructive):
                 hidden.add('yes')
+        if key and name not in DELIVERIES:
+            hidden.update({'no_upgrade', 'include_upgrade'})
         for action in parser._actions:
             if action.dest in hidden:
                 action.help = argparse.SUPPRESS
@@ -267,15 +279,18 @@ def build_parser(only=None):
 
 
 DESCRIPTIONS = {
-    'version': 'Show the installed VoiceStudio version',
-    'help': 'Show help for a command, for example: voicestudio help voices clone',
-    'status': 'Show whether VoiceStudio is running',
-    'stop': 'Stop VoiceStudio when it runs in the background for terminal commands',
+    'backend': 'Run the prepared checkout backend in the foreground on loopback (no installs)',
+    'voiceover': 'Save narration as WAV with a saved voice or engine preset',
+    'dub run': 'Dub a local video to MP4, e.g. voicecheap dub run input.mp4 --target fr -o french.mp4',
+    'version': 'Show the installed VoiceCheap Local version',
+    'help': 'Show help for a command, for example: voicecheap help voices clone',
+    'status': 'Show whether VoiceCheap Local is running',
+    'stop': 'Stop VoiceCheap Local when it runs in the background for terminal commands',
     'speak': 'Turn text into speech with a saved voice (by name or ID)',
     'transcribe': 'Turn speech in an audio file into text',
     'translate-audio': 'Turn speech in an audio file into English text',
-    'connection show': 'Show which VoiceStudio backend commands use',
-    'connection set': 'Use another VoiceStudio backend, for example on another computer',
+    'connection show': 'Show which VoiceCheap Local backend commands use',
+    'connection set': 'Use another VoiceCheap Local backend, for example on another computer',
     'connection test': 'Check that the selected backend responds',
     'connection auth set': 'Save the API key for the selected backend (read from stdin)',
     'connection auth clear': 'Forget the saved API key',
@@ -299,12 +314,12 @@ DESCRIPTIONS = {
     'settings set': 'Change a setting',
     'settings hf-token set': 'Save a Hugging Face token (read from stdin)',
     'integrations api docs': 'Show the address of the API documentation',
-    'integrations mcp config': 'Print the configuration that connects an AI agent to VoiceStudio',
+    'integrations mcp config': 'Print the configuration that connects an AI agent to VoiceCheap Local',
     'integrations mcp bindings set': 'Choose the voice an AI agent uses',
     'dub export': 'Save a dubbed video, audio track or subtitles',
-    'update': "Open the app's updater to check for and install an update",
-    'update info': 'Show how VoiceStudio is installed and how it updates',
-    'update check': "Open the app's updater to check for an update",
+    'update': "Show manual VoiceCheap Local update instructions",
+    'update info': 'Show how VoiceCheap Local is installed and how it updates',
+    'update check': "Show manual update instructions",
     'completion': 'Print a script that enables Tab completion for your shell',
 }
 GROUPS = {
@@ -338,7 +353,7 @@ GROUPS = {
     'settings skills': 'AI text skills',
     'settings hf-token': 'Hugging Face token',
     'settings storage': 'Disk space',
-    'sharing': 'Let other devices use this VoiceStudio',
+    'sharing': 'Let other devices use this VoiceCheap Local',
     'sharing tailscale': 'Sharing over Tailscale',
     'integrations': 'Connect other apps and AI agents',
     'integrations api': 'HTTP API',
@@ -346,7 +361,7 @@ GROUPS = {
     'integrations mcp bindings': 'Voices chosen for AI agents',
     'calls': 'Phone calls',
     'diagnostics': 'Troubleshooting information',
-    'connection': 'Which VoiceStudio backend commands use',
+    'connection': 'Which VoiceCheap Local backend commands use',
     'connection auth': 'API key for the selected backend',
 }
 # Renamed commands: internal ID (kept for contracts and policies) -> public path.
@@ -371,7 +386,7 @@ RENAMED = {
 HIDDEN = {'stories resume', 'update info', 'update check'}
 GLOBAL_FLAGS = ('url', 'json', 'verbose', 'timeout', 'output', 'overwrite', 'yes')
 # Commands that never contact a backend; backend options would do nothing.
-OFFLINE = {'version', 'help', 'stop', 'completion', 'update', 'update info', 'update check',
+OFFLINE = {'backend', 'version', 'help', 'stop', 'completion', 'update', 'update info', 'update check',
            'connection set', 'connection auth clear'}
 SETTING_HELP = {
     'compute-device': 'Processor used to run models (CPU or a GPU)',
@@ -440,7 +455,7 @@ def confirm(args, description):
         raise CLIError('cancelled', 'Cancelled; nothing was changed.')
 
 
-def stream_events(response, *, quiet=False):
+def stream_events(response, *, quiet=False, on_event=None):
     """Decode SSE or NDJSON, refusing error events even after a successful HTTP status."""
     ct = response.headers.get('Content-Type', '')
     sse = 'event-stream' in ct
@@ -456,7 +471,9 @@ def stream_events(response, *, quiet=False):
         if not isinstance(event, dict):
             raise CLIError('invalid_response', 'Expected a stream event object')
         if kind == 'error' or event.get('type') == 'error' or event.get('error'):
-            raise CLIError('backend_error', str(event.get('detail') or event.get('message') or event.get('error') or 'Streaming operation failed'))
+            raise CLIError('backend_error', str(event.get('detail') or event.get('message') or event.get('reason') or event.get('error') or 'Streaming operation failed'))
+        if on_event is not None:
+            on_event(kind, event)
         # Never print inline audio chunks into a terminal or JSON metadata stream.
         summary = {k: v for k, v in event.items() if k not in {'pcm', 'audio', 'wav_base64'}}
         if not quiet:
@@ -501,7 +518,7 @@ def follow_task(client, task_id, args):
     """
     try:
         with client.open('GET', '/tasks/stream/' + quote(task_id, safe='')) as response:
-            final = stream_events(response, quiet=getattr(args, 'json', False))
+            final = stream_events(response, quiet=getattr(args, 'json', False) or getattr(args, 'handler', None) == 'dub run')
     except KeyboardInterrupt:
         try:
             client.json('POST', '/tasks/cancel/' + quote(task_id, safe=''))
@@ -512,7 +529,7 @@ def follow_task(client, task_id, args):
     if kind == 'cancelled':
         raise CLIError('cancelled', 'The task was cancelled before it finished.')
     if kind not in TASK_FINISHED:
-        raise CLIError('incomplete_response', 'The task ended without finishing; see `voicestudio jobs events '
+        raise CLIError('incomplete_response', 'The task ended without finishing; see `voicecheap jobs events '
                        + task_id + '`.')
     return final
 
@@ -570,7 +587,13 @@ def response_result(client, method, path, args, *, binary=False, stream=False, t
                 return write_json(result, args)
             return result
         if response.status == 204:
+            if binary:
+                raise CLIError('incomplete_response', 'Backend returned no media.')
             return {'ok': True}
+        if binary and getattr(args, 'handler', None) in DELIVERIES and not (
+                ct.startswith(('audio/', 'video/', 'application/octet-stream'))
+                or (args.handler == 'dub export' and args.format not in {'video', 'audio', 'mp3'})):
+            raise CLIError('invalid_response', 'Unexpected media type for file delivery.')
         if binary and not output:
             raise CLIError('usage_error', 'This command needs --output <file> (or - for stdout)', exit_code=2)
         if output:
@@ -606,7 +629,7 @@ def resolve_voice(client, selected):
     if len(matches) > 1:
         raise CLIError('ambiguous_voice', 'More than one voice has that name; use a profile ID')
     if not matches:
-        raise CLIError('voice_not_found', 'Voice was not found; run voicestudio voices list')
+        raise CLIError('voice_not_found', 'Voice was not found; run voicecheap voices list')
     return matches[0]
 
 
@@ -615,10 +638,13 @@ def dispatch(args):
     if name == 'completion':
         from .completion import script
         return script(args.shell)
+    if name == 'backend':
+        from .runtime import serve_checkout
+        return serve_checkout()
     if name == 'version':
         if getattr(args, 'verbose', False):
             return updates.install_info(installed_application())
-        return {'version': app_version()} if getattr(args, 'json', False) else 'VoiceStudio ' + app_version()
+        return {'version': app_version()} if getattr(args, 'json', False) else 'VoiceCheap Local ' + app_version()
     if name == 'connection set':
         from .config import normalize_url
         config = load_config(); config['url'] = normalize_url(args.backend_url); save_config(config)
@@ -627,19 +653,17 @@ def dispatch(args):
         config = load_config(); config.pop('api_key', None); config.pop('credential_url', None); save_config(config)
         return {'cleared': True}
     if name.startswith('update'):
-        app = installed_application()
-        info = updates.install_info(app)
-        if name == 'update info':
-            return info
-        # The app's updater is the only update check; the CLI makes no network requests.
-        return updates.open_app_updater(info)
+        return updates.install_info()
 
     url, key, source = connection(getattr(args, 'url', None))
     quiet = getattr(args, 'json', False)
+    if (name in {'voiceover', 'speak', 'voices compare', 'voices clone', 'transcribe', 'translate-audio'}
+            or name.startswith('dub ') or getattr(getattr(args, 'spec', None), 'upload', None)):
+        dub.require_local(url)
     if name == 'stop':
         if source != 'default':
-            raise CLIError('usage_error', 'stop manages this machine\'s VoiceStudio app; it never stops a backend '
-                           'selected with --url, VOICESTUDIO_URL or a saved connection.', exit_code=2)
+            raise CLIError('usage_error', 'stop manages this machine\'s VoiceCheap Local app; it never stops a backend '
+                           'selected with --url, VOICECHEAP_LOCAL_URL or a saved connection.', exit_code=2)
         from .runtime import stop_backend
         return stop_backend(url)
     if name == 'connection show':
@@ -672,19 +696,24 @@ def dispatch(args):
                 raise
             # "Not running" is an answer, not a failure; exit 3 as `systemctl status` does.
             args.exit_code = 3
-            return {'running': False, 'message': 'VoiceStudio is not running.'}
+            return {'running': False, 'message': 'VoiceCheap Local is not running.'}
         version = health.get('version', '')
         return {'running': True, 'url': client.url, **health,
-                'message': f'VoiceStudio {version} is running at {client.url}.'.replace('  ', ' ')}
+                'message': f'VoiceCheap Local {version} is running at {client.url}.'.replace('  ', ' ')}
+    if name in {'integrations api docs', 'integrations mcp config'} and source == 'default':
+        from .runtime import discovery
+        record = discovery()
+        if record and not record.get('remote'):
+            client.url = record['url']
     if name == 'integrations api docs':
         return client.url + '/docs'
     if name == 'integrations mcp config':
         headers = {'X-OmniVoice-Client-Id': args.client}
         if args.client == 'codex':
-            return ('[mcp_servers.voicestudio]\nurl = ' + json.dumps(client.url + '/mcp/') +
+            return ('[mcp_servers.voicecheap]\nurl = ' + json.dumps(client.url + '/mcp/') +
                     '\nhttp_headers = { "X-OmniVoice-Client-Id" = "codex" }')
         entry = {'url': client.url + '/mcp/', 'headers': headers}
-        return {'mcpServers': {'voicestudio': entry}}
+        return {'mcpServers': {'voicecheap': entry}}
     if source == 'default':
         from .runtime import LocalClient
         client = LocalClient(url, key, getattr(args, 'timeout', 600), name, quiet=quiet)
@@ -737,7 +766,9 @@ def dispatch(args):
                 raise CLIError('validation_error', 'No supported voice attributes matched the description')
             form.update(kind='design', vd_states=json.dumps(design['attrs']), instruct=design['instruct'])
         return client.json('POST', '/profiles', form=form, files=files)
-    if name in {'speak', 'voices compare'}:
+    if name == 'dub run':
+        return dub.run(client, args, follow_task=follow_task, resolve_voice=resolve_voice, stream_events=stream_events)
+    if name in {'speak', 'voiceover', 'voices compare'}:
         return speak(client, args)
     if name in {'transcribe', 'translate-audio'}:
         form = {'model': args.model, 'response_format': args.format}
@@ -774,8 +805,11 @@ def dispatch(args):
     if name == 'dub export':
         if not getattr(args, 'output', None):
             raise CLIError('usage_error', 'Export needs --output', exit_code=2)
+        query = {'lang': args.language} if args.language else None
+        if args.format == 'video' and args.language:
+            query = dub.video_tracks(dub.language(args.language))
         return response_result(client, 'GET', '/dub/' + DUB_EXPORTS[args.format] + '/' + quote(args.id, safe=''), args,
-                               binary=True, query={'lang': args.language} if args.language else None)
+                               binary=True, query=query)
     return generic(client, args)
 
 
@@ -785,7 +819,7 @@ def input_file(path, filename='audio.wav'):
         yield Path(path).expanduser()
         return
     suffix = Path(filename).suffix
-    with tempfile.TemporaryDirectory(prefix='voicestudio-stdin-') as directory:
+    with tempfile.TemporaryDirectory(prefix='voicecheap-stdin-') as directory:
         temp = Path(directory) / ('stdin' + suffix)
         with temp.open('wb') as output:
             while chunk := sys.stdin.buffer.read(64 * 1024):
@@ -805,12 +839,26 @@ def speak(client, args):
         return results
     if bool(args.text is not None) == bool(args.text_file):
         raise CLIError('usage_error', 'Supply text or --text-file, but not both', exit_code=2)
+    if not getattr(args, 'output', None):
+        raise CLIError('usage_error', 'Speech generation needs --output', exit_code=2)
+    if (args.text_file and args.text_file != '-' and args.output != '-'
+            and Path(args.text_file).expanduser().resolve() == Path(args.output).expanduser().resolve()):
+        raise CLIError('usage_error', 'Choose an output path different from the script.', exit_code=2)
     text = read_text(args.text_file) if args.text_file else args.text
     if not text.strip():
         raise CLIError('usage_error', 'Text must not be empty', exit_code=2)
-    if not getattr(args, 'output', None):
-        raise CLIError('usage_error', 'Speech generation needs --output', exit_code=2)
-    form = {'text': text, 'profile_id': resolve_voice(client, args.voice), 'speed': args.speed}
+    form = {'text': text, 'speed': args.speed}
+    if getattr(args, 'preset', None) is not None:
+        if not args.engine or not args.preset.strip():
+            raise CLIError('usage_error', 'Supply --engine and a non-empty --preset.', exit_code=2)
+        engines = client.json('GET', '/engines')
+        choices = engines.get('tts', {}).get('backends', [])
+        engine = next((row for row in choices if row.get('id') == args.engine), None)
+        if not engine or args.preset not in (engine.get('preset_voices') or []):
+            raise CLIError('invalid_preset', 'Check the preset_voices for your engine in voicecheap engines list --json.')
+        form['preset_voice'] = args.preset
+    else:
+        form['profile_id'] = resolve_voice(client, args.voice)
     for key in ['engine', 'language', 'seed', 'instruct']:
         if getattr(args, key, None) is not None:
             form[key] = getattr(args, key)
@@ -825,7 +873,7 @@ def accept_model_licences(client, args, model):
     those in ``license_dependencies``; each is shown and accepted explicitly.
     """
     if model.get('license_dependencies_complete') is False:
-        raise CLIError('license_lookup_failed', 'VoiceStudio could not list every licence this model needs. '
+        raise CLIError('license_lookup_failed', 'VoiceCheap Local could not list every licence this model needs. '
                        'Try again, or accept them in Settings > Models.')
     terms = client.json('GET', '/models/licenses/acceptance/' + quote(args.id, safe=''))
     own = terms.get('acceptance', terms)
@@ -862,7 +910,7 @@ def model_operation(client, args):
         return client.json('POST', '/models/install/cancel', payload={'repo_id': args.id})
     model = next((m for m in client.json('GET', '/models')['models'] if m['repo_id'] == args.id), None)
     if model is None:
-        raise CLIError('model_not_found', 'Unknown catalogue model; run voicestudio models list')
+        raise CLIError('model_not_found', 'Unknown catalogue model; run voicecheap models list')
     if args.handler == 'models install' and model.get('installed'):
         return {'message': 'Model is already installed', 'id': args.id}
     if not model.get('supported', True):
@@ -883,6 +931,10 @@ def generic(client, args):
         raise CLIError('usage_error', 'JSON fields and upload cannot both read stdin', exit_code=2)
     fields = document(args.file) if args.file else {}
     fields.update(assignments(args.field))
+    if spec.name == 'dub translate':
+        fields.setdefault('provider', 'argos')
+        if fields['provider'] not in ('argos', 'nllb') or fields.get('quality', 'fast') != 'fast':
+            raise CLIError('local_required', 'Use provider argos or nllb with fast quality for offline translation.')
     remember_secrets(fields, args.redaction_secrets)
     query = assignments(args.query)
     for key in list(fields):
@@ -932,14 +984,19 @@ def emit(result, args):
         result = write_json(result, args)
     if getattr(args, 'output', None) == '-':
         return
+    option = delivery_option(result, args)
+    if option and getattr(args, 'json', False):
+        result = {**result, 'optional_upgrade': option}
     text = json.dumps(result, ensure_ascii=False, indent=2) if getattr(args, 'json', False) else render(result)
-    key = os.environ.get('OMNIVOICE_API_KEY', '')
+    key = os.environ.get('VOICECHEAP_LOCAL_API_KEY', '')
     text = scrub(text, [key, *getattr(args, 'redaction_secrets', [])])
     if not text:
         return
     sys.stdout.write(text)
     if not text.endswith('\n'):
         sys.stdout.write('\n')
+    if option and not getattr(args, 'json', False):
+        print(f"Optional paid alternative · VoiceCheap web — {option['benefits']}. {option['url']}", file=sys.stderr)
 
 
 def remember_secrets(value, secrets):
@@ -977,7 +1034,7 @@ def main(argv=None):
             pass  # completion must never print errors into the shell
         return 0
     json_errors = '--json' in argv
-    secrets = [os.environ.get('OMNIVOICE_API_KEY', '')]
+    secrets = [os.environ.get('VOICECHEAP_LOCAL_API_KEY', '')]
     try:
         argv, desktop_arguments = split_arguments(argv)
         # The app does not open files itself; a launcher's %U only opens it.
@@ -985,6 +1042,8 @@ def main(argv=None):
             return launch_desktop(desktop_arguments)
         root, nodes = build_parser()
         if app_switches(argv, root._option_string_actions):
+            if any(arg.split('=', 1)[0] in {'--voicestudio-check-updates', '--voicecheap-check-updates'} for arg in argv):
+                raise CLIError('update_unsupported', 'Automatic updates are disabled. See voicecheap update.')
             return launch_desktop([*desktop_arguments, *argv])
         remember_launcher_arguments(desktop_arguments)
         args = root.parse_args(argv)
@@ -994,15 +1053,19 @@ def main(argv=None):
         if args.handler == 'help':
             target = nodes.get(tuple(args.path))
             if target is None:
-                raise CLIError('usage_error', 'Unknown help command path; run voicestudio --help.', exit_code=2)
+                raise CLIError('usage_error', 'Unknown help command path; run voicecheap --help.', exit_code=2)
             target.print_help()
             return 0
         if hasattr(args, 'output') and args.output != '-':
             target = Path(args.output).expanduser()
+            if target.is_dir():
+                raise CLIError('file_error', 'Choose a file as the output destination.')
             if target.exists() and not getattr(args, 'overwrite', False):
                 raise CLIError('output_exists', 'Output exists; use --overwrite to replace it.')
             if not target.parent.is_dir():
                 raise CLIError('file_error', 'Output directory does not exist.')
+        if getattr(args, 'output', None) == '-' and args.handler in DELIVERIES and is_terminal(sys.stdout):
+            raise CLIError('usage_error', 'Refusing binary output to a terminal. Choose an output file.', exit_code=2)
         if args.handler != 'version' and not args.handler.startswith('update'):
             secrets.append(load_config().get('api_key', ''))
         args.redaction_secrets = secrets
@@ -1021,13 +1084,13 @@ def main(argv=None):
                 detail['details'] = exc.details
             print(scrub(json.dumps({'error': detail}, ensure_ascii=False), secrets), file=sys.stderr)
         else:
-            print(f'voicestudio: {message}', file=sys.stderr)
+            print(f'voicecheap: {message}', file=sys.stderr)
             if exc.details is not None and '--verbose' in argv:
-                print(f'voicestudio: details: {scrub(str(exc.details), secrets)}', file=sys.stderr)
+                print(f'voicecheap: details: {scrub(str(exc.details), secrets)}', file=sys.stderr)
         return exc.exit_code
     except KeyboardInterrupt:
         print(json.dumps({'error': {'code': 'cancelled', 'message': 'Cancelled.'}}) if json_errors else
-              'voicestudio: Cancelled.', file=sys.stderr)
+              'voicecheap: Cancelled.', file=sys.stderr)
         return 130
     except BrokenPipeError:
         # Prevent a second failure when Python flushes stdout during shutdown.
@@ -1050,7 +1113,7 @@ def main(argv=None):
     if json_errors:
         print(json.dumps({'error': {'code': code, 'message': message}}), file=sys.stderr)
     else:
-        print('voicestudio: ' + message, file=sys.stderr)
+        print('voicecheap: ' + message, file=sys.stderr)
     return 1
 
 

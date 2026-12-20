@@ -435,7 +435,8 @@ function ProviderForm({ provider, active }: { provider: Provider; active: boolea
       )}
       {saved && !active && !provider.active_from_env && (
         <p className="px-4 py-3 text-xs text-muted-foreground">
-          {t('settings.llmp_saved_not_active')}
+          {/* Local dubbing can use the saved Ollama model without global activation. */}
+          {provider.id === 'ollama' ? t('workflows.saved') : t('settings.llmp_saved_not_active')}
         </p>
       )}
       {failed && (

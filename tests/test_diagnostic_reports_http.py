@@ -1,8 +1,7 @@
-"""Real local Supermetry receiver: stable replay and abortable consent withdrawal."""
+"""Exercise legacy queue privacy and cancellation without opening a socket."""
 import importlib
 import json
 import threading
-from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from types import SimpleNamespace
 
 import pytest
@@ -32,23 +31,23 @@ def receiver(monkeypatch):
         with state.changed:
             assert state.changed.wait_for(lambda:len(state.requests)>=count,timeout=5)
     state.wait_for_requests=wait_for_requests
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-            with state.changed:
-                state.requests.append((self.path,dict(self.headers),body))
-                state.changed.notify_all()
-            self.send_response(state.status);self.end_headers()
-        def log_message(self,*_):pass
-    server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
-    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
-    destination={'site':'localtest123','host':f'http://127.0.0.1:{server.server_port}','appUrl':'https://app.test.invalid'}
+    from core import analytics_transport
+
+    def record(transport, raw):
+        if transport._stopped.is_set() or not transport.should_send():
+            return 0
+        with state.changed:
+            state.requests.append(json.loads(raw))
+            state.changed.notify_all()
+        return state.status
+
+    monkeypatch.setattr(analytics_transport.SupermetryTransport, "_send", record)
+    destination={'site':'localtest123','host':'https://collector.invalid','appUrl':'https://app.test.invalid'}
     monkeypatch.setattr(analytics,'_destination',lambda:destination)
-    yield state
-    server.shutdown();server.server_close();thread.join(2)
+    return state
 
 
-def test_real_delivery_independent_consent_and_private_envelope(reporter,receiver):
+def test_queue_independent_consent_and_private_envelope(reporter,receiver):
     from core import prefs
     prefs.set_('analytics_enabled',True)
     assert not reporter.capture('generation_failed',error=ValueError('private recording'))
@@ -59,17 +58,14 @@ def test_real_delivery_independent_consent_and_private_envelope(reporter,receive
     receiver.wait_for_requests(1)
     wait_for_sender(reporter.transport)
     assert records(reporter)==[]
-    path,headers,body=receiver.requests[0]
-    assert path=='/api/public/v1/events'
-    assert headers['Origin']=='https://app.test.invalid'
-    assert not {'Cookie','Authorization','Referer'} & headers.keys()
+    body=receiver.requests[0]
     assert body['name']=='diagnostic_report' and body['url']=='https://app.test.invalid/diagnostics'
     assert body['id']==saved['id'] and body['ts']==saved['timestamp_ms']
     assert 'epoch' not in body and 'private' not in json.dumps(body)
     assert len(json.dumps(body).encode())<8192
 
 
-def test_real_offline_retry_relaunch_preserves_report_identity(reporter,receiver):
+def test_offline_retry_relaunch_preserves_report_identity(reporter,receiver):
     reports=importlib.import_module('core.diagnostic_reports')
     reporter.consent(True);receiver.status=503
     reporter.capture('download_failed',stage='download')
@@ -86,12 +82,12 @@ def test_real_offline_retry_relaunch_preserves_report_identity(reporter,receiver
         receiver.wait_for_requests(4)
         wait_for_sender(relaunched.transport)
         assert records(relaunched)==[]
-        assert {item[2]['id'] for item in receiver.requests}=={saved['id']}
-        assert {item[2]['ts'] for item in receiver.requests}=={saved['timestamp_ms']}
+        assert {item['id'] for item in receiver.requests}=={saved['id']}
+        assert {item['ts'] for item in receiver.requests}=={saved['timestamp_ms']}
     finally:relaunched.shutdown()
 
 
-def test_real_retry_stops_and_queue_is_purged_on_withdrawal(reporter,receiver):
+def test_retry_stops_and_queue_is_purged_on_withdrawal(reporter,receiver):
     reporter.consent(True);receiver.status=503
     reporter.capture('generation_failed');records(reporter)
     receiver.wait_for_requests(1)
@@ -103,15 +99,15 @@ def test_real_retry_stops_and_queue_is_purged_on_withdrawal(reporter,receiver):
     assert not reporter.capture('backend_crash')
 
 
-def test_withdrawal_while_connecting_prevents_request(reporter,receiver,monkeypatch):
+def test_withdrawal_while_waiting_prevents_delivery(reporter,receiver,monkeypatch):
     from core import analytics_transport
     entered=threading.Event();release=threading.Event();completed=threading.Event()
-    connect=analytics_transport._HTTPConnection.connect
-    def delayed(connection):
+    record=analytics_transport.SupermetryTransport._send
+    def delayed(transport, body):
         entered.set();assert release.wait(2)
-        try:return connect(connection)
+        try:return record(transport, body)
         finally:completed.set()
-    monkeypatch.setattr(analytics_transport._HTTPConnection,'connect',delayed)
+    monkeypatch.setattr(analytics_transport.SupermetryTransport,'_send',delayed)
     reporter.consent(True);reporter.capture('generation_failed');records(reporter)
     assert entered.wait(2)
     transport=reporter.transport

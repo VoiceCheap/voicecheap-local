@@ -1,10 +1,21 @@
 // @vitest-environment node
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { join, resolve } from 'node:path';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { inspectSourceCheckout, isVoiceStudioCheckout } from './source-checkout';
 import { removeTempDir } from './test-support/remove-temp-dir';
+
+// A checkout-local TMPDIR would make fixtures descendants of the real clone.
+// Keep discovery inside the fixture and never write-probe the developer's repo.
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...fs,
+    existsSync: (path: import('node:fs').PathLike) =>
+      String(path) !== resolve(__dirname, '../../..', '.git') && fs.existsSync(path),
+  };
+});
 
 let base: string;
 beforeEach(() => {
@@ -33,6 +44,8 @@ function freshClone(root: string, { git = true } = {}) {
   if (git) mkdirSync(join(root, '.git', 'objects'), { recursive: true });
   for (const file of ['package.json', 'backend/main.py', 'electron/package.json', 'README.md'])
     touch(join(root, file));
+  mkdirSync(join(root, 'config'));
+  writeFileSync(join(root, 'config', 'app.json'), JSON.stringify({ appId: 'ai.voicecheap.local' }));
   mkdirSync(join(root, 'electron', 'src', 'main'), { recursive: true });
   return root;
 }
@@ -120,3 +133,13 @@ it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
     expect(inspectSourceCheckout(root)).toEqual({ ok: false, reason: 'read_only' });
   },
 );
+
+it('refuses an upstream checkout with the same project files', () => {
+  const root = freshClone(join(base, 'VoiceStudio'));
+  writeFileSync(
+    join(root, 'config', 'app.json'),
+    JSON.stringify({ appId: 'com.voicestudio.desktop' }),
+  );
+  expect(isVoiceStudioCheckout(root)).toBe(false);
+  expect(inspectSourceCheckout(base).ok).toBe(false);
+});

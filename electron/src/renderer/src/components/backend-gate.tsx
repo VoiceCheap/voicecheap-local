@@ -3,8 +3,6 @@ import { SetupGate } from './setup-gate';
 import { SetupInstallMenu } from './setup-install-menu';
 import { SetupProgressCard } from './setup-progress-card';
 import { ReportBug } from './report-bug';
-import { confirmSetupAnalytics, SetupAnalyticsConsent } from './analytics-consent';
-import { DiagnosticConsent } from './diagnostic-consent';
 import {
   SetupConnectionCheck,
   SetupCpuFallback,
@@ -51,7 +49,7 @@ import {
   failureGuidance,
 } from '@shared/utils/installFailure';
 import { scrubText } from '@shared/utils/scrub';
-import { brandArtwork, brandIcon, studioCat } from '@/lib/brand';
+import { brandArtwork, brandIcon } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import { getBridge, isMac } from './bridge';
 import { ExternalLink } from './external-link';
@@ -67,12 +65,8 @@ interface BackendGateProps {
   repairDock?: ReactNode;
 }
 
-const RELEASES_URL = 'https://github.com/debpalash/VoiceStudio/releases/latest';
+const RELEASES_URL = 'https://github.com/VoiceCheap/voicecheap-local/releases/latest';
 const RETRYABLE = new Set(['crashed', 'failed', 'port_in_use']);
-
-// Size the columns to the space in the setup pane, including at larger UI scales.
-const welcomeColumns =
-  'grid grid-cols-[repeat(auto-fit,minmax(min(100%,16.5rem),1fr))] items-start gap-3 sm:gap-4';
 
 type SetupPanel = 'options' | 'troubleshoot';
 
@@ -285,7 +279,6 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
   const runSetup = async (clean = false) => {
     setRestarting(true);
     try {
-      if (setup) confirmSetupAnalytics(status.analyticsDisabled);
       if (clean) await getBridge()?.backend.cleanSetupRuntime();
       else await getBridge()?.backend.setupRuntime();
     } catch {
@@ -406,7 +399,6 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                 className="absolute inset-0 -z-10 bg-linear-to-r from-[#0b0c12] via-[#0b0c12]/90 to-transparent rtl:bg-linear-to-l"
               />
               <div className="flex items-center gap-4 px-5 py-5 sm:gap-6 sm:px-7 sm:py-6">
-                <img src={studioCat} alt="" width={96} height={96} className="size-16 shrink-0 object-contain sm:size-24" />
                 <div className="min-w-0">
                   <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
                     {t('setup.welcome_title')}
@@ -567,26 +559,6 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
           ) : (
             runtimeLocation
           )}
-          {(setup || installing || failed) && (
-            <div
-              className={
-                welcome
-                  ? cn(
-                      welcomeColumns,
-                      'items-stretch empty:hidden [&>section]:rounded-xl [&>section]:border [&>section]:border-border/50 [&>section]:bg-card/20',
-                    )
-                  : 'divide-y divide-border/50 overflow-hidden rounded-xl border border-border/50 bg-card/20 empty:hidden'
-              }
-            >
-              <DiagnosticConsent preselectUnanswered={welcome} />
-              {setup && (
-                <SetupAnalyticsConsent
-                  preselectUnanswered={welcome}
-                  analyticsDisabled={status.analyticsDisabled}
-                />
-              )}
-            </div>
-          )}
           {/* A saved interpreter that broke later fails the launch, not setup: keep
               the way back to the managed runtime (or another interpreter) here. */}
           {failed && !status.remote ? <ExistingPythonSettings onlyWhenSelected /> : null}
@@ -731,7 +703,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                     request={
                       setupFailed
                         ? `Resume and repair the interrupted VoiceStudio runtime setup. Current issue: ${status.setupIssue || 'unknown'}.${delimitedDiagnostic(status.message)} Use the Electron runtime setup control, wait for completion, and verify backend health. Do not clean reinstall or change user consent.`
-                        : `Restore the VoiceStudio local backend. Current stage: ${status.stage}.${delimitedDiagnostic(status.message)} Inspect Electron status, restart or resume runtime setup as needed, wait until the backend is ready, and verify health. Do not clean reinstall or change user consent.`
+                        : `Restore the VoiceCheap Local backend. Current stage: ${status.stage}.${delimitedDiagnostic(status.message)} Inspect Electron status, restart or resume runtime setup as needed, wait until the backend is ready, and verify health. Do not clean reinstall or change user consent.`
                     }
                   />
                 </div>

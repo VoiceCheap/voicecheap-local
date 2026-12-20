@@ -819,3 +819,6 @@ html[data-theme-id='heritage'] {
     animation: none;
   }
 }
+
+:root { --vc-jade: #08664e; }
+.dark { --vc-jade: #89eac3; }

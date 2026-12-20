@@ -1,4 +1,5 @@
 import { logStartup } from './startup-log';
+import { assertLocalStorage, isolateDesktopEnvironment } from './local-storage';
 import {
   decideTerminalStop,
   decideWindowClose,
@@ -16,7 +17,7 @@ import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron';
-import { electronApp, is, optimizer } from '@electron-toolkit/utils';
+import { is, optimizer } from '@electron-toolkit/utils';
 import { BackendSupervisor, backendRoot, setBackendOnlyEnv } from './backend';
 import { DiagnosticReports } from './diagnostics';
 import {
@@ -63,7 +64,7 @@ import { homedir, userInfo } from 'node:os';
 import { terminalMeetingDirectory } from './distribution';
 import {
   addTerminalCommandToPath,
-  setUpTerminalCommand,
+  linkTerminalCommand,
   terminalCommandStatus,
   type TerminalCommandOptions,
 } from './terminal-command';
@@ -94,8 +95,31 @@ const RENDERER_DIR = join(here, '../renderer');
 const BACKGROUND = '#0a0a0a';
 const OVERLAY = { color: '#00000000', symbolColor: '#737373', height: 52 };
 
+isolateDesktopEnvironment(process.env);
+assertLocalStorage(join(homedir(), '.config', 'voicecheap-local', 'env'));
 logStartup('main module loaded');
 installAppIdentity(app);
+// Set these before the lock, discovery, cookies or runtime preferences are opened.
+// setName alone does not move an Electron development profile.
+const profileName = app.isPackaged ? PRODUCT_NAME : PRODUCT_NAME + ' Dev';
+const desktopId = app.isPackaged ? APP_ID : APP_ID + '.dev';
+if (process.platform === 'win32') app.setAppUserModelId(desktopId);
+if (process.platform === 'linux') app.setDesktopName(desktopId + '.desktop');
+if (!app.commandLine.hasSwitch('user-data-dir')) {
+  const profile = join(app.getPath('appData'), profileName);
+  assertLocalStorage(profile);
+  mkdirSync(profile, { recursive: true });
+  app.setPath('userData', profile);
+  app.setPath('sessionData', profile);
+} else {
+  assertLocalStorage(app.getPath('userData'));
+}
+const appLogs = process.platform === 'darwin'
+  ? join(homedir(), 'Library', 'Logs', profileName)
+  : join(app.getPath('userData'), 'logs');
+assertLocalStorage(appLogs);
+assertLocalStorage(join(app.getPath('userData'), 'runtime', 'project'));
+app.setAppLogsPath(appLogs);
 registerAppScheme();
 
 const mainErrors = new MainErrorJournal(
@@ -141,9 +165,6 @@ let publishedDiscovery = '';
 // The Mac App Store build publishes into the group container its sandboxed
 // terminal command can read; other builds use userData.
 const DISCOVERY_DIR = terminalMeetingDirectory(app.getPath('userData'), userInfo().homedir);
-// Records that first-launch terminal setup ran (see setUpTerminalCommand).
-const TERMINAL_COMMAND_STATE = 'terminal-command.json';
-
 const PERSISTENCE_FLUSH_REQUEST = 'app:flush-persistence';
 const PERSISTENCE_FLUSHED = 'app:persistence-flushed';
 
@@ -227,7 +248,7 @@ function terminalCommandOptions(): TerminalCommandOptions {
     resources: process.resourcesPath,
     appImage: process.env.APPIMAGE,
     snap: process.env.SNAP,
-    sandboxed: Boolean(process.mas),
+    sandboxed: !app.isPackaged || Boolean(process.mas),
     path: process.env.PATH,
     shell: process.env.SHELL,
   };
@@ -386,6 +407,7 @@ function createWindow(): BrowserWindow {
       ? process.env.ELECTRON_RENDERER_URL
       : `${APP_ORIGIN}/index.html`;
   const win = new BrowserWindow({
+    title: PRODUCT_NAME,
     icon: brandIconPath(process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     width: 1280,
     height: 820,
@@ -528,7 +550,7 @@ function handleLaunch(intent: LaunchIntent): void {
     return;
   }
   if (intent.stop) {
-    // `voicestudio stop` never closes a window the user is working in; one
+    // `voicecheap stop` never closes a window the user is working in; one
     // hidden to the tray is not in use, and still flushes its renderer first.
     const stop = decideTerminalStop({
       windowLive: isLiveWindow(mainWindow),
@@ -577,7 +599,7 @@ const devInstance =
   singleInstance && !app.isPackaged ? devInstanceFile(app.getPath('userData')) : null;
 if (devInstance) waitForPreviousDevInstance({ file: devInstance });
 if (singleInstance && !app.requestSingleInstanceLock()) {
-  logStartup('exiting: another VoiceStudio instance holds the single-instance lock');
+  logStartup('exiting: another VoiceCheap Local instance holds the single-instance lock');
   app.quit();
 } else if (launchIntent.stop) {
   // `--stop` with nothing running: there is nothing to stop or start.
@@ -636,13 +658,9 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
   initialized = app
     .whenReady()
     .then(async () => {
-      electronApp.setAppUserModelId(APP_ID);
       if (app.isPackaged) {
         try {
-          setUpTerminalCommand(
-            terminalCommandOptions(),
-            join(app.getPath('userData'), TERMINAL_COMMAND_STATE),
-          );
+          linkTerminalCommand(terminalCommandOptions());
         } catch (error) {
           // Only the error code: filesystem messages carry the user's home path.
           console.warn(

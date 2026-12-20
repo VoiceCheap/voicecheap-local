@@ -1,0 +1,56 @@
+# VoiceCheap Local desktop installer
+
+Use a reviewed checkout of [VoiceCheap/voicecheap-local](https://github.com/VoiceCheap/voicecheap-local) from a regular user session. Quit the app first. Run the scripts from the repository root. No account, token or elevated privileges are needed.
+
+**Preview → check the package and size → repeat with explicit approval.** Preview requests public GitHub release metadata and the checksum list. It does not download the application. Setup, model downloads and model terms are separate decisions.
+
+| System | Requirement | Desktop package | Destination |
+|---|---|---|---|
+| macOS | Python 3.9+, Apple silicon or Intel | Native DMG | `~/Applications/VoiceCheap Local.app` |
+| Linux | Python 3.9+, x86-64 | AppImage | `~/Applications/VoiceCheap Local.AppImage` |
+| Windows | PowerShell 5.1+, x64 or ARM64 | Native NSIS wizard | `%LOCALAPPDATA%\Programs\VoiceCheap Local` |
+
+## Install
+
+| System | Preview | Install after review |
+|---|---|---|
+| macOS / Linux | `sh scripts/install.sh` | `sh scripts/install.sh --yes` |
+| Windows | `.\scripts\install.ps1` | `.\scripts\install.ps1 -Yes` |
+
+The default is the latest stable release. To pin the inspected version, append `--version X.Y.Z` or `-Version X.Y.Z` to **both** commands, omitting the tag’s leading `v`. A beta requires an explicit `X.Y.Z-beta.N`. Check [Releases](https://github.com/VoiceCheap/voicecheap-local/releases) for actual versions. Version strings here are examples only.
+
+On Windows keep the current-user destination. Cancel if prompted to elevate, replace an existing installation or disable a protection. Windows setup is interactive. On Mac and Linux open the installed app yourself.
+
+If no suitable release exists, GitHub is unreachable or verification fails, the script stops. It never switches to another project, a different CPU, a source build or an unsigned workaround. See [Source build](#source-build) below. For an update, preview and pin the desired release before removing the prior app. There is no in-place replacement.
+
+**Windows packaging review.** The current [NSIS hook](../electron/packaging/cli-installer.nsh) invokes the CLI PATH helper with a process-level PowerShell execution-policy override during install and removal. Review that packaging step before distributing Windows builds. The wrapper scripts do not change execution policy.
+
+## What gets verified
+
+- Only direct desktop assets for the requested version and native architecture qualify. The current [Electron configuration](../electron/electron-builder.config.mjs) produces `VoiceCheap-Local-VERSION-mac-ARCH.dmg`, `VoiceCheap-Local-VERSION-linux-x64.AppImage` and `VoiceCheap-Local-VERSION-win-ARCH.exe`. Missing or ambiguous matches stop setup.
+- A release must include one `SHA256SUMS.txt` with exactly one matching line containing 64 hexadecimal digits, two spaces and the exact filename. The byte size and SHA-256 must match before mounting, executing or installing. Published GitHub SHA-256 digests are also checked when present. A checksum on the same release cannot independently authenticate the publisher.
+- macOS preserves Internet quarantine and requires the expected bundle ID, version, valid code signature and Gatekeeper assessment. Windows marks the download as Internet content and requires a valid Authenticode signature. Do not disable OS checks if a script or app is blocked.
+
+## Remove
+
+| System | Preview | Remove after review |
+|---|---|---|
+| macOS / Linux | `sh scripts/uninstall.sh` | `sh scripts/uninstall.sh --yes` |
+| Windows | `.\scripts\uninstall.ps1` | `.\scripts\uninstall.ps1 -Yes` |
+
+The Unix scripts use `~/Applications/.voicecheap-local-install.json` to recognize the installed item. macOS moves the verified bundle to the user’s Trash. Linux removes only the recorded AppImage if its hash still matches. If a receipt is missing, a path is linked, or identity checks fail, inspect the files manually. Never repurpose the receipt to target another file.
+
+Windows first checks the registered installation path and requires the app and uninstaller in the default folder to share a trusted signing certificate. **Choose No** if it offers to delete downloaded models or the runtime. Use **Settings → Apps → Installed apps** for custom locations. The scripts do not purge projects, voices, settings, runtimes, shared caches or older VoiceStudio installations. They send no uninstall analytics.
+
+## Source build
+
+From a reviewed checkout, use Node.js 22.12+ and the Bun version in [package.json](../package.json). Review the dependency downloads before running these commands.
+
+```sh
+bun install --frozen-lockfile
+bun run build
+```
+
+This compiles the Electron app locally. For development, `bun run dev` can install additional dependencies and prepare a local backend using uv before launching Electron. See [local setup](agents-local.md) for backend and model requirements. A development build does not produce a signed release installer.
+
+VoiceCheap Local adapts VoiceStudio v0.6.1 by Palash Debnath and VoiceStudio contributors under [AGPL-3.0-only](../LICENSE). Keep the [original notices](../LICENSE-NOTICE.md), corresponding source and separate third-party terms.
