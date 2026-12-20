@@ -45,3 +45,18 @@ def test_kitten_reads_pinned_files_without_a_mutable_main_branch(monkeypatch, tm
     assert wrapper.generate() == "sound"
     assert wrapper.model.options["voice_aliases"] == {"A": "test"}
     assert fetched == ["config.json", "kitten_tts_mini_v0_8.onnx", "voices.npz"]
+
+
+def test_file_only_preview_preserves_the_explicit_opt_out(monkeypatch, tmp_path):
+    import importlib.util
+    from unittest.mock import Mock
+
+    spec = importlib.util.spec_from_file_location('voicecheap_first_voice', ROOT / 'scripts' / 'first_voice.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    render = Mock(return_value=0)
+    monkeypatch.setattr(module, 'render_voice', render)
+    output = tmp_path / 'take.wav'
+    monkeypatch.setattr(sys, 'argv', [str(module.__file__), '--no-upgrade', '-o', str(output)])
+    assert module.main() == 0
+    render.assert_called_once_with(output, install_model=False, no_upgrade=True)

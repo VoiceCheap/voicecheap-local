@@ -35,6 +35,8 @@ For a fixed English demo, start from this checkout with [uv](https://docs.astral
 uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_voice.py --install-model -o sample.wav
 ```
 
+For a file-only demo, pass `--no-upgrade` to `scripts/first_voice.py` or set `VOICECHEAP_LOCAL_NO_UPGRADE=1`. No first-use suggestion is consumed.
+
 With a prepared environment and model, omit `--install-model` for offline use. The helper starts a temporary local engine, renders one line through the normal CLI, checks the WAV and exits. It keeps the model cache. Use a fresh filename for each run.
 
 ## Build the desktop app

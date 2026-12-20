@@ -57,6 +57,8 @@ A successful JSON result gives `output`, `bytes`, `job_id`, `source_lang`, `targ
 
 If the user requests a sample instead of processing their own material, follow the [one-command demo](../README.md#first-voice-in-one-command). To inspect its download plan without installing any dependencies, use `python3 scripts/first_voice.py` with no arguments. The helper uses a synthetic preset. A successful sample does not count as a successful dub of the user's file.
 
+For a file-only demo, pass `--no-upgrade` to `scripts/first_voice.py` or set `VOICECHEAP_LOCAL_NO_UPGRADE=1`. No first-use suggestion is consumed.
+
 ## Deliver a voiceover
 
 For a first English line with an installed KittenTTS model, use a built-in preset. This avoids creating a profile or requesting a real voice sample.

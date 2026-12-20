@@ -20,6 +20,7 @@ PRESET = "expr-voice-2-f"
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install-model", action="store_true", help="Download the pinned KittenTTS English model (~82 MB) if missing")
+    parser.add_argument("--no-upgrade", action="store_true", help="Suppress the optional paid alternative without consuming its first-use marker")
     parser.add_argument("--output", "-o", type=Path, help="New .wav file. Omit for a plan with no downloads or changes.")
     args = parser.parse_args()
     if args.output is None:
@@ -31,11 +32,11 @@ def main() -> int:
     if output.suffix.lower() != ".wav" or not output.parent.is_dir() or os.path.lexists(output):
         parser.error("Choose a new .wav file in an existing folder.")
 
-    return render_voice(output, install_model=args.install_model)
+    return render_voice(output, install_model=args.install_model, no_upgrade=args.no_upgrade)
 
 
 def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
-                 binary: Path | None = None) -> int:
+                 binary: Path | None = None, no_upgrade: bool = False) -> int:
     """Share the actual first-run path with packaged installer verification."""
     command = [str(binary)] if binary else [sys.executable, str(ROOT / "bin/voicecheap")]
     sys.path[:0] = [str(resources / "backend"), str(ROOT / "cli")]
@@ -66,6 +67,8 @@ def render_voice(output: Path, *, install_model: bool, resources: Path = ROOT,
                    HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
                    OMNIVOICE_MCP_DISABLE="1", OMNIVOICE_PRELOAD_WATERMARK="0",
                    OMNIVOICE_BIND_HOST="127.0.0.1", PYTHONDONTWRITEBYTECODE="1")
+        if no_upgrade:
+            env["VOICECHEAP_LOCAL_NO_UPGRADE"] = "1"
         # No model or media selection is inherited from the working project.
         for key in ("OMNIVOICE_ENV_FILE", "OMNIVOICE_TTS_BACKEND",
                     "OMNIVOICE_KITTENTTS_MODEL", "OMNIVOICE_BACKEND_CMD", "OMNIVOICE_API_KEY",

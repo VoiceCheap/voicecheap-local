@@ -98,14 +98,16 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxdo-dev libxkbcommon-dev libxtst-dev libasound2-dev libudev-dev
       - run: bun install --ignore-scripts --frozen-lockfile
       - run: node scripts/validate_local_distribution.mjs
-      - run: bun run dist
-        # The macOS PR runner must seal the development bundle ad hoc (-).
-        # Without it the modified bundle still has Electron's stale signature.
-        # These disposable runners never receive a certificate or Apple secrets.
-        env:
-          CSC_FOR_PULL_REQUEST: ${{ runner.os == 'macOS' && 'true' || 'false' }}
-          CSC_LINK: ''
-          CSC_KEY_PASSWORD: ''
+      - if: runner.os != 'macOS'
+        run: bun run dist
+      - name: Seal the Mac preview ad hoc, without signing credentials
+        if: runner.os == 'macOS'
+        # An empty certificate link resolves to a path in electron-builder.
+        # Leave it unset and use the explicit ad hoc identity (-).
+        run: >
+          env -u CSC_LINK -u CSC_KEY_PASSWORD -u APPLE_API_KEY -u APPLE_API_KEY_ID
+          -u APPLE_ID -u APPLE_APP_SPECIFIC_PASSWORD -u APPLE_TEAM_ID
+          CSC_FOR_PULL_REQUEST=true bun run dist
       - name: Check packaged CLI
         run: node scripts/verify-local-cli.mjs
       - name: Install release in a disposable profile and verify first and offline WAVs
