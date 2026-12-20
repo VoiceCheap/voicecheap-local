@@ -13,8 +13,9 @@ VoiceCheapStudio installs as **VoiceCheap Local**. The `voicecheap` command and 
 
 | Platform | Start here |
 | --- | --- |
+| Mac with Apple silicon | Open the signed and notarized [DMG from the release](https://github.com/VoiceCheap/voicecheap-local/releases/latest), then drag **VoiceCheap Local** to Applications. |
 | Linux x64 | Get the [AppImage or Debian package](https://github.com/VoiceCheap/voicecheap-local/releases/latest). Verify it against SHA256SUMS.txt before opening. |
-| Mac with Apple silicon or Windows x64 | [Run from source](#build-the-desktop-app). The current Mac build lacks Apple notarization and the Windows build lacks a trusted publisher signature. Keep OS protections enabled. |
+| Windows x64 | [Run from source](#build-the-desktop-app). The Windows installer lacks a trusted publisher signature. Keep OS protections enabled. |
 | Coding assistant | Use the prompt below or run [one local voiceover](#first-voice-in-one-command) without the desktop. |
 
 [Installation and verification](docs/desktop-installer.md) · [Local or paid web?](https://www.voicecheap.ai/studio/local-vs-cloud)

@@ -6,8 +6,9 @@ VoiceCheapStudio s’installe sous le nom **VoiceCheap Local**. La commande `voi
 
 [Écouter la démo](https://www.voicecheap.ai/fr/studio) · [Comparer le local et le web](https://www.voicecheap.ai/fr/studio/local-vs-cloud)
 
+- **Mac avec puce Apple** · Ouvre le [DMG signé et notarié](https://github.com/VoiceCheap/voicecheap-local/releases/latest), puis glisse **VoiceCheap Local** dans Applications.
 - **Linux x64** · [Télécharge l’AppImage ou le paquet Debian](https://github.com/VoiceCheap/voicecheap-local/releases/latest). Vérifie son empreinte dans SHA256SUMS.txt.
-- **Mac avec puce Apple et Windows x64** · [Lance le studio depuis les sources](../../README.md#build-the-desktop-app). La version Mac n’est pas notariée et la version Windows ne dispose pas d’une signature de confiance. Garde les protections du système actives.
+- **Windows x64** · [Lance le studio depuis les sources](../../README.md#build-the-desktop-app). L’installeur ne dispose pas d’une signature de confiance. Garde les protections du système actives.
 - **Assistant IA** · Utilise la consigne ci-dessous ou génère une première voix off sans ouvrir l’application.
 
 ## À donner à ton agent
