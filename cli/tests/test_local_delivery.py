@@ -109,7 +109,8 @@ class LocalTest(unittest.TestCase):
         self.marker = self.work / 'upgrade-shown'
         self.env = {key: value for key, value in os.environ.items()
                     if key in {'PATH', 'SystemRoot', 'SYSTEMROOT', 'LANG'}}
-        self.env.update(VOICECHEAP_LOCAL_CONFIG=str(self.work / 'config.json'),
+        self.env.update(HOME=str(self.work), USERPROFILE=str(self.work), LOCALAPPDATA=str(self.work),
+                        VOICECHEAP_LOCAL_CONFIG=str(self.work / 'config.json'),
                         VOICECHEAP_LOCAL_USER_DATA=str(self.work), TMPDIR=str(self.work),
                         TEMP=str(self.work), TMP=str(self.work), PYTHONDONTWRITEBYTECODE='1')
         (self.work / 'input.mp4').write_bytes(VIDEO)
@@ -138,7 +139,9 @@ class LocalTest(unittest.TestCase):
         self.assertEqual((self.work/'read.wav').read_bytes(),WAV)
 
     def test_from_checkout_and_isolation(self):
-        self.assertIn(b'VoiceCheap Local', self.cli('--version').stdout)
+        version = self.cli('--version')
+        self.assertEqual(version.returncode, 0, version.stderr)
+        self.assertIn(b'VoiceCheap Local', version.stdout)
         legacy = dict(OMNIVOICE_PORT='3900', VOICESTUDIO_URL='http://127.0.0.1:3900',
                       VOICESTUDIO_CONFIG='old.json', OMNIVOICE_API_KEY='fake')
         result = self.cli('connection', 'show', '--json', **legacy)
@@ -151,7 +154,8 @@ class LocalTest(unittest.TestCase):
         self.assertFalse(self.marker.exists())
 
     def test_app_paths_and_backend_launch_contract(self):
-        with patch.dict(os.environ, {'VOICESTUDIO_USER_DATA': 'old', 'OMNIVOICE_API_URL': 'https://invalid'},
+        with patch.dict(os.environ, {'VOICESTUDIO_USER_DATA': 'old', 'OMNIVOICE_API_URL': 'https://invalid',
+                                     'HOME':str(self.work), 'USERPROFILE':str(self.work)},
                         clear=True), patch.object(sys, 'platform', 'darwin'):
             self.assertEqual(config.config_path().parent.name, 'voicecheap-local-cli')
             self.assertEqual(runtime.user_data().name, 'VoiceCheap Local')

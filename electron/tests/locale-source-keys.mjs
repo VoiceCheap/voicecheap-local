@@ -166,7 +166,7 @@ async function corpusFiles(directory, output = []) {
   return output;
 }
 
-const CORPUS_TREES = ['electron/src/', 'mobile/', 'scripts/', 'backend/'];
+const CORPUS_TREES = ['electron/src/', 'scripts/', 'backend/'];
 // The Docker web build (and other partial trees) copy only electron/, so the code that
 // reads the catalog is not all there and "unused" would be meaningless. Skip the gate
 // outside CI; in CI a missing tree means the scan itself broke, so fail.
