@@ -207,14 +207,22 @@ try {
     console.log('PASS: packaged backend reached deferred startup before deliberate quit');
   } else if (setup) {
     await window.locator('header.workspace-titlebar').getByText('VoiceCheap Local', { exact: true }).first().waitFor();
-    await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.setSize(960, 640);
+    // On Windows the native frame can include invisible resize borders.
+    // Size and measure the actual renderer, not the OS frame around it.
+    const nativeWindow = await app.browserWindow(window);
+    await nativeWindow.evaluate((win) => {
+      if (win.isMaximized()) win.unmaximize();
+      win.webContents.setZoomFactor(1);
+      win.setContentSize(960, 640);
     });
     await window.waitForFunction(
-      () => outerWidth === 960 && outerHeight === 640 && innerWidth <= 960 && innerHeight <= 640,
+      () => innerWidth === 960 && innerHeight === 640,
       undefined,
       { timeout: 10_000 },
-    );
+    ).catch(async (error) => {
+      console.error('Unexpected renderer size', await window.evaluate(() => [innerWidth, innerHeight]));
+      throw error;
+    });
     if (process.env.VOICESTUDIO_SCREENSHOT) {
       await window.screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT });
     }

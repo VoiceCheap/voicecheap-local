@@ -67,7 +67,7 @@ it('exports a historical take through the native save dialog', async () => {
   await waitFor(() =>
     expect(mock.saveAudio).toHaveBeenCalledWith({
       url: '/audio/history/take-42.wav',
-      suggestedName: 'voicestudio-take-42.wav',
+      suggestedName: 'voicecheap-take-42.wav',
     }),
   );
 });
@@ -91,7 +91,7 @@ it('exports a historical take as MP3 from the format menu', async () => {
   await waitFor(() =>
     expect(mock.saveAudio).toHaveBeenCalledWith({
       url: '/audio/ab12cd34.mp3',
-      suggestedName: 'voicestudio-take-42.mp3',
+      suggestedName: 'voicecheap-take-42.mp3',
     }),
   );
 });

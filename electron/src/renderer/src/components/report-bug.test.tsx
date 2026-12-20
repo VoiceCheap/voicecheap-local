@@ -136,7 +136,7 @@ it('includes setup diagnostics in a reviewable GitHub report without a working b
   expect(body).toContain('Runtime setup');
   expect(body).toContain('900 second timeout');
   expect(body).toContain("cannot decrypt peer's message");
-  expect(body).toContain('voicestudio-setup.log');
+  expect(body).toContain('voicecheap-setup.log');
   expect(body).not.toContain('private-user');
 });
 it('navigates the reserved browser window after diagnostics resolve', async () => {

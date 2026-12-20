@@ -55,7 +55,7 @@ export function SetupLogButton() {
             const data = await bridge!.backend.getSetupDiagnostics();
             await bridge!.files.saveData({
               data: new TextEncoder().encode(data),
-              suggestedName: 'voicestudio-setup.log',
+              suggestedName: 'voicecheap-setup.log',
             });
           } catch {
             setFailed(true);
