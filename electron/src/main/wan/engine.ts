@@ -6,6 +6,7 @@ import {
   type WanMode,
   type WanResult,
   type WanMedia,
+  type WanJob,
   type WanRequest,
   type WanStatus,
   type WanError,
@@ -68,6 +69,7 @@ type NodeInfo = { input?: { required?: Record<string, unknown[]> } };
 type Engine = { port: number; dynamicCodec: boolean; status: WanStatus; hasJobs: boolean };
 type Job = {
   mode: WanMode;
+  settings: WanJob['settings'];
   id: string;
   port: number;
   prefix: string;
@@ -213,7 +215,12 @@ export class WanEngine {
     // A user returning to Tools during an upload should also recover the job.
     await this.starting;
     return this.job
-      ? { id: this.job.id, mode: this.job.mode, cancellable: this.job.hasJobs }
+      ? {
+          id: this.job.id,
+          mode: this.job.mode,
+          cancellable: this.job.hasJobs,
+          settings: this.job.settings,
+        }
       : null;
   }
 
@@ -266,6 +273,7 @@ export class WanEngine {
       this.job = {
         port,
         mode: raw.mode,
+        settings: { ratio: raw.ratio, seconds: raw.seconds, quality: raw.quality },
         prefix,
         hasJobs,
         id: result.prompt_id,
@@ -335,6 +343,8 @@ export class WanEngine {
       if (result.cancelled && this.job === job) this.job = undefined;
       return ok(Boolean(result.cancelled));
     } catch (e) {
+      if (e instanceof ServiceError && e.code === 'unknownJob' && this.job === job)
+        this.job = undefined;
       return fail(e);
     }
   }

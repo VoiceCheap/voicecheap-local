@@ -1,6 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, type BigIntStats } from 'node:fs';
-import { link, lstat, open, realpath, statfs, unlink, type FileHandle } from 'node:fs/promises';
+import {
+  link,
+  lstat,
+  open,
+  readdir,
+  realpath,
+  statfs,
+  unlink,
+  type FileHandle,
+} from 'node:fs/promises';
+import { hostname } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import {
   WAN_MODEL_ORIGIN,
@@ -165,14 +175,64 @@ interface Target {
   path: string;
 }
 
+// A process may have crashed before cleanup. Only reclaim our private staging
+// name on the same host, with a matching inode and a provably dead process.
+const owner = createHash('sha256').update(hostname()).digest('hex').slice(0, 16);
+const partPrefix = (name: string) => '.' + name + '.voicecheap-' + owner + '-';
+
+async function reclaim(folder: string, weight: WanWeight) {
+  const prefix = partPrefix(weight.name);
+  for (const name of await readdir(folder)) {
+    if (!name.startsWith(prefix)) continue;
+    const match = /^(\d+)-(\d+)\.part$/.exec(name.slice(prefix.length));
+    if (!match) continue;
+    const pid = Number(match[1]);
+    if (!Number.isSafeInteger(pid) || pid <= 0 || pid > 0x7fffffff) continue;
+    try {
+      process.kill(pid, 0);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ESRCH') continue;
+      const path = join(folder, name);
+      const info = await entry(path);
+      if (
+        info?.isFile() &&
+        info.ino > 0n &&
+        String(info.ino) === match[2] &&
+        (!process.getuid || info.uid === BigInt(process.getuid()))
+      ) {
+        await unlink(path).catch(() => {});
+      }
+    }
+  }
+}
+
+async function unlinkOwned(path: string, info: BigIntStats) {
+  const current = await entry(path);
+  if (current && sameFile(current, info)) await unlink(path);
+}
+
 async function install({ weight, folder, info, path }: Target, transfer: Transfer) {
   await directory(folder, info);
   transfer.signal.throwIfAborted();
   // Another download may have finished while we were fetching the previous weight.
   if (await reuse(path, weight, transfer)) return;
-  const part = `${path}.${randomUUID()}.part`;
-  const file = await open(part, 'wx', 0o600);
+  const probe = `${path}.${randomUUID()}.probe`;
+  const file = await open(probe, 'wx', 0o600);
+  let part: string | undefined;
   try {
+    // Test the same-volume link before transferring gigabytes on external
+    // disks. Reuse that link as the staging file on supported filesystems.
+    const opened = await file.stat({ bigint: true });
+    const dest = join(folder, partPrefix(weight.name) + process.pid + '-' + opened.ino + '.part');
+    try {
+      await link(probe, dest);
+      part = dest;
+    } catch (e) {
+      if (failure(e) === 'disk') throw e;
+      throw new DownloadError('folder');
+    } finally {
+      await unlinkOwned(probe, opened);
+    }
     await verify(weight, download(weight, transfer.signal), transfer, file);
     transfer.signal.throwIfAborted();
     await file.sync();
@@ -193,8 +253,7 @@ async function install({ weight, folder, info, path }: Target, transfer: Transfe
     }
   } finally {
     try {
-      const current = await entry(part);
-      if (current && sameFile(current, await file.stat({ bigint: true }))) await unlink(part);
+      if (part) await unlinkOwned(part, await file.stat({ bigint: true }));
     } finally {
       await file.close();
     }
@@ -215,6 +274,7 @@ async function run(models: string, weights: WanWeight[], transfer: Transfer) {
     const folder = join(models, weight.folder);
     const info = await directory(folder);
     const path = join(folder, weight.name);
+    await reclaim(folder, weight);
     if (await reuse(path, weight, transfer)) continue;
     missing.push({ weight, folder, info, path });
     const volume = volumes.get(info.dev) ?? { folder, required: RESERVE };
@@ -234,6 +294,12 @@ async function run(models: string, weights: WanWeight[], transfer: Transfer) {
 export class WanDownloader {
   private current = IDLE;
   private active?: AbortController;
+  private transfer?: Promise<void>;
+
+  async close() {
+    this.cancel();
+    await this.transfer;
+  }
 
   status(): WanDownload {
     return { ...this.current };
@@ -271,7 +337,7 @@ export class WanDownloader {
     } else {
       const total = weights.reduce((sum, weight) => sum + weight.size, 0);
       this.current = { state: 'downloading', received: 0, total };
-      void this.process(folder, weights, controller.signal);
+      this.transfer = this.process(folder, weights, controller.signal);
     }
     return { ok: true, value: this.status() };
   }

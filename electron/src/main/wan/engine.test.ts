@@ -166,7 +166,11 @@ describe('local Wan workflows', () => {
     const returning = engine.current();
     expect(await engine.start(clip)).toMatchObject({ error: 'busy' });
     expect(await a).toEqual({ ok: true, value: id });
-    expect(await returning).toMatchObject({ id, mode: 'clip' });
+    expect(await returning).toMatchObject({
+      id,
+      mode: 'clip',
+      settings: { ratio: clip.ratio, seconds: clip.seconds },
+    });
     expect(service.posted).toEqual(['prompt']);
     expect(service.flow!['7']).toBeUndefined();
     expect(service.flow!['16'].inputs['format.codec']).toBe('h264');
@@ -215,6 +219,14 @@ describe('local Wan workflows', () => {
     expect(await engine.cancel(id)).toMatchObject({ value: true });
     expect(service.posted).toEqual(['prompt', 'prompt', 'jobs/' + id + '/cancel']);
     expect(await engine.current()).toBeNull();
+  });
+  it('unlocks generation if the current job disappeared during cancellation', async () => {
+    const { engine, network } = fixture();
+    await engine.start(clip);
+    network.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    expect(await engine.cancel(id)).toMatchObject({ error: 'unknownJob' });
+    expect(await engine.current()).toBeNull();
+    expect(await engine.start(clip)).toMatchObject({ ok: true });
   });
   it('uses history on legacy ComfyUI without interrupting unrelated work', async () => {
     const { engine, service } = fixture({ version: '0.3.70' });

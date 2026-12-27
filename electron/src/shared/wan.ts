@@ -57,6 +57,7 @@ export interface WanJob {
   id: string;
   mode: WanMode;
   cancellable: boolean;
+  settings: Pick<WanRequest, 'ratio' | 'seconds' | 'quality'>;
 }
 export interface WanBridge {
   current(): Promise<WanJob | null>;

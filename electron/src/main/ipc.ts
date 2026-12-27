@@ -394,7 +394,7 @@ export function registerIpc(
   getMainWindow: () => BrowserWindow | null,
   exitForUninstall: () => Promise<void> = async () => app.exit(0),
   runOperation: <T>(work: () => T) => T = (work) => work(),
-): void {
+): () => Promise<void> {
   const handle: typeof ipcMain.handle = (channel, listener) =>
     ipcMain.handle(channel, (event, ...args) => runOperation(() => listener(event, ...args)));
   registerSiteBrowser(getMainWindow);
@@ -988,6 +988,7 @@ export function registerIpc(
     assertTrustedMainFrame(event, owner);
     return owner.isMaximized();
   });
+  return () => wanDownloads.close();
 }
 
 /** Push `window:maximized` to the window renderer after maximize state changes. */

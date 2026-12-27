@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
+  link,
+  lstat,
   mkdir,
   mkdtemp,
   readFile,
@@ -10,7 +12,7 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WAN_MODEL_ORIGIN, type WanMode } from '../../shared/wan';
@@ -22,10 +24,10 @@ vi.mock('./catalog', async (original) => ({
   weightsFor: vi.fn(),
 }));
 const capacity = vi.hoisted(() => vi.fn());
-vi.mock('node:fs/promises', async (original) => ({
-  ...(await original<typeof import('node:fs/promises')>()),
-  statfs: capacity,
-}));
+vi.mock('node:fs/promises', async (original) => {
+  const fs = await original<typeof import('node:fs/promises')>();
+  return { ...fs, link: vi.fn(fs.link), statfs: capacity };
+});
 
 const bytes = Buffer.from('tiny');
 const sha256 = createHash('sha256').update(bytes).digest('hex');
@@ -258,6 +260,45 @@ it.each([
   expect(await readdir(folder)).toEqual([]);
 });
 
+it('checks hard-link support before fetching and leaves no probe behind', async () => {
+  vi.mocked(link).mockRejectedValueOnce(
+    Object.assign(new Error('unsupported'), { code: 'ENOTSUP' }),
+  );
+  expect(await run()).toMatchObject({ state: 'error', error: 'folder' });
+  expect(request).not.toHaveBeenCalled();
+  expect(await readdir(folder)).toEqual([]);
+});
+
+it('reclaims only its own abandoned temporary file before checking disk space', async () => {
+  const owner = createHash('sha256').update(hostname()).digest('hex').slice(0, 16);
+  const base = join(folder, '.' + clip.name + '.voicecheap-' + owner + '-');
+  const abandoned = 123456;
+  const kill = vi.spyOn(process, 'kill').mockImplementation((pid, signal) => {
+    expect(signal).toBe(0);
+    if (pid === abandoned) throw Object.assign(new Error('gone'), { code: 'ESRCH' });
+    return true;
+  });
+  try {
+    async function partial(pid: number, offset: bigint) {
+      await writeFile(base, 'tiny');
+      const { ino } = await lstat(base, { bigint: true });
+      const part = base + pid + '-' + (ino + offset) + '.part';
+      await rename(base, part);
+      return part;
+    }
+    const active = await partial(process.pid, 0n);
+    const stale = await partial(abandoned, 0n);
+    const other = await partial(abandoned, 100000000n);
+    capacity.mockResolvedValueOnce({ bavail: 0n, bsize: 1n });
+    expect(await run()).toMatchObject({ error: 'disk' });
+    expect(await readFile(active, 'utf8')).toBe('tiny');
+    expect(await readFile(other, 'utf8')).toBe('tiny');
+    await expect(readFile(stale)).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally {
+    kill.mockRestore();
+  }
+});
+
 it('returns immediately, reports streamed bytes and cancels without removing other partial files', async () => {
   const stale = `${clip.name}.part`;
   await writeFile(join(folder, stale), 'untouched');
@@ -278,8 +319,8 @@ it('returns immediately, reports streamed bytes and cancels without removing oth
   expect(started).toEqual({ ok: true, value: { state: 'downloading', received: 0, total: 4 } });
   await vi.waitFor(() => expect(downloader.status().received).toBe(2), { interval: 5 });
   expect(await downloader.start('clip', async () => null)).toEqual({ ok: false, error: 'busy' });
-  downloader.cancel();
-  expect(await settled()).toEqual(idle);
+  await downloader.close();
+  expect(downloader.status()).toEqual(idle);
   expect(await readdir(folder)).toEqual([stale]);
   expect(await readFile(join(folder, stale), 'utf8')).toBe('untouched');
   request.mockResolvedValueOnce(new Response(bytes));

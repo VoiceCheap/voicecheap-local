@@ -213,10 +213,10 @@ export function WanVideo() {
       .current()
       .then((active) => {
         if (live && active) {
-          if (active.mode === 'portrait') {
-            setStatus(undefined);
-            setRatio('square');
-          }
+          if (active.mode === 'portrait') setStatus(undefined);
+          setRatio(active.settings.ratio);
+          setSeconds(active.settings.seconds);
+          setQuality(!!active.settings.quality);
           setMode(active.mode);
           setJob(active);
         }
@@ -348,7 +348,12 @@ export function WanVideo() {
       setPhase('queued');
       setRetry(false);
       setBytes(undefined);
-      setJob({ id: result.value, mode, cancellable: !!status?.cancellable });
+      setJob({
+        id: result.value,
+        mode,
+        cancellable: !!status?.cancellable,
+        settings: { ratio, seconds, quality },
+      });
     });
   }
   async function install() {
@@ -413,6 +418,7 @@ export function WanVideo() {
                   setRatio(m === 'clip' ? 'landscape' : 'square');
                   setSeconds(1);
                   setConsent(false);
+                  setImage(undefined);
                   setAudio(undefined);
                   setQuality(false);
                   setBytes(undefined);
@@ -439,6 +445,7 @@ export function WanVideo() {
             />
           </label>
           <MediaField
+            key={mode}
             file={image}
             onChange={(f) => {
               setImage(f);

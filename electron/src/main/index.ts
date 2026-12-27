@@ -145,6 +145,7 @@ let closeUpdates: (() => void) | null = null;
 let closeRepairAgents: (() => void) | null = null;
 let closeAccount: (() => void) | null = null;
 let closeDirectoryScopes: (() => void) | null = null;
+let closeVideoDownloads: (() => Promise<void>) | null = null;
 let quitPreparation: Promise<void> | null = null;
 let diagnostics: DiagnosticReports | null = null;
 // False for quits that must not install a downloaded update: a relaunch, or
@@ -280,6 +281,7 @@ async function tearDownNativeResources(): Promise<void> {
   closeDevProxy = null;
   await Promise.allSettled([
     supervisor?.shutdown() ?? Promise.resolve(),
+    closeVideoDownloads?.(),
     proxyTeardown,
     diagnosticTeardown,
   ]);
@@ -690,7 +692,7 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
         RENDERER_DIR,
         () => backend.requestHeaders(),
       );
-      registerIpc(
+      closeVideoDownloads = registerIpc(
         backend,
         () => mainWindow,
         async () => {

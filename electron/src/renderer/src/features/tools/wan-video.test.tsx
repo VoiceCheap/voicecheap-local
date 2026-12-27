@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { WAN_COMFY_GUIDE, type WanBridge, type WanStatus } from '@shared/wan';
+import { WAN_COMFY_GUIDE, type WanBridge, type WanJob, type WanStatus } from '@shared/wan';
 import { saveNativeData } from '@/lib/native-save';
 import { WanVideo } from './wan-video';
 
@@ -25,11 +25,11 @@ const ready: WanStatus = {
   downloadBytes: 0,
 };
 
-async function mount(overrides: Partial<WanStatus> = {}) {
+async function mount(overrides: Partial<WanStatus> = {}, active: WanJob | null = null) {
   const status = { ...ready, ...overrides };
   const idle = { state: 'idle', received: 0, total: 0 } as const;
   const wan = {
-    current: vi.fn<WanBridge['current']>().mockResolvedValue(null),
+    current: vi.fn<WanBridge['current']>().mockResolvedValue(active),
     inspect: vi.fn<WanBridge['inspect']>().mockResolvedValue({ ok: true, value: status }),
     install: vi.fn<WanBridge['install']>().mockResolvedValue({ ok: true, value: idle }),
     download: vi.fn<WanBridge['download']>().mockResolvedValue(idle),
@@ -88,6 +88,23 @@ function select(kind: 'image' | 'audio', file?: File) {
   const input = screen.getByLabelText(`wanVideo.${kind}`, { selector: 'input' });
   fireEvent.change(input, { target: { files: file ? [file] : [] } });
 }
+
+it('restores dimensions, quality and duration without retaining private inputs', async () => {
+  const wan = await mount(
+    {},
+    {
+      id: 'existing',
+      mode: 'portrait',
+      settings: { ratio: 'portrait', seconds: 2, quality: true },
+      cancellable: true,
+    },
+  );
+  expect(wan.poll).toHaveBeenCalledExactlyOnceWith('existing');
+  expect(screen.getByLabelText('wanVideo.format')).toHaveValue('portrait');
+  expect(screen.getByLabelText('wanVideo.duration')).toHaveValue('2');
+  expect(button(/performanceProfile.quality/)).toHaveAttribute('aria-pressed', 'true');
+  expect(consent()).not.toBeChecked();
+});
 
 it('warns even on a 48 GB Mac and resets the duration for a first portrait', async () => {
   await mount({ ramGB: 48 });
@@ -282,6 +299,20 @@ it('polls a prompt-only clip until done and saves the returned MP4 only on reque
   });
   await advance(2000);
   expect(wan.poll.mock.calls).toEqual([['job-1'], ['job-1'], ['job-1']]);
+});
+
+it('does not silently condition a text clip on the previous portrait', async () => {
+  const wan = await mount();
+  await click('wanVideo.portrait');
+  select('image', media('portrait.png', 'image/png', 1));
+  select('audio', media('voice.wav', 'audio/wav', 2));
+  fireEvent.click(consent());
+  await click('wanVideo.clip');
+  expect(generate()).toBeDisabled();
+  setPrompt('A red balloon');
+  await click('wanVideo.generate');
+  expect(wan.start.mock.calls[0][0]).not.toHaveProperty('image');
+  expect(wan.start.mock.calls[0][0]).not.toHaveProperty('audio');
 });
 
 it('stops polling a cancelled generation', async () => {
