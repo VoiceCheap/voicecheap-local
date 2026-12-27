@@ -16,6 +16,7 @@ const response = (body: unknown, status = 200) => new Response(JSON.stringify(bo
 
 function fixture({ version = '0.50.0', missing = '', omit = '', port = 8188 } = {}) {
   const service = {
+    port,
     flow: null as ReturnType<typeof buildWanWorkflow> | null,
     state: 'pending',
     history: false,
@@ -33,7 +34,7 @@ function fixture({ version = '0.50.0', missing = '', omit = '', port = 8188 } = 
     expect(init?.credentials).toBe('omit');
     expect(init?.redirect).toBe('error');
     expect(u.protocol).toBe('http:');
-    if (+u.port !== port || service.noConnection) throw new Error('offline');
+    if (+u.port !== service.port || service.noConnection) throw new Error('offline');
     const path = u.pathname.slice(5);
     if (init?.method === 'POST') service.posted.push(path);
     if (path === 'system_stats')
@@ -172,6 +173,35 @@ describe('local Wan workflows', () => {
     expect(await engine.start(portrait)).toEqual({ ok: false, error: 'missing' });
     expect(service.posted).toEqual([]);
     expect(weightsFor('clip')).not.toContain(wanWeights.speech);
+  });
+  it('never sends inputs to an alternate installation until it is inspected', async () => {
+    const { engine, service, network } = fixture();
+    expect(await engine.startInspected(portrait, 8188)).toMatchObject({ error: 'offline' });
+    await engine.inspect('portrait');
+    service.port = 8000;
+    network.mockClear();
+    expect(await engine.startInspected(portrait, 8188)).toMatchObject({ error: 'offline' });
+    expect(await engine.startInspected(portrait, 8000)).toMatchObject({ error: 'offline' });
+    expect(await engine.startInspected(portrait, 8080)).toMatchObject({ error: 'invalid' });
+    expect(network.mock.calls.every(([url]) => new URL(url).port === '8188')).toBe(true);
+    expect(service.posted).toEqual([]);
+    await engine.inspect('portrait');
+    expect(await engine.startInspected(portrait, 8000)).toMatchObject({ ok: true });
+  });
+  it('uses the exact main-process inspection for the native model picker', async () => {
+    const file = wanWeights.clip.name;
+    const { engine } = fixture({ missing: file });
+    expect(engine.downloadPlan('clip', [file])).toBeNull();
+    const inspected = await engine.inspect('clip');
+    if (!inspected.ok) throw Error(inspected.error);
+    inspected.value.missing[0] = wanWeights.text.name;
+    expect(engine.downloadPlan('clip', [wanWeights.text.name])).toBeNull();
+    expect(engine.downloadPlan('clip', [file, file])).toBeNull();
+    expect(engine.downloadPlan('portrait', [file])).toBeNull();
+    expect(engine.downloadPlan('clip', [file])).toEqual({
+      files: [file],
+      label: expect.stringContaining('TI2V 5B'),
+    });
   });
   it('distinguishes a stopped service from an incompatible service', async () => {
     const { engine, service } = fixture({ omit: 'WanSoundImageToVideo' });

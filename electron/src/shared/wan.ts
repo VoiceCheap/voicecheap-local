@@ -74,7 +74,7 @@ export interface WanBridge {
   install(mode: WanMode, files: string[]): Promise<WanResult<WanDownload>>;
   download(): Promise<WanDownload>;
   cancelDownload(): Promise<void>;
-  start(request: WanRequest): Promise<WanResult<string>>;
+  start(request: WanRequest, port: number): Promise<WanResult<string>>;
   poll(job: string): Promise<WanResult<'queued' | 'running' | 'done'>>;
   forget(job: string): Promise<void>;
   cancel(job: string): Promise<WanResult<boolean>>;

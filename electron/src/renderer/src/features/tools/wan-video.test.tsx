@@ -24,6 +24,7 @@ afterEach(() => {
 
 const ready: WanStatus = {
   engine: 'ready',
+  port: 8188,
   device: 'mps',
   ramGB: 64,
   cancellable: true,
@@ -140,6 +141,13 @@ it('restores a download failure that happened while away', async () => {
   wan.inspect.mockResolvedValue({ ok: true, value: ready });
   await click('common.refresh');
   expect(screen.queryByRole('alert')).toBeNull();
+  wan.inspect.mockResolvedValue({
+    ok: true,
+    value: { ...ready, missing: ['test'], downloadBytes: 8 },
+  });
+  await click('common.refresh');
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(button('wanVideo.download')).toBeEnabled();
 });
 
 it('does not restore a stale disk error on a ready installation', async () => {
@@ -286,16 +294,19 @@ it('requires consent for the exact image and audio sent, even after same-name re
   expect(wan.start).not.toHaveBeenCalled();
   fireEvent.click(consent());
   await click('wanVideo.generate');
-  expect(wan.start).toHaveBeenCalledExactlyOnceWith({
-    mode: 'portrait',
-    prompt: '',
-    ratio: 'square',
-    seconds: 1,
-    quality: false,
-    image: { mime: 'image/png', data: Uint8Array.of(3) },
-    audio: { mime: 'audio/wav', data: Uint8Array.of(4) },
-    consent: true,
-  });
+  expect(wan.start).toHaveBeenCalledExactlyOnceWith(
+    {
+      mode: 'portrait',
+      prompt: '',
+      ratio: 'square',
+      seconds: 1,
+      quality: false,
+      image: { mime: 'image/png', data: Uint8Array.of(3) },
+      audio: { mime: 'audio/wav', data: Uint8Array.of(4) },
+      consent: true,
+    },
+    8188,
+  );
 });
 
 it('polls a prompt-only clip until done and saves the returned MP4 only on request', async () => {
@@ -308,13 +319,16 @@ it('polls a prompt-only clip until done and saves the returned MP4 only on reque
   wan.video.mockResolvedValueOnce({ ok: true, value: data });
   setPrompt('Snow falls on a lake');
   await click('wanVideo.generate');
-  expect(wan.start).toHaveBeenCalledExactlyOnceWith({
-    mode: 'clip',
-    prompt: 'Snow falls on a lake',
-    ratio: 'landscape',
-    seconds: 1,
-    quality: false,
-  });
+  expect(wan.start).toHaveBeenCalledExactlyOnceWith(
+    {
+      mode: 'clip',
+      prompt: 'Snow falls on a lake',
+      ratio: 'landscape',
+      seconds: 1,
+      quality: false,
+    },
+    8188,
+  );
   expect(screen.getByRole('status')).toHaveTextContent('wanVideo.queued');
   expect(button('wanVideo.portrait')).toBeDisabled();
   await advance(2000);

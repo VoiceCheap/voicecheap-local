@@ -461,13 +461,20 @@ export function registerIpc(
       !files.every((name) => typeof name === 'string')
     )
       return { ok: false, error: 'invalid' };
+    const plan = wan.downloadPlan(mode, files);
+    if (!plan) return { ok: false, error: 'invalid' };
     return wanDownloads.start(
       mode,
       async () => {
-        const selection = await dialog.showOpenDialog(owner, { properties: ['openDirectory'] });
+        const selection = await dialog.showOpenDialog(owner, {
+          properties: ['openDirectory'],
+          title: plan.label + ' · ' + plan.files.join(', '),
+          message: [plan.label, ...plan.files].join('\n'),
+          buttonLabel: '↓ ' + plan.label,
+        });
         return selection.canceled ? null : (selection.filePaths[0] ?? null);
       },
-      files,
+      plan.files,
     );
   });
   handle(CHANNELS.wanDownload, (event) => {
@@ -478,9 +485,9 @@ export function registerIpc(
     assertTrustedMainFrame(event, getMainWindow());
     wanDownloads.cancel();
   });
-  handle(CHANNELS.wanStart, (event, request: unknown) => {
+  handle(CHANNELS.wanStart, (event, request: unknown, port: unknown) => {
     assertTrustedMainFrame(event, getMainWindow());
-    return wan.start(request);
+    return wan.startInspected(request, port);
   });
   handle(CHANNELS.wanPoll, (event, job: string) => {
     assertTrustedMainFrame(event, getMainWindow());

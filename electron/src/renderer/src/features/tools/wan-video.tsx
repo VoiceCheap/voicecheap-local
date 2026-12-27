@@ -167,8 +167,12 @@ export function WanVideo() {
   const portrait = mode === 'portrait';
   const installing = download.state === 'downloading' || download.state === 'choosing';
   const busy = recovering || installing || action || !!job || saving;
-  const ready = status?.engine === 'ready' && !status.missing.length;
+  const ready = status?.engine === 'ready' && !!status.port && !status.missing.length;
   const downloadForMode = !download.mode || download.mode === mode;
+  useEffect(() => {
+    // Both the download restore and the inspection can finish first.
+    if (ready && downloadForMode && download.state === 'error') setDownload(idle);
+  }, [ready, downloadForMode, download.state]);
   const visibleError =
     error ??
     (downloadForMode && download.state === 'error' && status?.engine === 'ready' && !ready
@@ -189,6 +193,7 @@ export function WanVideo() {
     }).format(n / 1e9);
   const refresh = () => {
     setStatus(undefined);
+    setConsent(false);
     setError(undefined);
     setConfirm(false);
     setProbe((i) => i + 1);
@@ -333,21 +338,25 @@ export function WanVideo() {
     }
   }
   async function start() {
-    if (!api || !canSubmit) return;
+    const port = status?.port;
+    if (!api || !canSubmit || !port) return;
     await run(async () => {
       const media = async (file: File) => ({
         mime: file.type,
         data: new Uint8Array(await file.arrayBuffer()),
       });
-      const result = await api.start({
-        mode,
-        prompt,
-        seconds,
-        ratio,
-        quality,
-        ...(image ? { image: await media(image) } : {}),
-        ...(portrait && audio ? { audio: await media(audio), consent } : {}),
-      });
+      const result = await api.start(
+        {
+          mode,
+          prompt,
+          seconds,
+          ratio,
+          quality,
+          ...(image ? { image: await media(image) } : {}),
+          ...(portrait && audio ? { audio: await media(audio), consent } : {}),
+        },
+        port,
+      );
       if (!result.ok) {
         setError(result.error);
         return;
@@ -665,6 +674,7 @@ export function WanVideo() {
                 <p className="text-xs text-muted-foreground">
                   {status.device?.toUpperCase()} · {status.ramGB} GB RAM
                   {status.gpuGB ? ' · ' + status.gpuGB + ' GB VRAM' : ''}
+                  {status.port && ' · ComfyUI · ' + status.port}
                 </p>
               </>
             )}

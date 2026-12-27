@@ -267,6 +267,7 @@ async function upload(port: number, media: WanMedia, extension: string): Promise
  * ID and accept only its fixed output node and opaque filename prefix. */
 export class WanEngine {
   private job?: Job;
+  private readonly inspected = new Map<WanMode, WanStatus>();
   private starting?: Promise<WanResult<string>>;
 
   async current() {
@@ -284,8 +285,11 @@ export class WanEngine {
 
   async inspect(mode: WanMode): Promise<WanResult<WanStatus>> {
     if (mode !== 'clip' && mode !== 'portrait') return error('invalid');
+    this.inspected.delete(mode);
     try {
-      return ok((await find(mode)).status);
+      const { status } = await find(mode);
+      this.inspected.set(mode, { ...status, missing: [...status.missing] });
+      return ok(status);
     } catch (e) {
       return ok({
         engine: e instanceof ServiceError && e.code === 'incompatible' ? 'incompatible' : 'offline',
@@ -296,10 +300,42 @@ export class WanEngine {
     }
   }
 
-  async start(raw: unknown): Promise<WanResult<string>> {
+  // The trusted native folder picker repeats the actual model, size and
+  // file list from main. The renderer cannot add or swap catalog entries.
+  downloadPlan(mode: WanMode, files: string[]) {
+    const snapshot = this.inspected.get(mode);
+    if (
+      !snapshot ||
+      !files.length ||
+      files.length !== snapshot.missing.length ||
+      files.some((file, i) => file !== snapshot.missing[i])
+    )
+      return null;
+    const label =
+      'Wan 2.2 ' +
+      (mode === 'clip' ? 'TI2V 5B' : 'S2V 14B') +
+      ' · ' +
+      new Intl.NumberFormat(undefined, {
+        style: 'unit',
+        unit: 'gigabyte',
+        maximumFractionDigits: 1,
+      }).format(snapshot.downloadBytes / 1e9);
+    return { files: [...snapshot.missing], label };
+  }
+
+  startInspected(raw: unknown, port: unknown): Promise<WanResult<string>> {
+    if (!isWanRequest(raw) || (port !== 8188 && port !== 8000))
+      return Promise.resolve(error('invalid'));
+    const snapshot = this.inspected.get(raw.mode);
+    if (!snapshot || snapshot.port !== port || snapshot.missing.length)
+      return Promise.resolve(error('offline'));
+    return this.start(raw, port);
+  }
+
+  async start(raw: unknown, expectedPort?: 8188 | 8000): Promise<WanResult<string>> {
     if (!isWanRequest(raw)) return error('invalid');
     if (this.starting || (this.job && !this.job.file)) return error('busy');
-    this.starting = this.submit(raw);
+    this.starting = this.submit(raw, expectedPort);
     try {
       return await this.starting;
     } finally {
@@ -307,9 +343,13 @@ export class WanEngine {
     }
   }
 
-  private async submit(raw: WanRequest): Promise<WanResult<string>> {
+  private async submit(raw: WanRequest, expectedPort?: 8188 | 8000): Promise<WanResult<string>> {
     try {
-      const { port, dynamicCodec, status, hasJobs } = await find(raw.mode);
+      // Recheck the inspected recipient. Never switch installations after
+      // the user chose media, even when the other server is ready.
+      const { port, dynamicCodec, status, hasJobs } = await (expectedPort
+        ? probe(expectedPort, raw.mode)
+        : find(raw.mode));
       if (status.missing.length) return error('missing');
       const prefix = randomUUID();
       const image = raw.image
