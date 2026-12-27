@@ -24,6 +24,8 @@ function fixture({ version = '0.50.0', missing = '', omit = '', port = 8188 } = 
     posted: [] as string[],
     data: outputBytes,
     noConnection: false,
+    loseAck: false,
+    rejectPrompt: false,
   };
   const network = vi.fn(async (url: string, init?: RequestInit) => {
     const u = new URL(url);
@@ -66,6 +68,8 @@ function fixture({ version = '0.50.0', missing = '', omit = '', port = 8188 } = 
     }
     if (path === 'prompt') {
       service.flow = JSON.parse(String(init?.body)).prompt;
+      if (service.loseAck) throw new Error('dropped response');
+      if (service.rejectPrompt) return new Response(null, { status: 400 });
       return response({ prompt_id: id });
     }
     if (path === 'jobs/' + id + '/cancel') return response({ cancelled: true });
@@ -154,6 +158,35 @@ describe('local Wan workflows', () => {
     expect(await engine.start(portrait)).toEqual({ ok: false, error: 'missing' });
     expect(service.posted).toEqual([]);
     expect(weightsFor('clip')).not.toContain(wanWeights.speech);
+  });
+  it('distinguishes a stopped service from an incompatible service', async () => {
+    const { engine, service } = fixture({ omit: 'WanSoundImageToVideo' });
+    expect(await engine.inspect('portrait')).toMatchObject({ value: { engine: 'incompatible' } });
+    service.noConnection = true;
+    expect(await engine.inspect('portrait')).toMatchObject({ value: { engine: 'offline' } });
+  });
+  it('recovers the submitted UUID when the prompt acknowledgement is lost', async () => {
+    const { engine, network, service } = fixture();
+    service.loseAck = true;
+    const result = await engine.start(clip);
+    if (!result.ok) throw Error(result.error);
+    const handle = result.value;
+    expect(JSON.parse(String(network.mock.calls.at(-1)?.[1]?.body)).prompt_id).toBe(handle);
+    network.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    expect(await engine.poll(handle)).toEqual({ ok: true, value: 'queued' });
+    network.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    expect(await engine.poll(handle)).toMatchObject({ error: 'offline' });
+    expect(await engine.start(clip)).toMatchObject({ error: 'busy' });
+    network.mockResolvedValueOnce(new Response(JSON.stringify({ status: 'in_progress' })));
+    expect(await engine.poll(handle)).toEqual({ ok: true, value: 'running' });
+    expect(network.mock.calls.at(-1)?.[0]).toContain('/jobs/' + handle);
+    expect(service.posted).toEqual(['prompt']);
+  });
+  it('releases the slot when ComfyUI explicitly rejects the prompt', async () => {
+    const { engine, service } = fixture();
+    service.rejectPrompt = true;
+    expect(await engine.start(clip)).toMatchObject({ error: 'failed' });
+    expect(await engine.current()).toBeNull();
   });
   it('avoids transferring a file to a service with missing video nodes', async () => {
     const { engine, service } = fixture({ omit: 'WanSoundImageToVideo' });

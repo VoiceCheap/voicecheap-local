@@ -1951,7 +1951,7 @@
     "failed": "Izrada videozapisa nije uspjela. Provjerite ComfyUI i pokušajte ponovno.",
     "memory": "Nema dovoljno memorije. Zatvorite druge aplikacije ili pokušajte s kraćim isječkom.",
     "disk": "Nema dovoljno slobodnog prostora za modele.",
-    "folder": "Odaberite mapu „models” u mapi ComfyUI.",
+    "folder": "Odaberite mapu models aplikacije ComfyUI na disku s dozvolom pisanja i podrškom za čvrste poveznice (APFS, NTFS, ext4).",
     "conflict": "Jedna datoteka modela ne odgovara očekivanoj verziji. Provjerite mapu „models”.",
     "invalid": "Provjerite opis scene te vrste i veličine datoteka.",
     "downloadFailed": "Preuzimanje nije uspjelo. Provjerite vezu i pokušajte ponovno.",

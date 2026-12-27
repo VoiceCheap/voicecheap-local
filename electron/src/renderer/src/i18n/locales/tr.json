@@ -1740,7 +1740,7 @@
     "failed": "Video oluşturulamadı. ComfyUI uygulamasını kontrol edip tekrar deneyin.",
     "memory": "Bellek yetersiz. Diğer uygulamaları kapatın veya daha kısa bir klip deneyin.",
     "disk": "Modeller için yeterli boş alan yok.",
-    "folder": "ComfyUI içindeki “models” klasörünü seçin.",
+    "folder": "Yazılabilir ve sabit bağlantıları destekleyen bir sürücüdeki ComfyUI models klasörünü seçin (APFS, NTFS, ext4).",
     "conflict": "Bir model dosyası beklenen sürümle eşleşmiyor. “models” klasörünü kontrol edin.",
     "invalid": "Sahne açıklamasını, dosya türlerini ve boyutlarını kontrol edin.",
     "downloadFailed": "İndirme başarısız oldu. Bağlantınızı kontrol edip tekrar deneyin.",

@@ -1940,7 +1940,7 @@
     "failed": "Video loomine nurjus. Kontrolli ComfyUI-d ja proovi uuesti.",
     "memory": "Mälu ei jätku. Sulge teised rakendused või proovi lühemat klippi.",
     "disk": "Mudelite jaoks pole piisavalt vaba ruumi.",
-    "folder": "Vali ComfyUI kaust „models“.",
+    "folder": "Vali ComfyUI kaust models kirjutusõigusega kettal, mis toetab püsilinke (APFS, NTFS, ext4).",
     "conflict": "Ühe mudelifaili versioon erineb oodatust. Kontrolli kausta „models“.",
     "invalid": "Kontrolli stseeni kirjeldust ning failide tüüpe ja suurusi.",
     "downloadFailed": "Allalaadimine nurjus. Kontrolli ühendust ja proovi uuesti.",

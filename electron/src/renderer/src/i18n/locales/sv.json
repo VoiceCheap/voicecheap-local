@@ -1740,7 +1740,7 @@
     "failed": "Det gick inte att skapa videon. Kontrollera ComfyUI och försök igen.",
     "memory": "Minnet räcker inte till. Stäng andra appar eller prova med ett kortare klipp.",
     "disk": "Det finns inte tillräckligt med ledigt utrymme för modellerna.",
-    "folder": "Välj mappen ”models” i ComfyUI.",
+    "folder": "Välj mappen models i ComfyUI på en skrivbar enhet som stöder hårda länkar (APFS, NTFS, ext4).",
     "conflict": "En modellfil skiljer sig från den förväntade versionen. Kontrollera mappen ”models”.",
     "invalid": "Kontrollera scenbeskrivningen, filtyperna och filstorlekarna.",
     "downloadFailed": "Nedladdningen misslyckades. Kontrollera anslutningen och försök igen.",

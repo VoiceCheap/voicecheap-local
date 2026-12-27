@@ -1940,7 +1940,7 @@
     "failed": "Kunne ikke generere videoen. Sjekk ComfyUI og prøv igjen.",
     "memory": "Ikke nok minne. Lukk andre apper eller prøv med et kortere klipp.",
     "disk": "Ikke nok ledig plass til modellene.",
-    "folder": "Velg mappen «models» i ComfyUI.",
+    "folder": "Velg models-mappen i ComfyUI på en skrivbar disk som støtter harde lenker (APFS, NTFS, ext4).",
     "conflict": "En modellfil avviker fra forventet versjon. Sjekk mappen «models».",
     "invalid": "Sjekk scenebeskrivelsen, filtypene og filstørrelsene.",
     "downloadFailed": "Nedlastingen mislyktes. Sjekk tilkoblingen og prøv igjen.",

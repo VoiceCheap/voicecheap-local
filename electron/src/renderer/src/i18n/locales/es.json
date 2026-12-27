@@ -1751,7 +1751,7 @@
     "failed": "No se pudo generar el vídeo. Revisa ComfyUI y vuelve a intentarlo.",
     "memory": "No hay suficiente memoria. Cierra otras aplicaciones o prueba con un clip más corto.",
     "disk": "No hay suficiente espacio libre para los modelos.",
-    "folder": "Selecciona la carpeta «models» de ComfyUI.",
+    "folder": "Elige la carpeta models de ComfyUI en una unidad con permisos de escritura y compatible con enlaces físicos (APFS, NTFS, ext4).",
     "conflict": "Un archivo de modelo no coincide con la versión esperada. Revisa la carpeta «models».",
     "invalid": "Revisa la descripción de la escena, los tipos de archivo y sus tamaños.",
     "downloadFailed": "La descarga falló. Comprueba la conexión y vuelve a intentarlo.",

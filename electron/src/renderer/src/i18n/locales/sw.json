@@ -1940,7 +1940,7 @@
     "failed": "Imeshindikana kuunda video. Kagua ComfyUI kisha ujaribu tena.",
     "memory": "Kumbukumbu haitoshi. Funga programu nyingine au ujaribu klipu fupi zaidi.",
     "disk": "Hakuna nafasi ya kutosha kuhifadhi modeli.",
-    "folder": "Chagua folda ya “models” katika ComfyUI.",
+    "folder": "Chagua folda ya models ya ComfyUI kwenye diski inayoruhusu kuandika na inayotumia viungo vigumu (APFS, NTFS, ext4).",
     "conflict": "Faili ya modeli inatofautiana na toleo lililotarajiwa. Kagua folda ya “models”.",
     "invalid": "Kagua maelezo ya tukio, aina za faili na ukubwa wake.",
     "downloadFailed": "Upakuaji umeshindikana. Kagua muunganisho wa intaneti kisha ujaribu tena.",

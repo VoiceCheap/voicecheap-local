@@ -1940,7 +1940,7 @@
     "failed": "Kon nie die video genereer nie. Gaan ComfyUI na en probeer weer.",
     "memory": "Te min geheue. Maak ander toepassings toe of probeer ’n korter snit.",
     "disk": "Te min vrye spasie vir die modelle.",
-    "folder": "Kies die vouer “models” in ComfyUI.",
+    "folder": "Kies ComfyUI se models-lêergids op ’n skryfbare skyf wat harde skakels ondersteun (APFS, NTFS, ext4).",
     "conflict": "’n Modellêer verskil van die verwagte weergawe. Gaan die vouer “models” na.",
     "invalid": "Gaan die beskrywing, lêertipes en lêergroottes na.",
     "downloadFailed": "Die aflaai het misluk. Gaan die verbinding na en probeer weer.",

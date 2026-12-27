@@ -1740,7 +1740,7 @@
     "failed": "影片生成失敗。請檢查 ComfyUI 後再試一次。",
     "memory": "記憶體不足。請關閉其他應用程式，或試著生成更短的影片。",
     "disk": "磁碟可用空間不足，無法儲存模型。",
-    "folder": "請選取 ComfyUI 底下的 models 資料夾。",
+    "folder": "請選擇可寫入且支援硬式連結的磁碟上的 ComfyUI models 資料夾（APFS、NTFS、ext4）。",
     "conflict": "有一個模型檔案與預期版本不符。請檢查 models 資料夾。",
     "invalid": "請檢查提示詞、檔案類型和大小。",
     "downloadFailed": "下載失敗。請檢查網路連線後再試一次。",

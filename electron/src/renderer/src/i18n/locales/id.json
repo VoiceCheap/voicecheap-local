@@ -1740,7 +1740,7 @@
     "failed": "Gagal membuat video. Periksa ComfyUI dan coba lagi.",
     "memory": "Memori tidak cukup. Tutup aplikasi lain atau coba klip yang lebih pendek.",
     "disk": "Ruang penyimpanan yang tersedia tidak cukup untuk model.",
-    "folder": "Pilih folder “models” di ComfyUI.",
+    "folder": "Pilih folder models ComfyUI di drive yang dapat ditulisi dan mendukung hard link (APFS, NTFS, ext4).",
     "conflict": "Versi salah satu file model berbeda dari yang diharapkan. Periksa folder “models”.",
     "invalid": "Periksa deskripsi adegan serta jenis dan ukuran file.",
     "downloadFailed": "Unduhan gagal. Periksa koneksi dan coba lagi.",

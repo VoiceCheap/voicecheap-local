@@ -1751,7 +1751,7 @@
     "failed": "Generazione non riuscita. Controlla ComfyUI e riprova.",
     "memory": "Memoria insufficiente. Chiudi altre app o prova con un video più breve.",
     "disk": "Spazio libero insufficiente per i modelli.",
-    "folder": "Seleziona la cartella «models» di ComfyUI.",
+    "folder": "Scegli la cartella models di ComfyUI su un disco con permessi di scrittura e supporto per i collegamenti fisici (APFS, NTFS, ext4).",
     "conflict": "Un file del modello non corrisponde alla versione prevista. Controlla la cartella «models».",
     "invalid": "Controlla la descrizione della scena, il tipo e le dimensioni dei file.",
     "downloadFailed": "Download non riuscito. Controlla la connessione e riprova.",

@@ -1762,7 +1762,7 @@
     "failed": "Nie udało się wygenerować wideo. Sprawdź ComfyUI i spróbuj ponownie.",
     "memory": "Za mało pamięci. Zamknij inne aplikacje lub wypróbuj krótszy klip.",
     "disk": "Za mało wolnego miejsca na modele.",
-    "folder": "Wybierz folder „models” w ComfyUI.",
+    "folder": "Wybierz folder models programu ComfyUI na dysku z prawem zapisu i obsługą dowiązań twardych (APFS, NTFS, ext4).",
     "conflict": "Jeden z plików modelu różni się od oczekiwanej wersji. Sprawdź folder „models”.",
     "invalid": "Sprawdź opis sceny oraz typy i rozmiary plików.",
     "downloadFailed": "Pobieranie nie powiodło się. Sprawdź połączenie i spróbuj ponownie.",

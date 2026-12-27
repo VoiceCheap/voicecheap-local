@@ -1940,7 +1940,7 @@
     "failed": "Hindi nagawa ang video. Suriin ang ComfyUI at subukan ulit.",
     "memory": "Kulang ang memorya. Isara ang ibang app o sumubok ng mas maikling video.",
     "disk": "Kulang ang libreng espasyo para sa mga modelo.",
-    "folder": "Piliin ang folder na “models” sa ComfyUI.",
+    "folder": "Piliin ang folder na models ng ComfyUI sa drive na puwedeng sulatan at sumusuporta sa mga hard link (APFS, NTFS, ext4).",
     "conflict": "Iba sa inaasahan ang bersyon ng isang file ng modelo. Suriin ang folder na “models”.",
     "invalid": "Suriin ang paglalarawan ng eksena, pati ang uri at laki ng mga file.",
     "downloadFailed": "Hindi natuloy ang pag-download. Suriin ang koneksyon at subukan ulit.",

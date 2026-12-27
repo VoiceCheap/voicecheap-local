@@ -230,7 +230,9 @@ export function WanVideo() {
     api
       .download()
       .then((state) => {
-        if (live && state.state !== 'idle') setDownload(state);
+        if (!live || state.state === 'idle') return;
+        setDownload(state);
+        if (state.state === 'error') setError(state.error ?? 'downloadFailed');
       })
       .catch(() => {
         if (live) setError('downloadFailed');

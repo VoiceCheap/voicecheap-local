@@ -1940,7 +1940,7 @@
     "failed": "Non se puido xerar o vídeo. Comproba ComfyUI e téntao de novo.",
     "memory": "Non hai memoria suficiente. Pecha outras aplicacións ou proba cun vídeo máis curto.",
     "disk": "Non hai espazo libre suficiente para os modelos.",
-    "folder": "Selecciona o cartafol «models» de ComfyUI.",
+    "folder": "Escolle o cartafol models de ComfyUI nun disco con permiso de escritura e compatible con ligazóns físicas (APFS, NTFS, ext4).",
     "conflict": "A versión dun ficheiro de modelo difire da esperada. Comproba o cartafol «models».",
     "invalid": "Comproba a descrición da escena e os tipos e tamaños dos ficheiros.",
     "downloadFailed": "Fallou a descarga. Comproba a conexión e téntao de novo.",

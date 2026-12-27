@@ -1951,7 +1951,7 @@
     "failed": "No s’ha pogut generar el vídeo. Comprova ComfyUI i torna-ho a provar.",
     "memory": "No hi ha prou memòria. Tanca altres aplicacions o prova-ho amb un clip més curt.",
     "disk": "No hi ha prou espai lliure per als models.",
-    "folder": "Selecciona la carpeta «models» de ComfyUI.",
+    "folder": "Tria la carpeta models de ComfyUI en un disc amb permís d’escriptura i compatible amb enllaços físics (APFS, NTFS, ext4).",
     "conflict": "Un fitxer de model no coincideix amb la versió esperada. Revisa la carpeta «models».",
     "invalid": "Revisa la descripció de l’escena, el tipus i la mida dels fitxers.",
     "downloadFailed": "Ha fallat la baixada. Comprova la connexió i torna-ho a provar.",

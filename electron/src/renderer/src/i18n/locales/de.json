@@ -1740,7 +1740,7 @@
     "failed": "Video konnte nicht generiert werden. Prüfe ComfyUI und versuche es erneut.",
     "memory": "Zu wenig Arbeitsspeicher. Schließe andere Apps oder versuche es mit einem kürzeren Clip.",
     "disk": "Zu wenig freier Speicherplatz für die Modelle.",
-    "folder": "Wähle in ComfyUI den Ordner „models“ aus.",
+    "folder": "Wähle den ComfyUI-Ordner models auf einem beschreibbaren Laufwerk, das Hardlinks unterstützt (APFS, NTFS, ext4).",
     "conflict": "Eine Modelldatei weicht von der erwarteten Version ab. Prüfe den Ordner „models“.",
     "invalid": "Prüfe die Szenenbeschreibung, die Dateitypen und die Dateigrößen.",
     "downloadFailed": "Download fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",

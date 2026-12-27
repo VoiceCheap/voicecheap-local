@@ -1951,7 +1951,7 @@
     "failed": "Generarea a eșuat. Verifică ComfyUI și încearcă din nou.",
     "memory": "Memorie insuficientă. Închide alte aplicații sau încearcă un clip mai scurt.",
     "disk": "Spațiu liber insuficient pentru modele.",
-    "folder": "Selectează folderul „models” din ComfyUI.",
+    "folder": "Alege dosarul models din ComfyUI pe o unitate cu permisiuni de scriere și suport pentru legături fizice (APFS, NTFS, ext4).",
     "conflict": "Un fișier de model diferă de versiunea așteptată. Verifică folderul „models”.",
     "invalid": "Verifică descrierea scenei, tipurile și dimensiunile fișierelor.",
     "downloadFailed": "Descărcarea a eșuat. Verifică conexiunea și încearcă din nou.",

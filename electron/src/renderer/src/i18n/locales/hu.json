@@ -1940,7 +1940,7 @@
     "failed": "Nem sikerült elkészíteni a videót. Ellenőrizd a ComfyUI-t, majd próbáld újra.",
     "memory": "Nincs elég memória. Zárj be más alkalmazásokat, vagy próbálkozz rövidebb videóval.",
     "disk": "Nincs elég szabad tárhely a modellekhez.",
-    "folder": "Válaszd ki a ComfyUI „models” mappáját.",
+    "folder": "Válaszd ki a ComfyUI models mappáját egy írható, merev hivatkozásokat támogató meghajtón (APFS, NTFS, ext4).",
     "conflict": "Az egyik modellfájl verziója eltér a várttól. Ellenőrizd a „models” mappát.",
     "invalid": "Ellenőrizd a jelenet leírását, valamint a fájlok típusát és méretét.",
     "downloadFailed": "Sikertelen letöltés. Ellenőrizd a kapcsolatot, majd próbáld újra.",

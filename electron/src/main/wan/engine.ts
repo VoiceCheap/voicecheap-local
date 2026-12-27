@@ -76,6 +76,7 @@ type Job = {
   hasJobs: boolean;
   file?: string;
   started: number;
+  awaitingAck: boolean;
 };
 type Output = { filename?: string; type?: string; subfolder?: string };
 type History = {
@@ -117,13 +118,17 @@ async function request(
   });
   if (!response.ok || !response.body || Number(response.headers.get('content-length')) > limit) {
     await response.body?.cancel();
+    if (path === 'prompt' && response.status >= 400 && response.status < 500)
+      throw new ServiceError('failed');
+    if (path === 'prompt' || (response.status !== 404 && /^(jobs|history)\//.test(path)))
+      throw new ServiceError('offline');
     throw new ServiceError(response.status === 404 ? 'unknownJob' : 'failed');
   }
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of response.body) {
     size += chunk.byteLength;
-    if (size > limit) throw new ServiceError('failed');
+    if (size > limit) throw new ServiceError('offline');
     chunks.push(Buffer.from(chunk));
   }
   return Buffer.concat(chunks, size);
@@ -230,7 +235,7 @@ export class WanEngine {
       return ok((await find(mode)).status);
     } catch (e) {
       return ok({
-        engine: e instanceof ServiceError ? 'incompatible' : 'offline',
+        engine: e instanceof ServiceError && e.code === 'incompatible' ? 'incompatible' : 'offline',
         ramGB: memoryGB(totalmem()),
         missing: weightsFor(mode).map((m) => m.name),
         downloadBytes: weightsFor(mode).reduce((n, m) => n + m.size, 0),
@@ -267,19 +272,35 @@ export class WanEngine {
         dynamicCodec,
         prefix: appFolder + '/' + prefix,
       });
-      const result = await json<{ prompt_id: string }>(port, 'prompt', JSON.stringify({ prompt }));
-      if (typeof result.prompt_id !== 'string' || !uuid.test(result.prompt_id))
-        return error('failed');
+      // ComfyUI accepts a client-generated prompt ID. If the POST response
+      // is lost, look up that exact ID rather than enqueueing a second job.
+      let id: string = randomUUID();
+      let awaitingAck = true;
+      try {
+        const result = await json<{ prompt_id: string }>(
+          port,
+          'prompt',
+          JSON.stringify({ prompt, prompt_id: id }),
+        );
+        if (typeof result?.prompt_id === 'string' && uuid.test(result.prompt_id)) {
+          // Legacy servers can assign their own ID.
+          id = result.prompt_id;
+          awaitingAck = false;
+        }
+      } catch (e) {
+        if (e instanceof ServiceError && e.code === 'failed') return error('failed');
+      }
       this.job = {
         port,
         mode: raw.mode,
         settings: { ratio: raw.ratio, seconds: raw.seconds, quality: raw.quality },
         prefix,
         hasJobs,
-        id: result.prompt_id,
+        id,
+        awaitingAck,
         started: Date.now(),
       };
-      return ok(result.prompt_id);
+      return ok(id);
     } catch (e) {
       return fail(e);
     }
@@ -293,13 +314,14 @@ export class WanEngine {
       let row: History;
       if (job.hasJobs) {
         row = await json<History>(job.port, 'jobs/' + id);
+        job.awaitingAck = false;
         if (row.status === 'pending') return ok('queued');
         if (row.status === 'in_progress') return ok('running');
       } else {
         const result = await json<Record<string, History>>(job.port, 'history/' + id);
         if (!result[id]) {
           if (Date.now() - job.started > 2 * 60 * 60 * 1000) throw new ServiceError('unknownJob');
-          return ok('running');
+          return job.awaitingAck ? error('offline') : ok('running');
         }
         row = result[id];
       }
@@ -325,7 +347,12 @@ export class WanEngine {
       job.file = out.filename;
       return ok('done');
     } catch (e) {
-      if (this.job === job && e instanceof ServiceError) this.job = undefined;
+      if (e instanceof ServiceError) {
+        if (e.code === 'offline') return error('offline');
+        if (e.code === 'unknownJob' && job.awaitingAck && Date.now() - job.started < 30_000)
+          return ok('queued');
+        if (this.job === job) this.job = undefined;
+      }
       return fail(e);
     }
   }

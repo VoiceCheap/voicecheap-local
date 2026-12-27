@@ -1740,7 +1740,7 @@
     "failed": "Không tạo được video. Hãy kiểm tra ComfyUI rồi thử lại.",
     "memory": "Không đủ bộ nhớ. Hãy đóng các ứng dụng khác hoặc thử tạo video ngắn hơn.",
     "disk": "Không đủ dung lượng trống để lưu các mô hình.",
-    "folder": "Chọn thư mục “models” của ComfyUI.",
+    "folder": "Chọn thư mục models của ComfyUI trên ổ đĩa cho phép ghi và hỗ trợ liên kết cứng (APFS, NTFS, ext4).",
     "conflict": "Một tệp mô hình không khớp với phiên bản dự kiến. Hãy kiểm tra thư mục “models”.",
     "invalid": "Kiểm tra mô tả cảnh, loại tệp và kích thước tệp.",
     "downloadFailed": "Tải xuống không thành công. Hãy kiểm tra kết nối rồi thử lại.",

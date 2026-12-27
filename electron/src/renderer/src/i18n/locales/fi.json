@@ -1940,7 +1940,7 @@
     "failed": "Videon luominen epäonnistui. Tarkista ComfyUI ja yritä uudelleen.",
     "memory": "Muisti ei riitä. Sulje muita sovelluksia tai kokeile lyhyempää videota.",
     "disk": "Malleille ei ole tarpeeksi vapaata levytilaa.",
-    "folder": "Valitse ComfyUI:n ”models”-kansio.",
+    "folder": "Valitse ComfyUI:n models-kansio asemalta, jolle voi kirjoittaa ja joka tukee kovia linkkejä (APFS, NTFS, ext4).",
     "conflict": "Yhden mallitiedoston versio poikkeaa odotetusta. Tarkista ”models”-kansio.",
     "invalid": "Tarkista kohtauksen kuvaus sekä tiedostojen tyypit ja koot.",
     "downloadFailed": "Lataus epäonnistui. Tarkista yhteys ja yritä uudelleen.",

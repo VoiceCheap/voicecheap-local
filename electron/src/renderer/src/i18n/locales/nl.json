@@ -1740,7 +1740,7 @@
     "failed": "Het genereren van de video is mislukt. Controleer ComfyUI en probeer het opnieuw.",
     "memory": "Onvoldoende geheugen. Sluit andere apps of probeer een kortere clip.",
     "disk": "Onvoldoende vrije ruimte voor de modellen.",
-    "folder": "Selecteer de map ‘models’ in ComfyUI.",
+    "folder": "Kies de map models van ComfyUI op een beschrijfbare schijf die harde koppelingen ondersteunt (APFS, NTFS, ext4).",
     "conflict": "Een modelbestand wijkt af van de verwachte versie. Controleer de map ‘models’.",
     "invalid": "Controleer de scènebeschrijving, de bestandstypen en de bestandsgroottes.",
     "downloadFailed": "Downloaden mislukt. Controleer de verbinding en probeer het opnieuw.",

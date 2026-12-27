@@ -1940,7 +1940,7 @@
     "failed": "Video gagal dijana. Semak ComfyUI dan cuba lagi.",
     "memory": "Memori tidak mencukupi. Tutup aplikasi lain atau cuba klip yang lebih pendek.",
     "disk": "Ruang storan tidak mencukupi untuk menyimpan model.",
-    "folder": "Pilih folder “models” dalam ComfyUI.",
+    "folder": "Pilih folder models ComfyUI pada pemacu yang boleh ditulis dan menyokong pautan keras (APFS, NTFS, ext4).",
     "conflict": "Versi salah satu fail model berbeza daripada yang dijangkakan. Semak folder “models”.",
     "invalid": "Semak penerangan adegan serta jenis dan saiz fail.",
     "downloadFailed": "Muat turun gagal. Semak sambungan dan cuba lagi.",

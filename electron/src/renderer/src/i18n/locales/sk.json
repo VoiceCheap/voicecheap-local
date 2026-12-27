@@ -1962,7 +1962,7 @@
     "failed": "Video sa nepodarilo vygenerovať. Skontrolujte ComfyUI a skúste to znova.",
     "memory": "Nedostatok pamäte. Zatvorte ostatné aplikácie alebo skúste kratší klip.",
     "disk": "Na disku nie je dosť voľného miesta na modely.",
-    "folder": "Vyberte priečinok „models“ v ComfyUI.",
+    "folder": "Vyberte priečinok models aplikácie ComfyUI na disku s právom zápisu a podporou pevných prepojení (APFS, NTFS, ext4).",
     "conflict": "Súbor modelu sa líši od očakávanej verzie. Skontrolujte priečinok „models“.",
     "invalid": "Skontrolujte opis scény, typy a veľkosti súborov.",
     "downloadFailed": "Sťahovanie zlyhalo. Skontrolujte pripojenie a skúste to znova.",

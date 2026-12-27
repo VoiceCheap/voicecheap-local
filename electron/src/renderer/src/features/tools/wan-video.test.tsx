@@ -1,6 +1,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { WAN_COMFY_GUIDE, type WanBridge, type WanJob, type WanStatus } from '@shared/wan';
+import {
+  WAN_COMFY_GUIDE,
+  type WanBridge,
+  type WanJob,
+  type WanStatus,
+  type WanDownload,
+} from '@shared/wan';
 import { saveNativeData } from '@/lib/native-save';
 import { WanVideo } from './wan-video';
 
@@ -25,14 +31,18 @@ const ready: WanStatus = {
   downloadBytes: 0,
 };
 
-async function mount(overrides: Partial<WanStatus> = {}, active: WanJob | null = null) {
+async function mount(
+  overrides: Partial<WanStatus> = {},
+  active: WanJob | null = null,
+  download?: WanDownload,
+) {
   const status = { ...ready, ...overrides };
   const idle = { state: 'idle', received: 0, total: 0 } as const;
   const wan = {
     current: vi.fn<WanBridge['current']>().mockResolvedValue(active),
     inspect: vi.fn<WanBridge['inspect']>().mockResolvedValue({ ok: true, value: status }),
     install: vi.fn<WanBridge['install']>().mockResolvedValue({ ok: true, value: idle }),
-    download: vi.fn<WanBridge['download']>().mockResolvedValue(idle),
+    download: vi.fn<WanBridge['download']>().mockResolvedValue(download ?? idle),
     cancelDownload: vi.fn<WanBridge['cancelDownload']>().mockResolvedValue(undefined),
     start: vi.fn<WanBridge['start']>().mockResolvedValue({ ok: true, value: 'job-1' }),
     poll: vi.fn<WanBridge['poll']>().mockResolvedValue({ ok: true, value: 'queued' }),
@@ -113,6 +123,11 @@ it('warns even on a 48 GB Mac and resets the duration for a first portrait', asy
   await click('wanVideo.portrait');
   expect(screen.getByText('wanVideo.warning')).toBeInTheDocument();
   expect(screen.getByLabelText('wanVideo.duration')).toHaveValue('1');
+});
+
+it('restores a download failure that happened while away', async () => {
+  await mount({}, null, { state: 'error', received: 0, total: 8, error: 'disk' });
+  expect(screen.getByRole('alert')).toHaveTextContent('wanVideo.disk');
 });
 
 it('defaults to a text clip and rejects a blank prompt without an image', async () => {

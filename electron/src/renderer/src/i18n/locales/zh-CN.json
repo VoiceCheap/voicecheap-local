@@ -1740,7 +1740,7 @@
     "failed": "视频生成失败。请检查 ComfyUI 后重试。",
     "memory": "内存不足。请关闭其他应用，或尝试生成更短的视频。",
     "disk": "磁盘可用空间不足，无法存放模型。",
-    "folder": "请选择 ComfyUI 下的 models 文件夹。",
+    "folder": "请选择可写且支持硬链接的磁盘上的 ComfyUI models 文件夹（APFS、NTFS、ext4）。",
     "conflict": "有一个模型文件与预期版本不符。请检查 models 文件夹。",
     "invalid": "请检查提示词以及文件的类型和大小。",
     "downloadFailed": "下载失败。请检查网络连接后重试。",
