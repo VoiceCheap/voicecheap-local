@@ -158,7 +158,7 @@ export function WanVideo() {
   const [saving, setSaving] = useState(false);
   const [recovering, setRecovering] = useState(true);
   const [job, setJob] = useState<WanJob | null>(null);
-  const [phase, setPhase] = useState<'queued' | 'running'>('queued');
+  const [phase, setPhase] = useState<'queued' | 'running' | 'done'>('queued');
   const [bytes, setBytes] = useState<Uint8Array>();
   const [retry, setRetry] = useState(false);
   const imageUrl = usePreviewUrl(image);
@@ -295,6 +295,7 @@ export function WanVideo() {
           return;
         }
         if (result.value === 'done') {
+          setPhase('done');
           const file = await api.video(job.id);
           if (!live) return;
           if (file.ok) {
@@ -602,7 +603,7 @@ export function WanVideo() {
                   {t('common.retry')}
                 </Button>
               )}
-              {(retry || !job.cancellable) && (
+              {retry && phase === 'done' && (
                 <Button
                   variant="ghost"
                   onClick={() =>
@@ -617,7 +618,7 @@ export function WanVideo() {
                   {t('common.close')}
                 </Button>
               )}
-              {job.cancellable && (
+              {job.cancellable && phase !== 'done' && (
                 <Button
                   variant="outline"
                   className="w-full"

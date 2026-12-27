@@ -268,6 +268,7 @@ async function upload(port: number, media: WanMedia, extension: string): Promise
 export class WanEngine {
   private job?: Job;
   private readonly inspected = new Map<WanMode, WanStatus>();
+  private readonly latestInspection = new Map<WanMode, symbol>();
   private starting?: Promise<WanResult<string>>;
 
   async current() {
@@ -285,12 +286,16 @@ export class WanEngine {
 
   async inspect(mode: WanMode): Promise<WanResult<WanStatus>> {
     if (mode !== 'clip' && mode !== 'portrait') return error('invalid');
+    const inspection = Symbol(mode);
+    this.latestInspection.set(mode, inspection);
     this.inspected.delete(mode);
     try {
       const { status } = await find(mode);
+      if (this.latestInspection.get(mode) !== inspection) return error('busy');
       this.inspected.set(mode, { ...status, missing: [...status.missing] });
       return ok(status);
     } catch (e) {
+      if (this.latestInspection.get(mode) !== inspection) return error('busy');
       return ok({
         engine: e instanceof ServiceError && e.code === 'incompatible' ? 'incompatible' : 'offline',
         ramGB: memoryGB(totalmem()),
@@ -455,7 +460,9 @@ export class WanEngine {
   }
 
   forget(id: string) {
-    if (this.job?.id === id) this.job = undefined;
+    // Closing a failed MP4 retrieval is safe only after actual completion.
+    // A disconnected or older server can still be running the prompt.
+    if (this.job?.id === id && this.job.file) this.job = undefined;
   }
 
   async cancel(id: string): Promise<WanResult<boolean>> {

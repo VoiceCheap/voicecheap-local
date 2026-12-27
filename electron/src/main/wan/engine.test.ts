@@ -174,6 +174,30 @@ describe('local Wan workflows', () => {
     expect(service.posted).toEqual([]);
     expect(weightsFor('clip')).not.toContain(wanWeights.speech);
   });
+  it('ignores a stale inspection that completes after a newer discovery', async () => {
+    const { engine, network } = fixture();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const original = network.getMockImplementation()!;
+    network.mockImplementationOnce(async (url, init) => {
+      await gate;
+      return original(url, init);
+    });
+    const stale = engine.inspect('clip');
+    expect(await engine.inspect('clip')).toMatchObject({ value: { engine: 'ready' } });
+    release();
+    expect(await stale).toEqual({ ok: false, error: 'busy' });
+    expect(await engine.startInspected(clip, 8188)).toMatchObject({ ok: true });
+  });
+  it('keeps the active handle when closing an unfinished job on a legacy server', async () => {
+    const { engine } = fixture({ version: '0.3.70' });
+    await engine.start(clip);
+    engine.forget(id);
+    expect(await engine.start(clip)).toMatchObject({ error: 'busy' });
+    expect(await engine.poll(id)).toMatchObject({ value: 'running' });
+  });
   it('never sends inputs to an alternate installation until it is inspected', async () => {
     const { engine, service, network } = fixture();
     expect(await engine.startInspected(portrait, 8188)).toMatchObject({ error: 'offline' });

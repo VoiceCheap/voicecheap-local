@@ -361,6 +361,25 @@ it('does not silently condition a text clip on the previous portrait', async () 
   expect(wan.start.mock.calls[0][0]).not.toHaveProperty('audio');
 });
 
+it('keeps recovery controls until a legacy job is known to have finished', async () => {
+  const wan = await mount({ cancellable: false });
+  wan.poll
+    .mockResolvedValueOnce({ ok: true, value: 'running' })
+    .mockResolvedValueOnce({ ok: false, error: 'offline' })
+    .mockResolvedValueOnce({ ok: true, value: 'done' });
+  wan.video.mockResolvedValueOnce({ ok: false, error: 'failed' });
+  setPrompt('A balloon');
+  await click('wanVideo.generate');
+  expect(screen.queryByRole('button', { name: 'common.close' })).toBeNull();
+  await advance(2000);
+  expect(screen.queryByRole('button', { name: 'common.close' })).toBeNull();
+  expect(wan.forget).not.toHaveBeenCalled();
+  await click('common.retry');
+  await click('common.close');
+  expect(wan.forget).toHaveBeenCalledExactlyOnceWith('job-1');
+  expect(generate()).toBeEnabled();
+});
+
 it('stops polling a cancelled generation', async () => {
   const wan = await mount();
   setPrompt('Snow');
