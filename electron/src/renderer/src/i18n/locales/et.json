@@ -1932,6 +1932,7 @@
     "choose": "Vali ComfyUI kaustast alamkaust „models“. Olemasolevad failid säilivad.",
     "confirm": "Kas laadida need failid alla?",
     "ready": "Selles arvutis kasutusvalmis",
+    "maxHelp": "Tekst ja pildid kasutavad eri mudeleid. Lisa pilt enne mudeli allalaadimist.",
     "warning": "See mudel vajab rohkem mälu. Proovi esmalt lühikest klippi.",
     "local": "ComfyUI salvestab sisendid ja videod kohalikult.",
     "audioNote": "Kasutatakse ainult salvestise {{seconds}} esimest sekundit.",

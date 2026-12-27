@@ -1954,6 +1954,7 @@
     "choose": "Vyberte složku „models“ ve složce ComfyUI. Stávající soubory zůstanou zachovány.",
     "confirm": "Stáhnout tyto soubory?",
     "ready": "Připraveno na tomto počítači",
+    "maxHelp": "Text a obrázky používají různé modely. Před stažením modelu přidejte obrázek.",
     "warning": "Tento model potřebuje více paměti. Nejprve zkuste krátký klip.",
     "local": "Vstupní data a videa se ukládají místně v ComfyUI.",
     "audioNote": "Použije se pouze prvních {{seconds}} s nahrávky.",

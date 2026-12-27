@@ -1743,6 +1743,7 @@
     "choose": "Escolha a pasta “models” do ComfyUI. Os arquivos existentes serão mantidos.",
     "confirm": "Baixar estes arquivos?",
     "ready": "Pronto para usar neste computador",
+    "maxHelp": "Texto e imagens usam modelos diferentes. Para animar uma imagem, adicione-a antes de baixar o modelo.",
     "warning": "Este modelo precisa de mais memória. Teste primeiro com um vídeo curto.",
     "local": "O ComfyUI salva os dados de entrada e os vídeos neste computador.",
     "audioNote": "Só serão usados os primeiros {{seconds}} segundos da gravação.",

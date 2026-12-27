@@ -1,5 +1,6 @@
 import { WanEngine } from './wan/engine';
 import { WanDownloader } from './wan/download';
+import { isWanMode } from '../shared/wan';
 import { assertLocalStorage } from './local-storage';
 import { registerSiteBrowser } from './site-browser';
 import { portableFilename } from './portable-filename';
@@ -443,7 +444,7 @@ export function registerIpc(
   });
   handle(CHANNELS.wanInspect, async (event, mode: unknown) => {
     assertTrustedMainFrame(event, getMainWindow());
-    if (mode !== 'clip' && mode !== 'portrait') return { ok: false, error: 'invalid' };
+    if (!isWanMode(mode)) return { ok: false, error: 'invalid' };
     const result = await wan.inspect(mode);
     if (result.ok && result.value.engine === 'ready' && !result.value.missing.length)
       wanDownloads.modelsReady(mode);
@@ -454,7 +455,7 @@ export function registerIpc(
     assertTrustedMainFrame(event, owner);
     if (
       !owner ||
-      (mode !== 'clip' && mode !== 'portrait') ||
+      !isWanMode(mode) ||
       !Array.isArray(files) ||
       !files.length ||
       files.length > 4 ||

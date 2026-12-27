@@ -1932,6 +1932,7 @@
     "choose": "Piliin ang folder na “models” sa loob ng ComfyUI. Mananatili ang mga kasalukuyang file.",
     "confirm": "I-download ang mga file na ito?",
     "ready": "Handa nang gamitin sa computer na ito",
+    "maxHelp": "Magkaiba ang modelo para sa teksto at larawan. Idagdag ang larawan bago i-download ang modelo.",
     "warning": "Mas maraming memorya ang kailangan ng modelong ito. Subukan muna ang isang maikling video.",
     "local": "Sine-save ng ComfyUI ang mga input at video sa computer na ito.",
     "audioNote": "Ang unang {{seconds}} segundo lang ng recording ang gagamitin.",

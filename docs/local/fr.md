@@ -32,11 +32,13 @@ Le premier fichier peut être accompagné d’une brève présentation de l’of
 ## Créer une vidéo avec Wan 2.2
 
 1. Lance [ComfyUI](https://docs.comfy.org/installation/system_requirements) sur le même ordinateur. Ouvre **Outils → Vidéo IA** dans l’application de bureau.
-2. Choisis **Texte ou image** pour le modèle 5B, ou **Portrait animé** pour le modèle 14B. Le second demande une image et un enregistrement vocal que tu as le droit d’utiliser.
+2. Dans **Texte ou image**, les réglages **Rapide** et **Qualité** utilisent le 5B. Sur une machine puissante, **Maximum** utilise le modèle A14B. Pour animer une image, ajoute-la avant de télécharger le modèle. Sans image, l’application propose la variante réservée au texte. **Portrait animé** utilise un autre modèle, le S2V 14B, et demande un portrait et une voix que tu as le droit d’utiliser.
 3. Vérifie la taille des fichiers et la licence. Si les modèles manquent, confirme le téléchargement dans le dossier `models` de ComfyUI. Actualise ensuite l’état, en redémarrant ComfyUI si nécessaire.
 4. Commence par une seconde en mode **Rapide**. Clique sur **Créer la vidéo**, puis sur **Enregistrer le MP4**. Pour le portrait, prends un enregistrement au moins aussi long que la vidéo souhaitée.
 
-Compte environ 18,1 Go pour le 5B, 24 Go pour le portrait seul ou 35,4 Go pour les deux, hors installation du moteur. Les deux modes partagent un fichier. Le portrait peut prendre plusieurs minutes par seconde de vidéo. Les entrées et les résultats restent dans les dossiers locaux de ComfyUI. [Fichiers et diagnostic](wan-video.md).
+Compte environ 18,1 Go pour le 5B et 35,6 Go pour une variante de Maximum en partant de zéro. Si tu as déjà le 5B et le portrait, chaque variante de Maximum ajoute environ 28,6 Go. Clique sur le profil pour voir la taille des fichiers manquants avant de confirmer. Aucun téléchargement ne démarre à la sélection.
+
+Maximum produit des clips muets à 16 images par seconde et demande beaucoup de mémoire. Commence par une seconde. Les entrées et les résultats restent dans les dossiers locaux de ComfyUI. [Fichiers et diagnostic](wan-video.md).
 
 ## Dans l’application
 

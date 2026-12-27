@@ -1932,6 +1932,7 @@
     "choose": "Escolle o cartafol «models» dentro de ComfyUI. Conservaranse os ficheiros existentes.",
     "confirm": "Queres descargar estes ficheiros?",
     "ready": "Listo para usar neste ordenador",
+    "maxHelp": "O texto e as imaxes usan modelos distintos. Engade a imaxe antes de descargar o modelo.",
     "warning": "Este modelo precisa máis memoria. Proba primeiro cun vídeo curto.",
     "local": "ComfyUI garda os datos de entrada e os vídeos neste ordenador.",
     "audioNote": "Só se usan os primeiros {{seconds}} s da gravación.",

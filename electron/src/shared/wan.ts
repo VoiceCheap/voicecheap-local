@@ -1,5 +1,15 @@
 /** Only typed video jobs cross the bridge. No arbitrary workflow, URL or file path. */
-export type WanMode = 'clip' | 'portrait';
+export const wanLabels = {
+  clip: 'TI2V 5B',
+  portrait: 'S2V 14B',
+  'max-text': 'T2V A14B',
+  'max-image': 'I2V A14B',
+} as const;
+export type WanMode = keyof typeof wanLabels;
+export function isWanMode(mode: unknown): mode is WanMode {
+  return typeof mode === 'string' && Object.hasOwn(wanLabels, mode);
+}
+export const isWanMax = (mode: WanMode) => mode === 'max-text' || mode === 'max-image';
 export type WanRatio = 'landscape' | 'portrait' | 'square';
 export function wanDimensions({
   mode,
@@ -7,11 +17,13 @@ export function wanDimensions({
   quality,
 }: Pick<WanRequest, 'mode' | 'ratio' | 'quality'>) {
   // The 5B VAE needs a larger canvas to keep small subjects recognizable.
-  const [width, height, square] = quality
-    ? [832, 480, 640]
-    : mode === 'clip'
-      ? [640, 352, 480]
-      : [448, 256, 384];
+  const [width, height, square] = isWanMax(mode)
+    ? [1280, 720, 960]
+    : quality
+      ? [832, 480, 640]
+      : mode === 'clip'
+        ? [640, 352, 480]
+        : [448, 256, 384];
   if (ratio === 'square') return [square, square];
   return ratio === 'portrait' ? [height, width] : [width, height];
 }

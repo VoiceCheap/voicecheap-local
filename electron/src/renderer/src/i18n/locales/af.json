@@ -1932,6 +1932,7 @@
     "choose": "Kies die vouer “models” in ComfyUI. Bestaande lêers bly behoue.",
     "confirm": "Laai hierdie lêers af?",
     "ready": "Gereed op hierdie rekenaar",
+    "maxHelp": "Teks en beelde gebruik verskillende modelle. Voeg jou beeld by voordat jy die model aflaai.",
     "warning": "Hierdie model het meer geheue nodig. Probeer eers ’n kort snit.",
     "local": "Insette en video’s word plaaslik in ComfyUI gestoor.",
     "audioNote": "Net die eerste {{seconds}} s van die opname word gebruik.",

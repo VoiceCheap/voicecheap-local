@@ -23,6 +23,8 @@ import {
   WAN_MAX_AUDIO,
   WAN_MAX_IMAGE,
   WAN_MODEL_ORIGIN,
+  wanLabels,
+  isWanMax,
   wanDimensions,
   type WanDownload,
   type WanError,
@@ -33,6 +35,7 @@ import {
 } from '@shared/wan';
 
 const idle: WanDownload = { state: 'idle', received: 0, total: 0 };
+const profiles = ['fast', 'quality', 'max'] as const;
 const ratioOptions = { landscape: '≈ 16:9', square: '1:1', portrait: '≈ 9:16' } as const;
 
 function MediaField({
@@ -141,16 +144,17 @@ function DisplayError({ code }: { code: WanError }) {
 export function WanVideo() {
   const { t, i18n } = useTranslation();
   const api = getBridge()?.wan;
-  const [mode, setMode] = useState<WanMode>('clip');
+  const [tab, setTab] = useState<'clip' | 'portrait'>('clip');
   const [prompt, setPrompt] = useState('');
   const [image, setImage] = useState<File>();
   const [audio, setAudio] = useState<File>();
   const [consent, setConsent] = useState(false);
   const [seconds, setSeconds] = useState<1 | 2 | 4>(1);
   const [ratio, setRatio] = useState<WanRatio>('landscape');
-  const [quality, setQuality] = useState(false);
+  const [profile, setProfile] = useState<(typeof profiles)[number]>('fast');
+  const quality = profile === 'quality';
   const [probe, setProbe] = useState(0);
-  const [status, setStatus] = useState<WanStatus>();
+  const [inspection, setInspection] = useState<{ mode: WanMode; status: WanStatus }>();
   const [download, setDownload] = useState<WanDownload>(idle);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<WanError>();
@@ -164,7 +168,11 @@ export function WanVideo() {
   const imageUrl = usePreviewUrl(image);
   const url = usePreviewUrl(bytes);
   const lock = useRef(false);
-  const portrait = mode === 'portrait';
+  const portrait = tab === 'portrait';
+  const maxMode = image ? 'max-image' : 'max-text';
+  const max = profile === 'max';
+  const mode: WanMode = job?.mode ?? (max ? maxMode : tab);
+  const status = inspection?.mode === mode ? inspection.status : undefined;
   const installing = download.state === 'downloading' || download.state === 'choosing';
   const busy = recovering || installing || action || !!job || saving;
   const ready = status?.engine === 'ready' && !!status.port && !status.missing.length;
@@ -182,6 +190,7 @@ export function WanVideo() {
     ready && !busy && (portrait ? !!image && !!audio && consent : !!prompt.trim() || !!image);
   const warnAboutMemory =
     portrait ||
+    max ||
     (status &&
       (status.device === 'cpu' ||
         (status.device === 'mps' ? status.ramGB < 24 : (status.gpuGB ?? 0) < 8)));
@@ -192,7 +201,7 @@ export function WanVideo() {
       maximumFractionDigits: 1,
     }).format(n / 1e9);
   const refresh = () => {
-    setStatus(undefined);
+    setInspection(undefined);
     setConsent(false);
     setError(undefined);
     setConfirm(false);
@@ -206,7 +215,7 @@ export function WanVideo() {
       .inspect(mode)
       .then((r) => {
         if (!live) return;
-        if (r.ok) setStatus(r.value);
+        if (r.ok) setInspection({ mode, status: r.value });
         else setError(r.error);
       })
       .catch(() => {
@@ -224,11 +233,10 @@ export function WanVideo() {
       .current()
       .then((active) => {
         if (live && active) {
-          if (active.mode === 'portrait') setStatus(undefined);
           setRatio(active.settings.ratio);
           setSeconds(active.settings.seconds);
-          setQuality(!!active.settings.quality);
-          setMode(active.mode);
+          setProfile(isWanMax(active.mode) ? 'max' : active.settings.quality ? 'quality' : 'fast');
+          setTab(active.mode === 'portrait' ? 'portrait' : 'clip');
           setJob(active);
         }
       })
@@ -406,7 +414,7 @@ export function WanVideo() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-semibold tracking-tight">{t('wanVideo.title')}</h2>
         <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-          <span>Wan 2.2 · {portrait ? 'S2V 14B' : 'TI2V 5B'}</span>
+          <span>Wan 2.2 · {wanLabels[mode]}</span>
           {ready && (
             <CheckCircle2Icon
               aria-label={t('wanVideo.ready')}
@@ -427,17 +435,17 @@ export function WanVideo() {
                 key={m}
                 className="h-auto min-h-9 whitespace-normal"
                 disabled={busy}
-                aria-pressed={mode === m}
-                variant={mode === m ? 'outline' : 'ghost'}
+                aria-pressed={tab === m}
+                variant={tab === m ? 'outline' : 'ghost'}
                 onClick={() => {
-                  if (mode === m) return;
-                  setMode(m);
+                  if (tab === m) return;
+                  setTab(m);
                   setRatio(m === 'clip' ? 'landscape' : 'square');
                   setSeconds(1);
                   setConsent(false);
                   setImage(undefined);
                   setAudio(undefined);
-                  setQuality(false);
+                  setProfile('fast');
                   setBytes(undefined);
                   setPrompt('');
                   refresh();
@@ -462,9 +470,10 @@ export function WanVideo() {
             />
           </label>
           <MediaField
-            key={mode}
+            key={tab}
             file={image}
             onChange={(f) => {
+              if (max && !!f !== !!image) refresh();
               setImage(f);
               setConsent(false);
             }}
@@ -529,22 +538,47 @@ export function WanVideo() {
               </select>
             </label>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            {[false, true].map((high) => (
-              <Button
-                variant={quality === high ? 'secondary' : 'outline'}
-                key={String(high)}
-                disabled={busy}
-                aria-pressed={quality === high}
-                onClick={() => setQuality(high)}
-              >
-                {t(high ? 'performanceProfile.quality' : 'performanceProfile.fast')}
-                <span className="text-[11px] text-muted-foreground">
-                  {wanDimensions({ mode, ratio, quality: high }).join('×')}
-                </span>
-              </Button>
-            ))}
+          <div className={cn('grid gap-2', portrait ? 'grid-cols-2' : 'grid-cols-3')}>
+            {profiles.map((option) =>
+              portrait && option === 'max' ? null : (
+                <Button
+                  variant={profile === option ? 'secondary' : 'outline'}
+                  className="h-auto min-h-14 min-w-0 flex-col gap-0.5 whitespace-normal px-1.5 py-2 text-center aria-pressed:ring-1 aria-pressed:ring-primary"
+                  key={option}
+                  disabled={busy}
+                  aria-pressed={profile === option}
+                  onClick={() => {
+                    if (option === profile) return;
+                    if (max || option === 'max') refresh();
+                    if (option === 'max') setSeconds(1);
+                    setProfile(option);
+                  }}
+                >
+                  <span className="max-w-full break-words">
+                    {t(
+                      option === 'max'
+                        ? 'performanceProfile.max'
+                        : option === 'quality'
+                          ? 'performanceProfile.quality'
+                          : 'performanceProfile.fast',
+                    )}
+                  </span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    {wanDimensions({
+                      mode: option === 'max' ? maxMode : tab,
+                      ratio,
+                      quality: option === 'quality',
+                    }).join('×')}
+                  </span>
+                </Button>
+              ),
+            )}
           </div>
+          {max && (
+            <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+              {t('wanVideo.maxHelp')}
+            </p>
+          )}
         </div>
         <div className="min-w-0 space-y-3">
           <div className="relative grid aspect-video min-h-44 place-items-center overflow-hidden rounded-2xl border bg-muted/35">

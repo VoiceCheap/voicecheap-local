@@ -1943,6 +1943,7 @@
     "choose": "Odaberite mapu „models” unutar mape ComfyUI. Postojeće datoteke ostat će sačuvane.",
     "confirm": "Želite li preuzeti ove datoteke?",
     "ready": "Spremno za upotrebu na ovom računalu",
+    "maxHelp": "Tekst i slike koriste različite modele. Dodajte sliku prije preuzimanja modela.",
     "warning": "Ovaj model zahtijeva više memorije. Najprije isprobajte kratki isječak.",
     "local": "ComfyUI lokalno sprema ulazne podatke i videozapise.",
     "audioNote": "Od snimke se koristi samo prvih {{seconds}} s.",

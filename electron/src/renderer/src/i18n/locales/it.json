@@ -1743,6 +1743,7 @@
     "choose": "Scegli la cartella «models» di ComfyUI. I file esistenti verranno mantenuti.",
     "confirm": "Scaricare questi file?",
     "ready": "Pronto su questo computer",
+    "maxHelp": "Testo e immagini usano modelli diversi. Per animare un’immagine, aggiungila prima di scaricare il modello.",
     "warning": "Questo modello richiede più memoria. Prova prima con un video breve.",
     "local": "ComfyUI salva i dati di input e i video in locale.",
     "audioNote": "Vengono usati solo i primi {{seconds}} secondi della registrazione.",

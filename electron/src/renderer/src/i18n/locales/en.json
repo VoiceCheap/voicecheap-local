@@ -1932,6 +1932,7 @@
     "choose": "Choose the models folder inside ComfyUI. Existing files are kept.",
     "confirm": "Download these files?",
     "ready": "Ready on this computer",
+    "maxHelp": "Text and images use separate models. To animate an image, add it before downloading the model.",
     "warning": "This model needs more memory. Try a short clip first.",
     "local": "Inputs and videos are saved locally in ComfyUI.",
     "audioNote": "From the start of the recording · {{seconds}} s",

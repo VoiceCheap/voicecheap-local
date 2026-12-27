@@ -1732,6 +1732,7 @@
     "choose": "ComfyUI klasöründeki “models” klasörünü seçin. Mevcut dosyalar korunur.",
     "confirm": "Bu dosyalar indirilsin mi?",
     "ready": "Bu bilgisayarda kullanıma hazır",
+    "maxHelp": "Metin ve görseller farklı modeller kullanır. Görseli hareketlendirmek için modeli indirmeden önce görseli ekleyin.",
     "warning": "Bu model daha fazla bellek gerektiriyor. Önce kısa bir klip deneyin.",
     "local": "Girdiler ve videolar bu bilgisayardaki ComfyUI uygulamasında saklanır.",
     "audioNote": "Kaydın yalnızca ilk {{seconds}} saniyesi kullanılır.",

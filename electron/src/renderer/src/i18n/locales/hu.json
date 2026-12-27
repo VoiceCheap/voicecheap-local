@@ -1932,6 +1932,7 @@
     "choose": "Válaszd ki a ComfyUI mappán belül a „models” mappát. A meglévő fájlok megmaradnak.",
     "confirm": "Letöltöd ezeket a fájlokat?",
     "ready": "Ezen a gépen használatra kész",
+    "maxHelp": "A szöveg és a kép külön modellt használ. A modell letöltése előtt add hozzá a képet.",
     "warning": "Ez a modell több memóriát igényel. Először próbálkozz egy rövid videóval.",
     "local": "A ComfyUI helyben menti a bemeneti adatokat és a videókat.",
     "audioNote": "A felvételnek csak az első {{seconds}} másodpercét használjuk fel.",

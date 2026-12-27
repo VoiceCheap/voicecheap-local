@@ -1943,6 +1943,7 @@
     "choose": "Tria la carpeta «models» dins de ComfyUI. Es conservaran els fitxers existents.",
     "confirm": "Vols baixar aquests fitxers?",
     "ready": "A punt en aquest ordinador",
+    "maxHelp": "El text i les imatges utilitzen models diferents. Afegeix la imatge abans de baixar el model.",
     "warning": "Aquest model necessita més memòria. Prova-ho primer amb un clip curt.",
     "local": "Les dades d’entrada i els vídeos es desen localment a ComfyUI.",
     "audioNote": "Només s’utilitzen els primers {{seconds}} s de la gravació.",

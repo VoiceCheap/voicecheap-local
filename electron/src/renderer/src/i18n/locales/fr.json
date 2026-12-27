@@ -1743,6 +1743,7 @@
     "choose": "Choisissez le dossier models de ComfyUI. Les fichiers existants sont conservés.",
     "confirm": "Télécharger ces fichiers ?",
     "ready": "Prêt sur cet ordinateur",
+    "maxHelp": "Le texte et l’image utilisent deux modèles distincts. Pour animer une image, ajoutez-la avant de télécharger le modèle.",
     "warning": "Ce modèle demande plus de mémoire. Commencez par un extrait court.",
     "local": "Les fichiers importés et les vidéos restent sur cet ordinateur dans ComfyUI.",
     "audioNote": "Début de l’enregistrement utilisé · {{seconds}} s",

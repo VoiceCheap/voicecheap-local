@@ -1732,6 +1732,7 @@
     "choose": "Pilih folder “models” di dalam folder ComfyUI. File yang sudah ada akan tetap tersimpan.",
     "confirm": "Unduh semua file ini?",
     "ready": "Siap digunakan di komputer ini",
+    "maxHelp": "Teks dan gambar memakai model yang berbeda. Untuk menganimasikan gambar, tambahkan gambar sebelum mengunduh model.",
     "warning": "Model ini memerlukan lebih banyak memori. Coba klip pendek terlebih dahulu.",
     "local": "ComfyUI menyimpan input dan video secara lokal di komputer ini.",
     "audioNote": "Hanya {{seconds}} detik pertama dari rekaman yang digunakan.",

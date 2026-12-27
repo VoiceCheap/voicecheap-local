@@ -1732,6 +1732,7 @@
     "choose": "Kies de map ‘models’ in ComfyUI. Bestaande bestanden blijven behouden.",
     "confirm": "Deze bestanden downloaden?",
     "ready": "Klaar voor gebruik op deze computer",
+    "maxHelp": "Tekst en afbeeldingen gebruiken verschillende modellen. Voeg je afbeelding toe voordat je het model downloadt.",
     "warning": "Dit model heeft meer geheugen nodig. Probeer eerst een korte clip.",
     "local": "ComfyUI slaat je invoer en video’s lokaal op.",
     "audioNote": "Alleen de eerste {{seconds}} seconden van de opname worden gebruikt.",

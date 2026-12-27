@@ -168,6 +168,54 @@ it('defaults to a text clip and rejects a blank prompt without an image', async 
   expect(wan.install).not.toHaveBeenCalled();
 });
 
+it('keeps 5B as default and picks the Max pair from the actual input', async () => {
+  const wan = await mount();
+  setPrompt('A red balloon');
+  fireEvent.change(screen.getByLabelText('wanVideo.duration'), { target: { value: '4' } });
+  await click(/performanceProfile.max/);
+  expect(wan.inspect).toHaveBeenLastCalledWith('max-text');
+  expect(screen.getByLabelText('wanVideo.duration')).toHaveValue('1');
+  expect(button('wanVideo.clip')).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('wanVideo.warning')).toBeInTheDocument();
+  expect(screen.getByText(/T2V A14B/)).toBeInTheDocument();
+  expect(wan.install).not.toHaveBeenCalled();
+  await act(async () => select('image', media('start.png', 'image/png', 1)));
+  expect(wan.inspect).toHaveBeenLastCalledWith('max-image');
+  expect(screen.getByText(/I2V A14B/)).toBeInTheDocument();
+  await click('wanVideo.generate');
+  expect(wan.start).toHaveBeenCalledWith(
+    expect.objectContaining({
+      mode: 'max-image',
+      prompt: 'A red balloon',
+      image: expect.anything(),
+    }),
+    8188,
+  );
+});
+
+it('discards the visible Max file list when an image is added or removed', async () => {
+  const wan = await mount();
+  wan.inspect.mockImplementation(async (mode) => ({
+    ok: true,
+    value: { ...ready, missing: [mode + '.safetensors'], downloadBytes: 1234 },
+  }));
+  await click(/performanceProfile.max/);
+  await click('wanVideo.download');
+  expect(screen.getByText('max-text.safetensors')).toBeInTheDocument();
+  await act(async () => select('image', media('still.png', 'image/png', 2)));
+  expect(screen.queryByRole('list')).toBeNull();
+  await click('wanVideo.download');
+  expect(screen.getByText('max-image.safetensors')).toBeInTheDocument();
+  await click(/common.remove/);
+  expect(screen.queryByRole('list')).toBeNull();
+  expect(wan.inspect).toHaveBeenLastCalledWith('max-text');
+  await click(/performanceProfile.quality/);
+  expect(wan.inspect).toHaveBeenLastCalledWith('clip');
+  expect(wan.install).not.toHaveBeenCalled();
+  await click('wanVideo.portrait');
+  expect(screen.queryByRole('button', { name: /performanceProfile.max/ })).toBeNull();
+});
+
 it('installs only the displayed files after explicit confirmation and allows cancellation', async () => {
   const missing = ['video.safetensors', 'encoder.safetensors'];
   const wan = await mount({ missing: [...missing], downloadBytes: 2_000_000_000 });

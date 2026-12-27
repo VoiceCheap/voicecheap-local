@@ -3,6 +3,8 @@ import { totalmem } from 'node:os';
 import {
   WAN_MAX_IMAGE,
   WAN_MAX_AUDIO,
+  isWanMode,
+  wanLabels,
   type WanMode,
   type WanResult,
   type WanMedia,
@@ -50,6 +52,9 @@ export function isWanRequest(raw: unknown): raw is WanRequest {
     return false;
   if (r.image !== undefined && !isMedia(r.image, imageTypes, WAN_MAX_IMAGE)) return false;
   if (r.mode === 'clip') return Boolean(r.prompt.trim() || r.image) && r.audio === undefined;
+  if (r.mode === 'max-text')
+    return !!r.prompt.trim() && r.image === undefined && r.audio === undefined;
+  if (r.mode === 'max-image') return !!r.image && r.audio === undefined;
   return (
     r.mode === 'portrait' &&
     !!r.image &&
@@ -285,7 +290,7 @@ export class WanEngine {
   }
 
   async inspect(mode: WanMode): Promise<WanResult<WanStatus>> {
-    if (mode !== 'clip' && mode !== 'portrait') return error('invalid');
+    if (!isWanMode(mode)) return error('invalid');
     const inspection = Symbol(mode);
     this.latestInspection.set(mode, inspection);
     this.inspected.delete(mode);
@@ -318,7 +323,7 @@ export class WanEngine {
       return null;
     const label =
       'Wan 2.2 ' +
-      (mode === 'clip' ? 'TI2V 5B' : 'S2V 14B') +
+      wanLabels[mode] +
       ' · ' +
       new Intl.NumberFormat(undefined, {
         style: 'unit',

@@ -102,6 +102,119 @@ function fixture({ version = '0.50.0', missing = '', omit = '', port = 8188 } = 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('local Wan workflows', () => {
+  it.each(['max-text', 'max-image'] as const)(
+    'uses only the selected %s pair, sharing both encoders on disk',
+    async (mode) => {
+      const [high, low] =
+        mode === 'max-image'
+          ? [wanWeights.imageHigh, wanWeights.imageLow]
+          : [wanWeights.textHigh, wanWeights.textLow];
+      expect(weightsFor(mode)).toEqual([high, low, wanWeights.text, wanWeights.vae21]);
+      expect(weightsFor('clip')).not.toContain(high);
+      expect(weightsFor('portrait')).not.toContain(low);
+      const { engine, service } = fixture({ missing: low.name });
+      expect(await engine.inspect(mode)).toMatchObject({
+        value: { engine: 'ready', missing: [low.name], downloadBytes: low.size },
+      });
+      expect(engine.downloadPlan(mode, [low.name])?.label).toContain(
+        mode === 'max-image' ? 'I2V A14B' : 'T2V A14B',
+      );
+      expect(engine.downloadPlan(mode, [high.name])).toBeNull();
+      expect(
+        await engine.start({ ...clip, mode, ...(mode === 'max-image' ? { image } : {}) }),
+      ).toMatchObject({ error: 'missing' });
+      expect(service.posted).toEqual([]);
+    },
+  );
+
+  it('rejects invalid variant and media combinations before sending anything', async () => {
+    const { engine, network } = fixture();
+    for (const raw of [
+      { ...clip, mode: 'max-text', prompt: ' ' },
+      { ...clip, mode: 'max-text', image },
+      { ...clip, mode: 'max-text', audio },
+      { ...clip, mode: 'max-image' },
+      { ...clip, mode: 'max-image', image, audio },
+      { ...clip, mode: 'max' },
+    ])
+      expect(await engine.start(raw)).toMatchObject({ error: 'invalid' });
+    expect(network).not.toHaveBeenCalled();
+  });
+
+  it.each(['max-text', 'max-image'] as const)(
+    'continues %s on the low-noise expert at the same step without reseeding',
+    async (mode) => {
+      const { engine, service } = fixture({ omit: 'KSampler' });
+      const withImage = mode === 'max-image';
+      const req: WanRequest = {
+        ...clip,
+        mode,
+        seconds: 4,
+        ratio: 'portrait',
+        ...(withImage ? { image, prompt: '' } : {}),
+      };
+      await engine.inspect(mode);
+      expect(await engine.startInspected(req, 8188)).toEqual({ ok: true, value: id });
+      expect(service.posted).toEqual(withImage ? ['upload/image', 'prompt'] : ['prompt']);
+      const graph = service.flow!;
+      const prefix = withImage ? 'wan2.2_i2v_' : 'wan2.2_t2v_';
+      expect(graph['1'].inputs.unet_name).toBe(prefix + 'high_noise_14B_fp8_scaled.safetensors');
+      expect(graph['20'].inputs.unet_name).toBe(prefix + 'low_noise_14B_fp8_scaled.safetensors');
+      expect(graph['2'].inputs.vae_name).toBe(wanWeights.vae21.name);
+      expect(graph['12']).toMatchObject({
+        class_type: withImage ? 'WanImageToVideo' : 'EmptyHunyuanLatentVideo',
+        inputs: { width: 720, height: 1280, length: 65 },
+      });
+      if (withImage) expect(graph['12'].inputs.start_image).toEqual(['7', 0]);
+      const conditioning = {
+        positive: withImage ? ['12', 0] : ['5', 0],
+        negative: withImage ? ['12', 1] : ['6', 0],
+        steps: 20,
+        cfg: 3.5,
+        sampler_name: 'euler',
+        scheduler: 'simple',
+      };
+      expect(graph['13']).toMatchObject({
+        class_type: 'KSamplerAdvanced',
+        inputs: {
+          ...conditioning,
+          model: ['4', 0],
+          add_noise: 'enable',
+          start_at_step: 0,
+          end_at_step: 10,
+          return_with_leftover_noise: 'enable',
+          latent_image: ['12', withImage ? 2 : 0],
+        },
+      });
+      expect(graph['22']).toMatchObject({
+        class_type: 'KSamplerAdvanced',
+        inputs: {
+          ...conditioning,
+          model: ['21', 0],
+          add_noise: 'disable',
+          start_at_step: 10,
+          end_at_step: 20,
+          return_with_leftover_noise: 'disable',
+          latent_image: ['13', 0],
+        },
+      });
+      expect(graph['14'].inputs.samples).toEqual(['22', 0]);
+      expect(graph['15'].inputs.fps).toBe(16);
+      expect(graph['19'].inputs.length).toBe(64);
+      expect((await engine.current())?.mode).toBe(mode);
+    },
+  );
+
+  it('requires Max nodes only for the selected mode', async () => {
+    for (const omit of ['KSamplerAdvanced', 'WanImageToVideo']) {
+      const { engine, service } = fixture({ omit });
+      expect(await engine.inspect('max-image')).toMatchObject({
+        value: { engine: 'incompatible' },
+      });
+      expect(await engine.inspect('clip')).toMatchObject({ value: { engine: 'ready' } });
+      expect(service.posted).toEqual([]);
+    }
+  });
   it('uses the larger preview size for 5B without increasing the 14B footprint', () => {
     const options = { prefix: 'test', dynamicCodec: true };
     const landscape = buildWanWorkflow({ ...options, request: clip });

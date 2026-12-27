@@ -5,7 +5,15 @@ Open **Tools → AI video** in the desktop app. This tool is independent of the 
 | Mode | Input | Local model download from scratch | MP4 |
 |---|---|---:|---|
 | Text or image · TI2V 5B | A prompt, a starting image, or both | 18.1 GB | Silent, 24 fps |
+| Max · T2V A14B | A prompt without a starting image | 35.6 GB | Silent, 16 fps |
+| Max · I2V A14B | A starting image, with optional direction | 35.6 GB | Silent, 16 fps |
 | Talking portrait · S2V 14B | An authorized portrait and voice recording, with optional direction | 24.0 GB | Audio, 16 fps |
+
+### Choosing Max
+
+Fast and Quality use the same 5B model. For a more powerful computer, choose **Max** under **Text or image**. Add the starting image before downloading if you want image animation. Studio selects the corresponding [Wan A14B pair](https://comfyanonymous.github.io/ComfyUI_examples/wan22/). Changing the input type changes the files required and dismisses any open confirmation. Only the selected files are offered. The portrait tool uses a separate audio-driven model.
+
+Max starts at one second and renders at 1280 × 720, 720 × 1280 or 960 × 960. The two FP8 experts run in sequence. Expect higher memory use and longer processing. Free disk space alone does not establish GPU compatibility. The workflow has been validated against ComfyUI's node definitions. Full A14B inference has not been benchmarked in Studio.
 
 ## First run
 
@@ -19,15 +27,19 @@ ComfyUI keeps inputs and outputs locally in its `input/VoiceCheapStudio` and `ou
 
 ## Files
 
-The two modes share the text encoder. Together they use approximately 35.4 GB in decimal units. Allow at least 2 GiB of extra space on the model disk, plus room for ComfyUI, its runtime and your media. Install into existing subdirectories, without redirects through symbolic links.
+All modes share the text encoder. Both Max variants also share the portrait decoder. The 5B and portrait models together use approximately 35.4 GB. Each Max pair adds 28.6 GB to that installation. All four sets use approximately 92.6 GB in decimal units. Allow at least 2 GiB of extra space on the model disk, plus room for ComfyUI, its runtime and your media. Install into existing subdirectories, without redirects through symbolic links.
 
 | Subdirectory of models | File | Mode |
 |---|---|---|
-| text_encoders | umt5_xxl_fp8_e4m3fn_scaled.safetensors | Both |
+| text_encoders | umt5_xxl_fp8_e4m3fn_scaled.safetensors | All |
+| diffusion_models | wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors | Max, text |
+| diffusion_models | wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors | Max, text |
+| diffusion_models | wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors | Max, image |
+| diffusion_models | wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors | Max, image |
 | diffusion_models | wan2.2_ti2v_5B_fp16.safetensors | Text or image |
 | vae | wan2.2_vae.safetensors | Text or image |
 | diffusion_models | wan2.2_s2v_14B_fp8_scaled.safetensors | Talking portrait |
-| vae | wan_2.1_vae.safetensors | Talking portrait |
+| vae | wan_2.1_vae.safetensors | Both Max variants and talking portrait |
 | audio_encoders | wav2vec2_large_english_fp16.safetensors | Talking portrait |
 
 ## Troubleshooting

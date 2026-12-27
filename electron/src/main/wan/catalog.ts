@@ -10,6 +10,30 @@ export interface WanWeight {
 
 // Apache-2.0 weights from Comfy-Org/Wan_2.2_ComfyUI_Repackaged. No executable files.
 export const wanWeights = {
+  textHigh: {
+    folder: 'diffusion_models',
+    name: 'wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors',
+    size: 14293923632,
+    sha256: 'cad711ae211c8b23455ec68cd6a190a33a3d874234a77eb57266d73f8f0e6c9f',
+  },
+  textLow: {
+    folder: 'diffusion_models',
+    name: 'wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors',
+    size: 14293923632,
+    sha256: 'e71b96d7c82e638694c5e7fb98fac4bfb0e4ddc5fbbb4b1df40da8f0f1278a97',
+  },
+  imageHigh: {
+    folder: 'diffusion_models',
+    name: 'wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors',
+    size: 14294742832,
+    sha256: '6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42',
+  },
+  imageLow: {
+    folder: 'diffusion_models',
+    name: 'wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors',
+    size: 14294742832,
+    sha256: '5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e',
+  },
   speech: {
     folder: 'audio_encoders',
     name: 'wav2vec2_large_english_fp16.safetensors',
@@ -48,7 +72,14 @@ export const wanWeights = {
   },
 } satisfies Record<string, WanWeight>;
 
+export function wanExperts(mode: WanMode) {
+  if (mode === 'max-text') return { high: wanWeights.textHigh, low: wanWeights.textLow };
+  if (mode === 'max-image') return { high: wanWeights.imageHigh, low: wanWeights.imageLow };
+}
+
 export function weightsFor(mode: WanMode): WanWeight[] {
   const { clip, portrait, text, vae21, vae22, speech } = wanWeights;
+  const experts = wanExperts(mode);
+  if (experts) return [experts.high, experts.low, text, vae21];
   return mode === 'portrait' ? [portrait, text, vae21, speech] : [clip, text, vae22];
 }

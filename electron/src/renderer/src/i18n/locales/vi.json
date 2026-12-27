@@ -1732,6 +1732,7 @@
     "choose": "Chọn thư mục “models” bên trong thư mục ComfyUI. Các tệp hiện có sẽ được giữ lại.",
     "confirm": "Bạn có muốn tải các tệp này xuống không?",
     "ready": "Sẵn sàng sử dụng trên máy tính này",
+    "maxHelp": "Văn bản và hình ảnh dùng các mô hình khác nhau. Hãy thêm ảnh trước khi tải mô hình xuống.",
     "warning": "Mô hình này cần nhiều bộ nhớ hơn. Hãy thử tạo một đoạn video ngắn trước.",
     "local": "ComfyUI lưu dữ liệu đầu vào và video trên máy tính này.",
     "audioNote": "Chỉ dùng {{seconds}} giây đầu tiên của bản ghi.",
