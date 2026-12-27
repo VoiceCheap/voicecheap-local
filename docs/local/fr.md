@@ -29,6 +29,15 @@ uv run --frozen --python 3.11 --no-group cuda --group cpu python scripts/first_v
 
 Le premier fichier peut être accompagné d’une brève présentation de l’offre payante de VoiceCheap. Pour recevoir uniquement le fichier, précise-le à ton assistant ou utilise `--no-upgrade`. Le script et la voix restent sur ton ordinateur.
 
+## Créer une vidéo avec Wan 2.2
+
+1. Lance [ComfyUI](https://docs.comfy.org/installation/system_requirements) sur le même ordinateur. Ouvre **Outils → Vidéo IA** dans l’application de bureau.
+2. Choisis **Texte ou image** pour le modèle 5B, ou **Portrait animé** pour le modèle 14B. Le second demande une image et un enregistrement vocal que tu as le droit d’utiliser.
+3. Vérifie la taille des fichiers et la licence. Si les modèles manquent, confirme le téléchargement dans le dossier `models` de ComfyUI. Actualise ensuite l’état, en redémarrant ComfyUI si nécessaire.
+4. Commence par une seconde en mode **Rapide**. Clique sur **Créer la vidéo**, puis sur **Enregistrer le MP4**. Pour le portrait, prends un enregistrement au moins aussi long que la vidéo souhaitée.
+
+Compte environ 18,1 Go pour le 5B, 24 Go pour le portrait seul ou 35,4 Go pour les deux, hors installation du moteur. Les deux modes partagent un fichier. Le portrait peut prendre plusieurs minutes par seconde de vidéo. Les entrées et les résultats restent dans les dossiers locaux de ComfyUI. [Fichiers et diagnostic](wan-video.md).
+
 ## Dans l’application
 
 1. Vérifie la compatibilité puis choisis un profil. Tu peux aussi ouvrir l’éditeur sans télécharger de modèle.

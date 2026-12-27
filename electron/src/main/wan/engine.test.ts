@@ -1,0 +1,231 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WanEngine, isWanRequest } from './engine';
+import { wanWeights, weightsFor } from './catalog';
+import { buildWanWorkflow, outputNode } from './workflow';
+import type { WanRequest } from '../../shared/wan';
+
+const id = '4209fdca-4e42-4b54-b8df-335f42a2b125';
+const image = { mime: 'image/png', data: new Uint8Array([3, 5]) };
+const audio = { mime: 'audio/wav', data: new Uint8Array([1, 0]) };
+const clip: WanRequest = { mode: 'clip', prompt: 'A landscape', seconds: 1, ratio: 'landscape' };
+const portrait: WanRequest = { ...clip, mode: 'portrait', prompt: '', audio, image, consent: true };
+const outputBytes = new Uint8Array([
+  0, 0, 0, 20, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0,
+]);
+const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+function fixture({ version = '0.50.0', missing = '', omit = '', port = 8188 } = {}) {
+  const service = {
+    flow: null as ReturnType<typeof buildWanWorkflow> | null,
+    state: 'pending',
+    history: false,
+    filename: '',
+    uploadMismatch: false,
+    posted: [] as string[],
+    data: outputBytes,
+    noConnection: false,
+  };
+  const network = vi.fn(async (url: string, init?: RequestInit) => {
+    const u = new URL(url);
+    expect(u.hostname).toBe('127.0.0.1');
+    expect(init?.credentials).toBe('omit');
+    expect(init?.redirect).toBe('error');
+    expect(u.protocol).toBe('http:');
+    if (+u.port !== port || service.noConnection) throw new Error('offline');
+    const path = u.pathname.slice(5);
+    if (init?.method === 'POST') service.posted.push(path);
+    if (path === 'system_stats')
+      return response({
+        system: { comfyui_version: version },
+        devices: [{ type: 'mps', vram_total: 51539607552 }],
+      });
+    if (path.startsWith('object_info/')) {
+      const name = path.split('/')[1];
+      if (name === omit) return response({});
+      const options = Object.values(wanWeights)
+        .map((w) => w.name)
+        .filter((n) => n !== missing);
+      const required = {
+        unet_name: [options],
+        clip_name: [options],
+        vae_name: [options],
+        type: [['wan']],
+        audio_encoder_name: ['COMBO', { options }],
+        format: ['COMFY_DYNAMICCOMBO_V3'],
+      };
+      return response({ [name]: { input: { required } } });
+    }
+    if (path === 'upload/image') {
+      const form = init?.body as FormData;
+      const file = form.get('image') as File;
+      return response({
+        name: service.uploadMismatch ? 'another.png' : file.name,
+        subfolder: form.get('subfolder'),
+        type: form.get('type'),
+      });
+    }
+    if (path === 'prompt') {
+      service.flow = JSON.parse(String(init?.body)).prompt;
+      return response({ prompt_id: id });
+    }
+    if (path === 'jobs/' + id + '/cancel') return response({ cancelled: true });
+    if (path === 'jobs/' + id || path === 'history/' + id) {
+      const prefix = String(service.flow![outputNode].inputs.filename_prefix).split('/')[1];
+      const file = {
+        filename: service.filename || prefix + '_00001_.mp4',
+        type: 'output',
+        subfolder: 'VoiceCheapStudio',
+      };
+      const outputs = { [outputNode]: { images: [file] } };
+      if (path.startsWith('history/'))
+        return response(
+          service.history ? { [id]: { outputs, status: { status_str: 'success' } } } : {},
+        );
+      return response({
+        status: service.state,
+        outputs,
+        execution_status: service.state === 'failed' ? 'OutOfMemoryError' : undefined,
+      });
+    }
+    if (path === 'view') return new Response(service.data);
+    throw new Error('unexpected path ' + path);
+  });
+  vi.stubGlobal('fetch', network);
+  return { engine: new WanEngine(), service, network };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('local Wan workflows', () => {
+  it('generates exactly the requested number of frames for both paths and every duration', () => {
+    for (const mode of ['clip', 'portrait'] as const)
+      for (const seconds of [1, 2, 4] as const)
+        for (const ratio of ['square', 'landscape', 'portrait'] as const) {
+          const talking = mode === 'portrait';
+          const request = { ...(talking ? portrait : clip), seconds, ratio, quality: true };
+          const graph = buildWanWorkflow({
+            request,
+            image: talking ? 'actor.png' : undefined,
+            audio: talking ? 'voice.wav' : undefined,
+            prefix: 'test',
+            dynamicCodec: false,
+          });
+          const fps = talking ? 16 : 24;
+          expect(graph['12'].inputs.length).toBe(seconds * fps + 1);
+          expect(Number(graph['12'].inputs.height) % 32).toBe(0);
+          expect(Number(graph['12'].inputs.width) % 32).toBe(0);
+          expect(graph['19'].inputs.length).toBe(seconds * fps);
+          expect(graph['19'].inputs.batch_index).toBe(talking ? 3 : 0);
+          expect(graph['15'].inputs.fps).toBe(fps);
+          expect(graph['16'].inputs.codec).toBe('h264');
+          expect(graph['15'].inputs.audio).toEqual(talking ? ['9', 0] : undefined);
+          if (talking) expect(graph['9'].inputs.duration).toBe(seconds);
+        }
+  });
+  it('requires portrait consent and typed inputs before any local transfer', async () => {
+    const { engine, network } = fixture();
+    for (const bad of [
+      { ...portrait, consent: false },
+      { ...portrait, image: null },
+      { ...portrait, audio: undefined },
+      { ...clip, prompt: ' ' },
+      { ...clip, audio },
+      { ...clip, image: { ...image, mime: 'image/svg+xml' } },
+      { ...clip, ratio: '../path' },
+      { ...clip, seconds: 10 },
+      { ...clip, prompt: 'x'.repeat(1001) },
+      null,
+    ]) {
+      expect(await engine.start(bad)).toEqual({ ok: false, error: 'invalid' });
+    }
+    expect(network).not.toHaveBeenCalled();
+    expect(isWanRequest({ ...clip, prompt: '', image })).toBe(true);
+  });
+  it('detects the desktop port, the optional COMBO loader and only counts missing weights', async () => {
+    const { engine, service } = fixture({ port: 8000, missing: wanWeights.speech.name });
+    expect(await engine.inspect('portrait')).toMatchObject({
+      ok: true,
+      value: {
+        port: 8000,
+        missing: [wanWeights.speech.name],
+        downloadBytes: wanWeights.speech.size,
+      },
+    });
+    expect(await engine.start(portrait)).toEqual({ ok: false, error: 'missing' });
+    expect(service.posted).toEqual([]);
+    expect(weightsFor('clip')).not.toContain(wanWeights.speech);
+  });
+  it('avoids transferring a file to a service with missing video nodes', async () => {
+    const { engine, service } = fixture({ omit: 'WanSoundImageToVideo' });
+    expect(await engine.start(portrait)).toEqual({ ok: false, error: 'incompatible' });
+    expect(service.posted).toHaveLength(0);
+  });
+  it('locks concurrent starts and will only read MP4s of its own job', async () => {
+    const { engine, service } = fixture();
+    const a = engine.start(clip);
+    const returning = engine.current();
+    expect(await engine.start(clip)).toMatchObject({ error: 'busy' });
+    expect(await a).toEqual({ ok: true, value: id });
+    expect(await returning).toMatchObject({ id, mode: 'clip' });
+    expect(service.posted).toEqual(['prompt']);
+    expect(service.flow!['7']).toBeUndefined();
+    expect(service.flow!['16'].inputs['format.codec']).toBe('h264');
+    expect(await engine.video(id)).toMatchObject({ error: 'unknownJob' });
+    expect(await engine.poll(id)).toEqual({ ok: true, value: 'queued' });
+    service.state = 'in_progress';
+    expect(await engine.poll(id)).toEqual({ ok: true, value: 'running' });
+    service.state = 'completed';
+    expect(await engine.poll(id)).toEqual({ ok: true, value: 'done' });
+    expect(await engine.video('../x')).toMatchObject({ error: 'unknownJob' });
+    expect(await engine.video(id)).toEqual({ ok: true, value: outputBytes });
+    service.data = new Uint8Array(20);
+    expect(await engine.video(id)).toMatchObject({ error: 'failed' });
+  });
+  it('uploads both media with anonymous names and passes the voice to the final clip', async () => {
+    const { engine, service } = fixture();
+    expect(await engine.start(portrait)).toEqual({ ok: true, value: id });
+    expect(service.posted).toEqual(['upload/image', 'upload/image', 'prompt']);
+    expect(service.flow!['7'].inputs.image).toMatch(/^VoiceCheapStudio\/[\da-f-]+\.png$/);
+    expect(service.flow!['8'].inputs.audio).toMatch(/^VoiceCheapStudio\/[\da-f-]+\.wav$/);
+    expect(service.flow!['12'].inputs.ref_image).toEqual(['7', 0]);
+    expect(service.flow!['12'].inputs.audio_encoder_output).toEqual(['11', 0]);
+    expect(service.flow!['15'].inputs.audio).toEqual(['9', 0]);
+    service.state = 'completed';
+    service.filename = '../../elsewhere.mp4';
+    expect(await engine.poll(id)).toMatchObject({ error: 'failed' });
+    expect(await engine.current()).toBeNull();
+  });
+  it('refuses substituted input paths before queuing', async () => {
+    const { engine, service } = fixture();
+    service.uploadMismatch = true;
+    expect(await engine.start({ ...clip, image })).toMatchObject({ error: 'failed' });
+    expect(service.posted).toEqual(['upload/image']);
+  });
+  it('can reconnect, recover from memory errors and cancel only its own job', async () => {
+    const { engine, service } = fixture();
+    await engine.start(clip);
+    service.noConnection = true;
+    expect(await engine.poll(id)).toMatchObject({ error: 'offline' });
+    expect((await engine.current())?.id).toBe(id);
+    service.noConnection = false;
+    service.state = 'failed';
+    expect(await engine.poll(id)).toMatchObject({ error: 'memory' });
+    await engine.start(clip);
+    expect(await engine.cancel('other')).toMatchObject({ error: 'unknownJob' });
+    expect(await engine.cancel(id)).toMatchObject({ value: true });
+    expect(service.posted).toEqual(['prompt', 'prompt', 'jobs/' + id + '/cancel']);
+    expect(await engine.current()).toBeNull();
+  });
+  it('uses history on legacy ComfyUI without interrupting unrelated work', async () => {
+    const { engine, service } = fixture({ version: '0.3.70' });
+    await engine.start({ ...clip, image });
+    expect(service.flow!['12'].inputs.start_image).toEqual(['7', 0]);
+    expect(await engine.cancel(id)).toMatchObject({ error: 'incompatible' });
+    expect(await engine.poll(id)).toMatchObject({ value: 'running' });
+    service.history = true;
+    expect(await engine.poll(id)).toMatchObject({ value: 'done' });
+    expect(service.posted).toEqual(['upload/image', 'prompt']);
+    engine.forget(id);
+    expect(await engine.current()).toBeNull();
+  });
+});

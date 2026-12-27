@@ -1,3 +1,5 @@
+import { WanEngine } from './wan/engine';
+import { WanDownloader } from './wan/download';
 import { assertLocalStorage } from './local-storage';
 import { registerSiteBrowser } from './site-browser';
 import { portableFilename } from './portable-filename';
@@ -86,6 +88,16 @@ export function pythonRepairDialogLabels(raw: unknown): Record<keyof typeof PYTH
 }
 
 export const CHANNELS = {
+  wanInspect: 'wan:inspect',
+  wanCurrent: 'wan:current',
+  wanInstall: 'wan:install',
+  wanDownload: 'wan:download',
+  wanCancelDownload: 'wan:cancelDownload',
+  wanStart: 'wan:start',
+  wanPoll: 'wan:poll',
+  wanCancel: 'wan:cancel',
+  wanForget: 'wan:forget',
+  wanVideo: 'wan:video',
   permissionsGetState: 'permissions:getState',
   permissionsOpenSettings: 'permissions:openSettings',
   filesAuthorizeMediaTool: 'files:authorizeMediaTool',
@@ -422,6 +434,67 @@ export function registerIpc(
     return staged;
   };
   supervisor.subscribe((status: BackendStatus) => broadcast(CHANNELS.backendStatus, status));
+
+  const wan = new WanEngine();
+  const wanDownloads = new WanDownloader();
+  handle(CHANNELS.wanCurrent, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.current();
+  });
+  handle(CHANNELS.wanInspect, (event, mode: unknown) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    if (mode !== 'clip' && mode !== 'portrait') return { ok: false, error: 'invalid' };
+    return wan.inspect(mode);
+  });
+  handle(CHANNELS.wanInstall, (event, mode: unknown, files: unknown) => {
+    const owner = getMainWindow();
+    assertTrustedMainFrame(event, owner);
+    if (
+      !owner ||
+      (mode !== 'clip' && mode !== 'portrait') ||
+      !Array.isArray(files) ||
+      !files.length ||
+      files.length > 4 ||
+      !files.every((name) => typeof name === 'string')
+    )
+      return { ok: false, error: 'invalid' };
+    return wanDownloads.start(
+      mode,
+      async () => {
+        const selection = await dialog.showOpenDialog(owner, { properties: ['openDirectory'] });
+        return selection.canceled ? null : (selection.filePaths[0] ?? null);
+      },
+      files,
+    );
+  });
+  handle(CHANNELS.wanDownload, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wanDownloads.status();
+  });
+  handle(CHANNELS.wanCancelDownload, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    wanDownloads.cancel();
+  });
+  handle(CHANNELS.wanStart, (event, request: unknown) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.start(request);
+  });
+  handle(CHANNELS.wanPoll, (event, job: string) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.poll(job);
+  });
+  handle(CHANNELS.wanForget, (event, job: string) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    wan.forget(job);
+  });
+  handle(CHANNELS.wanCancel, (event, job: string) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.cancel(job);
+  });
+  handle(CHANNELS.wanVideo, (event, job: string) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.video(job);
+  });
 
   handle(CHANNELS.permissionsGetState, (event) => {
     const owner = getMainWindow();

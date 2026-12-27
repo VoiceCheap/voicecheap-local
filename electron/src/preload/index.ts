@@ -22,6 +22,18 @@ function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
 }
 
 const bridge: VoiceStudioBridge = {
+  wan: {
+    current: () => ipcRenderer.invoke('wan:current'),
+    inspect: (mode) => ipcRenderer.invoke('wan:inspect', mode),
+    install: (mode, files) => ipcRenderer.invoke('wan:install', mode, files),
+    download: () => ipcRenderer.invoke('wan:download'),
+    cancelDownload: () => ipcRenderer.invoke('wan:cancelDownload'),
+    start: (request) => ipcRenderer.invoke('wan:start', request),
+    poll: (job) => ipcRenderer.invoke('wan:poll', job),
+    forget: (job) => ipcRenderer.invoke('wan:forget', job),
+    cancel: (job) => ipcRenderer.invoke('wan:cancel', job),
+    video: (job) => ipcRenderer.invoke('wan:video', job),
+  },
   diagnostics: {
     getStatus: () => ipcRenderer.invoke(DIAGNOSTIC_CHANNELS.getStatus),
     setConsent: (enabled) => ipcRenderer.invoke(DIAGNOSTIC_CHANNELS.setConsent, enabled),

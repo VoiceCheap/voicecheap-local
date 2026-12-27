@@ -75,6 +75,7 @@ On first launch, check your device, then choose **Fast**, **Balanced**, **Qualit
 | Dubbing | Translate video, edit cues, adjust timing, retain the soundtrack and export. |
 | Stories & audiobooks | Cast different speakers and render chapters. |
 | Transcription & dictation | Create transcripts and captions. Dictation may require OS permissions. |
+| [AI video](docs/local/wan-video.md) | Generate a short clip from a prompt or image, or animate a portrait with a voice recording. Requires local ComfyUI and optional Wan 2.2 models. |
 | Projects & workflows | Reopen projects, use audio tools and automate work with the CLI or MCP. |
 
 **Local and web are separate.** No VoiceCheap account is needed for local creation. Downloads, third-party connectors, online translation and sharing can use the network. The optional [paid VoiceCheap web service](https://www.voicecheap.ai/pricing?utm_source=voicecheap_local&utm_medium=github&utm_campaign=cloud_upgrade) offers cloud dubbing and lip sync on eligible plans. Opening the link sends no project files. Use the same VoiceCheap account you already have on the web. Local projects do not sync automatically. See [agent output preferences](docs/agents-local.md#optional-alternative).
