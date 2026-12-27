@@ -1940,7 +1940,7 @@
     "failed": "Generation failed. Check ComfyUI and try again.",
     "memory": "Not enough memory. Close other apps or try a shorter clip.",
     "disk": "Not enough free space for the models.",
-    "folder": "Select the ComfyUI models folder.",
+    "folder": "Choose a writable ComfyUI models folder on a drive with hard-link support (APFS, NTFS or ext4).",
     "conflict": "A model file differs from the expected version. Check the models folder.",
     "invalid": "Check the prompt and the file types and sizes.",
     "downloadFailed": "Download failed. Check the connection and try again.",

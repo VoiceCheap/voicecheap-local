@@ -36,6 +36,10 @@ function failure(error: unknown): WanError {
     case 'ENOSPC':
     case 'EDQUOT':
       return 'disk';
+    case 'EACCES':
+    case 'EPERM':
+    case 'EROFS':
+      return 'folder';
     case 'EEXIST':
     case 'ELOOP':
       return 'conflict';

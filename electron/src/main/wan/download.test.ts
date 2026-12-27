@@ -24,9 +24,15 @@ vi.mock('./catalog', async (original) => ({
   weightsFor: vi.fn(),
 }));
 const capacity = vi.hoisted(() => vi.fn());
+const listFolder = vi.hoisted(() => vi.fn());
 vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof import('node:fs/promises')>();
-  return { ...fs, link: vi.fn(fs.link), statfs: capacity };
+  return {
+    ...fs,
+    link: vi.fn(fs.link),
+    statfs: capacity,
+    readdir: listFolder.mockImplementation(fs.readdir),
+  };
 });
 
 const bytes = Buffer.from('tiny');
@@ -259,6 +265,15 @@ it.each([
   expect(downloader.status().received).toBeLessThanOrEqual(bytes.length);
   expect(await readdir(folder)).toEqual([]);
 });
+
+it.each(['EACCES', 'EPERM', 'EROFS'])(
+  'reports %s as a folder problem before fetching',
+  async (code) => {
+    listFolder.mockRejectedValueOnce(Object.assign(new Error('permission'), { code }));
+    expect(await run()).toMatchObject({ state: 'error', error: 'folder' });
+    expect(request).not.toHaveBeenCalled();
+  },
+);
 
 it('checks hard-link support before fetching and leaves no probe behind', async () => {
   vi.mocked(link).mockRejectedValueOnce(

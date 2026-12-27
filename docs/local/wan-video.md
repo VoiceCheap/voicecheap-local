@@ -32,6 +32,8 @@ The two modes share the text encoder. Together they use approximately 35.4 GB in
 
 ## Troubleshooting
 
+- Choose a writable local drive with hard links (APFS, NTFS or ext4). FAT and exFAT do not support the installer's atomic file placement. Run ComfyUI under the same OS account as the studio. Installed weights are private to that account.
+- If an abnormal shutdown left a hidden `.voicecheap-` partial file, retry the same download in the same folder. Studio only reclaims its own abandoned transfers. After a computer name change or a reused process ID, an old partial may stay on disk. Check for active downloads before removing any abandoned partial manually.
 - If the service is offline, start ComfyUI and click Refresh. If built-in nodes are missing, update ComfyUI, restart it and try again. Model files must be discoverable under the exact names above.
 - If a model is missing after installation, confirm which local service owns the selected directory. Restart it and refresh. Do not overwrite or rename an unrelated weight file.
 - If generation runs out of memory, close other GPU workloads, try the 5B model with Fast and one second, or use a larger machine. The 14B model is substantially more demanding.

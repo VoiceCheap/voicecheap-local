@@ -1751,7 +1751,7 @@
     "failed": "Échec de la génération. Vérifiez ComfyUI puis réessayez.",
     "memory": "Mémoire insuffisante. Fermez des applications ou essayez un extrait plus court.",
     "disk": "Espace disque insuffisant pour les modèles.",
-    "folder": "Sélectionnez le dossier models de ComfyUI.",
+    "folder": "Choisissez le dossier models de ComfyUI sur un disque accessible en écriture et compatible avec les liens physiques (APFS, NTFS ou ext4).",
     "conflict": "La version d’un fichier de modèle ne correspond pas. Vérifiez le dossier models.",
     "invalid": "Vérifiez la description, le format et la taille des fichiers.",
     "downloadFailed": "Le téléchargement a échoué. Vérifiez la connexion puis réessayez.",
