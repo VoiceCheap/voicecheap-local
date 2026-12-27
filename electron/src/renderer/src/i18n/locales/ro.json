@@ -1943,7 +1943,7 @@
     "choose": "Alege folderul „models” din ComfyUI. Fișierele existente vor fi păstrate.",
     "confirm": "Descarci aceste fișiere?",
     "ready": "Gata de utilizare pe acest computer",
-    "maxHelp": "Textul și imaginile folosesc modele diferite. Adaugă imaginea înainte de a descărca modelul.",
+    "maxHelp": "Textul și imaginile folosesc modele diferite. Dacă vrei să animezi o imagine, adaug-o înainte de a descărca modelul.",
     "warning": "Acest model necesită mai multă memorie. Încearcă mai întâi cu un clip scurt.",
     "local": "ComfyUI salvează local datele de intrare și videoclipurile.",
     "audioNote": "Se folosesc doar primele {{seconds}} secunde din înregistrare.",

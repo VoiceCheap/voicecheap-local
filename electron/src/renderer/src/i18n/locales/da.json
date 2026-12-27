@@ -1932,7 +1932,7 @@
     "choose": "Vælg mappen »models« i ComfyUI. Eksisterende filer bevares.",
     "confirm": "Vil du hente disse filer?",
     "ready": "Klar på denne computer",
-    "maxHelp": "Tekst og billeder bruger forskellige modeller. Tilføj dit billede, før du henter modellen.",
+    "maxHelp": "Tekst og billeder bruger forskellige modeller. Hvis du vil animere et billede, skal du tilføje det, før du henter modellen.",
     "warning": "Denne model kræver mere hukommelse. Prøv først med et kort klip.",
     "local": "Input og videoer gemmes lokalt i ComfyUI.",
     "audioNote": "Kun de første {{seconds}} s af optagelsen bruges.",

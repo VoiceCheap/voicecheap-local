@@ -1954,7 +1954,7 @@
     "choose": "V priečinku ComfyUI vyberte priečinok „models“. Existujúce súbory sa zachovajú.",
     "confirm": "Stiahnuť tieto súbory?",
     "ready": "Pripravené na tomto počítači",
-    "maxHelp": "Text a obrázky používajú rôzne modely. Pred stiahnutím modelu pridajte obrázok.",
+    "maxHelp": "Text a obrázky používajú rôzne modely. Ak chcete animovať obrázok, pridajte ho pred stiahnutím modelu.",
     "warning": "Tento model potrebuje viac pamäte. Najprv skúste krátky klip.",
     "local": "ComfyUI ukladá vstupné údaje a videá na tomto počítači.",
     "audioNote": "Použije sa iba prvých {{seconds}} s nahrávky.",

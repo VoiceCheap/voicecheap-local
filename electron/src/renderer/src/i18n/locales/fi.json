@@ -1932,7 +1932,7 @@
     "choose": "Valitse ComfyUI-kansion alikansio ”models”. Nykyiset tiedostot säilyvät.",
     "confirm": "Ladataanko nämä tiedostot?",
     "ready": "Käyttövalmis tällä tietokoneella",
-    "maxHelp": "Teksti ja kuvat käyttävät eri malleja. Lisää kuva ennen mallin lataamista.",
+    "maxHelp": "Teksti ja kuvat käyttävät eri malleja. Jos haluat animoida kuvan, lisää se ennen mallin lataamista.",
     "warning": "Tämä malli tarvitsee enemmän muistia. Kokeile ensin lyhyttä videota.",
     "local": "ComfyUI tallentaa syötteet ja videot paikallisesti.",
     "audioNote": "Tallenteesta käytetään vain ensimmäiset {{seconds}} sekuntia.",

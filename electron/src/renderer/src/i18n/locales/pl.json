@@ -1754,7 +1754,7 @@
     "choose": "Wybierz folder „models” w ComfyUI. Istniejące pliki zostaną zachowane.",
     "confirm": "Pobrać te pliki?",
     "ready": "Gotowe do użycia na tym komputerze",
-    "maxHelp": "Tekst i obrazy korzystają z różnych modeli. Dodaj obraz przed pobraniem modelu.",
+    "maxHelp": "Tekst i obrazy korzystają z różnych modeli. Jeśli chcesz animować obraz, dodaj go przed pobraniem modelu.",
     "warning": "Ten model wymaga więcej pamięci. Najpierw wypróbuj krótki klip.",
     "local": "ComfyUI zapisuje dane wejściowe i filmy lokalnie na tym komputerze.",
     "audioNote": "Użyjemy tylko pierwszych {{seconds}} s nagrania.",

@@ -1932,7 +1932,7 @@
     "choose": "Chagua folda ya “models” ndani ya folda ya ComfyUI. Faili zilizopo zitabaki.",
     "confirm": "Ungependa kupakua faili hizi?",
     "ready": "Tayari kwa matumizi kwenye kompyuta hii",
-    "maxHelp": "Maandishi na picha hutumia modeli tofauti. Ongeza picha kabla ya kupakua modeli.",
+    "maxHelp": "Maandishi na picha hutumia modeli tofauti. Ikiwa unataka kuhuisha picha, iongeze kabla ya kupakua modeli.",
     "warning": "Modeli hii inahitaji kumbukumbu zaidi. Jaribu klipu fupi kwanza.",
     "local": "ComfyUI huhifadhi data unayoingiza na video kwenye kompyuta hii.",
     "audioNote": "Hutumika sekunde {{seconds}} za kwanza tu za rekodi.",

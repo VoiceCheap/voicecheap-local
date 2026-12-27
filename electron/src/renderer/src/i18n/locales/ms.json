@@ -1932,7 +1932,7 @@
     "choose": "Pilih folder “models” dalam ComfyUI. Fail sedia ada akan dikekalkan.",
     "confirm": "Muat turun semua fail ini?",
     "ready": "Sedia digunakan pada komputer ini",
-    "maxHelp": "Teks dan imej menggunakan model berbeza. Tambahkan imej sebelum memuat turun model.",
+    "maxHelp": "Teks dan imej menggunakan model berbeza. Jika anda mahu menganimasikan imej, tambahkan imej sebelum memuat turun model.",
     "warning": "Model ini memerlukan lebih banyak memori. Cuba klip pendek dahulu.",
     "local": "ComfyUI menyimpan input dan video pada komputer ini.",
     "audioNote": "Hanya {{seconds}} saat pertama rakaman digunakan.",

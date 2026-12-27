@@ -1732,7 +1732,7 @@
     "choose": "Wähle im ComfyUI-Ordner den Unterordner „models“ aus. Vorhandene Dateien bleiben erhalten.",
     "confirm": "Diese Dateien herunterladen?",
     "ready": "Auf diesem Computer einsatzbereit",
-    "maxHelp": "Text und Bilder verwenden unterschiedliche Modelle. Füge dein Bild vor dem Herunterladen des Modells hinzu.",
+    "maxHelp": "Text und Bilder verwenden unterschiedliche Modelle. Wenn du ein Bild animieren möchtest, füge es vor dem Herunterladen des Modells hinzu.",
     "warning": "Dieses Modell benötigt mehr Arbeitsspeicher. Probiere zuerst einen kurzen Clip aus.",
     "local": "Eingaben und Videos werden lokal in ComfyUI gespeichert.",
     "audioNote": "Nur die ersten {{seconds}} s der Aufnahme werden verwendet.",
