@@ -1,5 +1,13 @@
-import { AudioLinesIcon, AudioWaveformIcon, GitCompareArrowsIcon, WrenchIcon } from 'lucide-react';
+import {
+  ClapperboardIcon,
+  AudioLinesIcon,
+  AudioWaveformIcon,
+  GitCompareArrowsIcon,
+  WrenchIcon,
+} from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
+import { WanVideo } from './wan-video';
+import { getBridge } from '@/components/bridge';
 import { ConvertVoice } from './convert-voice';
 import { SoundEffects } from './sound-effects';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -42,10 +50,15 @@ const tools = [
 type Tool = (typeof tools)[number];
 export function ToolsPage() {
   const { t } = useTranslation();
-  const [comparing, setComparing] = useState(false);
-  const [converting, setConverting] = useState(false);
-  const [effects, setEffects] = useState(false);
-  const [selected, setSelected] = useState<Tool>(tools[0]);
+  const [selected, setSelected] = useState<Tool | 'wan' | 'compare' | 'convert' | 'effects'>(
+    tools[0],
+  );
+  const extraTools = [
+    { id: 'compare', label: t('compare.title'), Icon: GitCompareArrowsIcon },
+    { id: 'convert', label: t('convert.convert'), Icon: AudioWaveformIcon },
+    { id: 'effects', label: t('sfx.title'), Icon: AudioLinesIcon },
+    { id: 'wan', label: t('wanVideo.title'), Icon: ClapperboardIcon },
+  ] as const;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
@@ -62,60 +75,37 @@ export function ToolsPage() {
             <Button
               key={tool.id}
               className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-              variant={!effects && !converting && !comparing && selected.id === tool.id ? 'secondary' : 'ghost'}
-              aria-pressed={!effects && !converting && !comparing && selected.id === tool.id}
-              onClick={() => {
-                setEffects(false);
-                setConverting(false);
-                setComparing(false);
-                setSelected(tool);
-              }}
+              variant={selected === tool ? 'secondary' : 'ghost'}
+              aria-pressed={selected === tool}
+              onClick={() => setSelected(tool)}
             >
               <tool.icon />
               {t('tools.' + tool.label)}
             </Button>
           ))}
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!effects && !converting && comparing ? 'secondary' : 'ghost'}
-            aria-pressed={!effects && !converting && comparing}
-            onClick={() => {
-              setEffects(false);
-              setConverting(false);
-              setComparing(true);
-            }}
-          >
-            <GitCompareArrowsIcon />
-            {t('compare.title')}
-          </Button>
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!effects && converting ? 'secondary' : 'ghost'}
-            aria-pressed={!effects && converting}
-            onClick={() => {
-              setEffects(false);
-              setConverting(true);
-            }}
-          >
-            <AudioWaveformIcon />
-            {t('convert.convert')}
-          </Button>
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={effects ? 'secondary' : 'ghost'}
-            aria-pressed={effects}
-            onClick={() => setEffects(true)}
-          >
-            <AudioLinesIcon />
-            {t('sfx.title')}
-          </Button>
+          {extraTools.map(({ id, label, Icon }) =>
+            id === 'wan' && !getBridge()?.wan ? null : (
+              <Button
+                key={id}
+                className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
+                variant={selected === id ? 'secondary' : 'ghost'}
+                aria-pressed={selected === id}
+                onClick={() => setSelected(id)}
+              >
+                <Icon />
+                {label}
+              </Button>
+            ),
+          )}
         </SecondarySidebar>
         <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
-          {effects ? (
+          {selected === 'wan' ? (
+            <WanVideo />
+          ) : selected === 'effects' ? (
             <SoundEffects />
-          ) : converting ? (
+          ) : selected === 'convert' ? (
             <ConvertVoice />
-          ) : comparing ? (
+          ) : selected === 'compare' ? (
             <CompareVoices />
           ) : (
             <ToolForm key={selected.id} tool={selected} />
@@ -277,11 +267,7 @@ function ToolForm({ tool }: { tool: Tool }) {
         </Link>
       )}
       {result && (
-        <div
-          role="region"
-          aria-label={t('tools.result')}
-          className="studio-panel space-y-4 p-4"
-        >
+        <div role="region" aria-label={t('tools.result')} className="studio-panel space-y-4 p-4">
           {Boolean(result.error) && <PipelineFailure fallback={describeError(result.error)} />}
           {tool.id === 'probe' ? (
             <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">

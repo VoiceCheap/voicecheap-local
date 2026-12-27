@@ -1,3 +1,6 @@
+import { WanEngine } from './wan/engine';
+import { WanDownloader } from './wan/download';
+import { isWanMode } from '../shared/wan';
 import { assertLocalStorage } from './local-storage';
 import { registerSiteBrowser } from './site-browser';
 import { portableFilename } from './portable-filename';
@@ -86,6 +89,16 @@ export function pythonRepairDialogLabels(raw: unknown): Record<keyof typeof PYTH
 }
 
 export const CHANNELS = {
+  wanInspect: 'wan:inspect',
+  wanCurrent: 'wan:current',
+  wanInstall: 'wan:install',
+  wanDownload: 'wan:download',
+  wanCancelDownload: 'wan:cancelDownload',
+  wanStart: 'wan:start',
+  wanPoll: 'wan:poll',
+  wanCancel: 'wan:cancel',
+  wanForget: 'wan:forget',
+  wanVideo: 'wan:video',
   permissionsGetState: 'permissions:getState',
   permissionsOpenSettings: 'permissions:openSettings',
   filesAuthorizeMediaTool: 'files:authorizeMediaTool',
@@ -382,7 +395,7 @@ export function registerIpc(
   getMainWindow: () => BrowserWindow | null,
   exitForUninstall: () => Promise<void> = async () => app.exit(0),
   runOperation: <T>(work: () => T) => T = (work) => work(),
-): void {
+): () => Promise<void> {
   const handle: typeof ipcMain.handle = (channel, listener) =>
     ipcMain.handle(channel, (event, ...args) => runOperation(() => listener(event, ...args)));
   registerSiteBrowser(getMainWindow);
@@ -422,6 +435,77 @@ export function registerIpc(
     return staged;
   };
   supervisor.subscribe((status: BackendStatus) => broadcast(CHANNELS.backendStatus, status));
+
+  const wan = new WanEngine();
+  const wanDownloads = new WanDownloader();
+  handle(CHANNELS.wanCurrent, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.current();
+  });
+  handle(CHANNELS.wanInspect, async (event, mode: unknown) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    if (!isWanMode(mode)) return { ok: false, error: 'invalid' };
+    const result = await wan.inspect(mode);
+    if (result.ok && result.value.engine === 'ready' && !result.value.missing.length)
+      wanDownloads.modelsReady(mode);
+    return result;
+  });
+  handle(CHANNELS.wanInstall, (event, mode: unknown, files: unknown) => {
+    const owner = getMainWindow();
+    assertTrustedMainFrame(event, owner);
+    if (
+      !owner ||
+      !isWanMode(mode) ||
+      !Array.isArray(files) ||
+      !files.length ||
+      files.length > 4 ||
+      !files.every((name) => typeof name === 'string')
+    )
+      return { ok: false, error: 'invalid' };
+    const plan = wan.downloadPlan(mode, files);
+    if (!plan) return { ok: false, error: 'invalid' };
+    return wanDownloads.start(
+      mode,
+      async () => {
+        const selection = await dialog.showOpenDialog(owner, {
+          properties: ['openDirectory'],
+          title: plan.label + ' · ' + plan.files.join(', '),
+          message: [plan.label, ...plan.files].join('\n'),
+          buttonLabel: '↓ ' + plan.label,
+        });
+        return selection.canceled ? null : (selection.filePaths[0] ?? null);
+      },
+      plan.files,
+    );
+  });
+  handle(CHANNELS.wanDownload, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wanDownloads.rendererStatus();
+  });
+  handle(CHANNELS.wanCancelDownload, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    wanDownloads.cancel();
+  });
+  handle(CHANNELS.wanStart, (event, request: unknown, port: unknown) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.startInspected(request, port);
+  });
+  handle(CHANNELS.wanPoll, (event, job: string) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.poll(job);
+  });
+  handle(CHANNELS.wanForget, (event, job: string) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    wan.forget(job);
+  });
+  handle(CHANNELS.wanCancel, (event, job: string) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.cancel(job);
+  });
+  handle(CHANNELS.wanVideo, (event, job: string) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return wan.video(job);
+  });
 
   handle(CHANNELS.permissionsGetState, (event) => {
     const owner = getMainWindow();
@@ -915,6 +999,7 @@ export function registerIpc(
     assertTrustedMainFrame(event, owner);
     return owner.isMaximized();
   });
+  return () => wanDownloads.close();
 }
 
 /** Push `window:maximized` to the window renderer after maximize state changes. */

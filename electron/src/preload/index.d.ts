@@ -466,6 +466,7 @@ export interface SetupConnectionCheck {
 }
 
 export interface VoiceStudioBridge {
+  wan?: import('../shared/wan').WanBridge;
   diagnostics: {
     getStatus(): Promise<DiagnosticState>;
     setConsent(enabled: boolean): Promise<DiagnosticState>;
