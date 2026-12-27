@@ -48,7 +48,7 @@ export function buildWanWorkflow({
 }: WorkflowInput): Graph {
   const talking = request.mode === 'portrait';
   if (talking && (!image || !audio)) throw new Error('incomplete portrait');
-  const [width, height] = wanDimensions(request.ratio, request.quality);
+  const [width, height] = wanDimensions(request);
   const fps = talking ? 16 : 24;
   const frames = fps * request.seconds;
   const dimensions = { width, height, length: frames + 1, batch_size: 1 };

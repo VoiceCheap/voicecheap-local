@@ -101,6 +101,20 @@ function fixture({ version = '0.50.0', missing = '', omit = '', port = 8188 } = 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('local Wan workflows', () => {
+  it('uses the larger preview size for 5B without increasing the 14B footprint', () => {
+    const options = { prefix: 'test', dynamicCodec: true };
+    const landscape = buildWanWorkflow({ ...options, request: clip });
+    const vertical = buildWanWorkflow({ ...options, request: { ...clip, ratio: 'portrait' } });
+    const talking = buildWanWorkflow({
+      ...options,
+      request: { ...portrait, ratio: 'square', quality: false },
+      image: 'actor.png',
+      audio: 'voice.wav',
+    });
+    expect(landscape['12'].inputs).toMatchObject({ width: 640, height: 352 });
+    expect(vertical['12'].inputs).toMatchObject({ width: 352, height: 640 });
+    expect(talking['12'].inputs).toMatchObject({ width: 384, height: 384 });
+  });
   it('generates exactly the requested number of frames for both paths and every duration', () => {
     for (const mode of ['clip', 'portrait'] as const)
       for (const seconds of [1, 2, 4] as const)
@@ -260,6 +274,43 @@ describe('local Wan workflows', () => {
     expect(await engine.cancel(id)).toMatchObject({ error: 'unknownJob' });
     expect(await engine.current()).toBeNull();
     expect(await engine.start(clip)).toMatchObject({ ok: true });
+  });
+  it('reconciles an unacknowledged legacy prompt using its exact output prefix', async () => {
+    const { engine, service, network } = fixture({ version: '0.3.70' });
+    service.loseAck = true;
+    const r = await engine.start(clip);
+    if (!r.ok) throw Error(r.error);
+    network.mockResolvedValueOnce(new Response('{}')).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          queue_running: [[1, '54fefaa4-dda3-4f82-ac79-0bf47a4c6240', {}]],
+          queue_pending: [[2, id, service.flow]],
+        }),
+      ),
+    );
+    expect(await engine.poll(r.value)).toEqual({ ok: true, value: 'queued' });
+    service.history = true;
+    expect(await engine.poll(r.value)).toEqual({ ok: true, value: 'done' });
+    expect(network.mock.calls.at(-1)?.[0]).toContain('/history/' + id);
+    expect(service.posted).toEqual(['prompt']);
+  });
+  it('releases the slot after a short grace period for an absent legacy prompt', async () => {
+    const { engine, service, network } = fixture({ version: '0.3.70' });
+    service.loseAck = true;
+    const r = await engine.start(clip);
+    if (!r.ok) throw Error(r.error);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
+    try {
+      network
+        .mockResolvedValueOnce(new Response('{}'))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ queue_running: [], queue_pending: [] })),
+        );
+      expect(await engine.poll(r.value)).toMatchObject({ error: 'unknownJob' });
+      expect(await engine.current()).toBeNull();
+    } finally {
+      clock.mockRestore();
+    }
   });
   it('uses history on legacy ComfyUI without interrupting unrelated work', async () => {
     const { engine, service } = fixture({ version: '0.3.70' });

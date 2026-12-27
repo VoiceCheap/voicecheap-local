@@ -1,11 +1,19 @@
 /** Only typed video jobs cross the bridge. No arbitrary workflow, URL or file path. */
 export type WanMode = 'clip' | 'portrait';
 export type WanRatio = 'landscape' | 'portrait' | 'square';
-export function wanDimensions(ratio: WanRatio, quality = false) {
-  const formats = quality
-    ? { landscape: [832, 480], portrait: [480, 832], square: [640, 640] }
-    : { landscape: [448, 256], portrait: [256, 448], square: [384, 384] };
-  return formats[ratio];
+export function wanDimensions({
+  mode,
+  ratio,
+  quality,
+}: Pick<WanRequest, 'mode' | 'ratio' | 'quality'>) {
+  // The 5B VAE needs a larger canvas to keep small subjects recognizable.
+  const [width, height, square] = quality
+    ? [832, 480, 640]
+    : mode === 'clip'
+      ? [640, 352, 480]
+      : [448, 256, 384];
+  if (ratio === 'square') return [square, square];
+  return ratio === 'portrait' ? [height, width] : [width, height];
 }
 export type WanMedia = { mime: string; data: Uint8Array };
 export interface WanRequest {

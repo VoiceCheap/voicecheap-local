@@ -77,6 +77,7 @@ type Job = {
   file?: string;
   started: number;
   awaitingAck: boolean;
+  legacyId?: string;
 };
 type Output = { filename?: string; type?: string; subfolder?: string };
 type History = {
@@ -84,6 +85,33 @@ type History = {
   execution_status?: unknown;
   outputs?: Record<string, { images?: Output[]; videos?: Output[] }>;
 };
+
+// Older builds may ignore a client UUID. After a lost acknowledgement,
+// match the opaque output prefix in their queue. Never return other jobs
+// or their input data to the renderer.
+type QueueEntry = [number, string, Record<string, { inputs?: { filename_prefix?: string } }>];
+async function findLegacyJob(job: Job) {
+  const queue = await json<{ queue_running: QueueEntry[]; queue_pending: QueueEntry[] }>(
+    job.port,
+    'queue',
+  );
+  for (const [phase, entries] of [
+    ['running', queue.queue_running],
+    ['queued', queue.queue_pending],
+  ] as const) {
+    const match = entries.find(
+      ([, id, graph]) =>
+        uuid.test(id) &&
+        graph?.[outputNode]?.inputs?.filename_prefix === appFolder + '/' + job.prefix,
+    );
+    if (match) {
+      job.legacyId = match[1];
+      job.awaitingAck = false;
+      return phase;
+    }
+  }
+  throw new ServiceError('unknownJob');
+}
 
 function names(field: unknown[] | undefined): string[] {
   const values = Array.isArray(field?.[0])
@@ -120,7 +148,7 @@ async function request(
     await response.body?.cancel();
     if (path === 'prompt' && response.status >= 400 && response.status < 500)
       throw new ServiceError('failed');
-    if (path === 'prompt' || (response.status !== 404 && /^(jobs|history)\//.test(path)))
+    if (path === 'prompt' || (response.status !== 404 && /^(jobs\/|history\/|queue$)/.test(path)))
       throw new ServiceError('offline');
     throw new ServiceError(response.status === 404 ? 'unknownJob' : 'failed');
   }
@@ -318,12 +346,14 @@ export class WanEngine {
         if (row.status === 'pending') return ok('queued');
         if (row.status === 'in_progress') return ok('running');
       } else {
-        const result = await json<Record<string, History>>(job.port, 'history/' + id);
-        if (!result[id]) {
+        const historyId = job.legacyId ?? id;
+        const result = await json<Record<string, History>>(job.port, 'history/' + historyId);
+        if (!result[historyId]) {
+          if (job.awaitingAck) return ok(await findLegacyJob(job));
           if (Date.now() - job.started > 2 * 60 * 60 * 1000) throw new ServiceError('unknownJob');
-          return job.awaitingAck ? error('offline') : ok('running');
+          return ok('running');
         }
-        row = result[id];
+        row = result[historyId];
       }
       if (
         row.status !== 'completed' &&

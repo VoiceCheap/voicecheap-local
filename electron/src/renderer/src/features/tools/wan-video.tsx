@@ -525,7 +525,7 @@ export function WanVideo() {
               >
                 {t(high ? 'performanceProfile.quality' : 'performanceProfile.fast')}
                 <span className="text-[11px] text-muted-foreground">
-                  {wanDimensions(ratio, high).join('×')}
+                  {wanDimensions({ mode, ratio, quality: high }).join('×')}
                 </span>
               </Button>
             ))}
