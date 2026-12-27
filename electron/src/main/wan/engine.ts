@@ -86,11 +86,12 @@ type History = {
   outputs?: Record<string, { images?: Output[]; videos?: Output[] }>;
 };
 
-// Older builds may ignore a client UUID. After a lost acknowledgement,
-// match the opaque output prefix in their queue. Never return other jobs
-// or their input data to the renderer.
+// Older builds may ignore a client UUID. Reconcile only the known ID
+// or our opaque prefix. No other history or inputs go to the renderer.
 type QueueEntry = [number, string, Record<string, { inputs?: { filename_prefix?: string } }>];
-async function findLegacyJob(job: Job) {
+async function findLegacyJob(job: Job): Promise<'running' | 'queued' | History> {
+  const knownId = job.legacyId ?? job.id;
+  const prefix = appFolder + '/' + job.prefix;
   const queue = await json<{ queue_running: QueueEntry[]; queue_pending: QueueEntry[] }>(
     job.port,
     'queue',
@@ -102,13 +103,37 @@ async function findLegacyJob(job: Job) {
     const match = entries.find(
       ([, id, graph]) =>
         uuid.test(id) &&
-        graph?.[outputNode]?.inputs?.filename_prefix === appFolder + '/' + job.prefix,
+        (id === knownId ||
+          (job.awaitingAck && graph?.[outputNode]?.inputs?.filename_prefix === prefix)),
     );
     if (match) {
       job.legacyId = match[1];
       job.awaitingAck = false;
       return phase;
     }
+  }
+  // The job may have finished while the user was on another tool, or
+  // between the initial history lookup and the queue snapshot.
+  if (job.awaitingAck) {
+    const recent = await json<Record<string, History & { prompt?: QueueEntry }>>(
+      job.port,
+      'history?max_items=32',
+    );
+    for (const [id, row] of Object.entries(recent)) {
+      if (!uuid.test(id)) continue;
+      const output = row.outputs?.[outputNode];
+      const file = output?.images?.[0] ?? output?.videos?.[0];
+      if (
+        id === knownId ||
+        row.prompt?.[2]?.[outputNode]?.inputs?.filename_prefix === prefix ||
+        (file?.subfolder === appFolder && file.filename?.startsWith(job.prefix + '_'))
+      ) {
+        return row;
+      }
+    }
+  } else {
+    const result = await json<Record<string, History>>(job.port, 'history/' + knownId);
+    if (result[knownId]) return result[knownId];
   }
   throw new ServiceError('unknownJob');
 }
@@ -148,7 +173,7 @@ async function request(
     await response.body?.cancel();
     if (path === 'prompt' && response.status >= 400 && response.status < 500)
       throw new ServiceError('failed');
-    if (path === 'prompt' || (response.status !== 404 && /^(jobs\/|history\/|queue$)/.test(path)))
+    if (path === 'prompt' || (response.status !== 404 && /^(jobs\/|history[/?]|queue$)/.test(path)))
       throw new ServiceError('offline');
     throw new ServiceError(response.status === 404 ? 'unknownJob' : 'failed');
   }
@@ -348,12 +373,14 @@ export class WanEngine {
       } else {
         const historyId = job.legacyId ?? id;
         const result = await json<Record<string, History>>(job.port, 'history/' + historyId);
-        if (!result[historyId]) {
-          if (job.awaitingAck) return ok(await findLegacyJob(job));
-          if (Date.now() - job.started > 2 * 60 * 60 * 1000) throw new ServiceError('unknownJob');
-          return ok('running');
+        if (result[historyId]) row = result[historyId];
+        else {
+          if (!job.awaitingAck && Date.now() - job.started < 2 * 60 * 60 * 1000)
+            return ok('running');
+          const recovered = await findLegacyJob(job);
+          if (typeof recovered === 'string') return ok(recovered);
+          row = recovered;
         }
-        row = result[historyId];
       }
       if (
         row.status !== 'completed' &&

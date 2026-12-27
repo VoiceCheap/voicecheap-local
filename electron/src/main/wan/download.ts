@@ -297,6 +297,7 @@ async function run(models: string, weights: WanWeight[], transfer: Transfer) {
 
 export class WanDownloader {
   private current = IDLE;
+  private mode?: WanMode;
   private active?: AbortController;
   private transfer?: Promise<void>;
 
@@ -307,6 +308,14 @@ export class WanDownloader {
 
   status(): WanDownload {
     return { ...this.current };
+  }
+
+  rendererStatus(): WanDownload {
+    return { ...this.status(), mode: this.mode };
+  }
+
+  modelsReady(mode: WanMode) {
+    if (this.mode === mode && this.current.state === 'error') this.current = IDLE;
   }
 
   cancel(): void {
@@ -326,6 +335,7 @@ export class WanDownloader {
       return { ok: false, error: 'invalid' };
     const controller = new AbortController();
     this.active = controller;
+    this.mode = mode;
     this.current = { ...IDLE, state: 'choosing' };
     let folder: string | null;
     try {

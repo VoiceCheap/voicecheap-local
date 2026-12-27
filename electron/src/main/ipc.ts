@@ -441,10 +441,13 @@ export function registerIpc(
     assertTrustedMainFrame(event, getMainWindow());
     return wan.current();
   });
-  handle(CHANNELS.wanInspect, (event, mode: unknown) => {
+  handle(CHANNELS.wanInspect, async (event, mode: unknown) => {
     assertTrustedMainFrame(event, getMainWindow());
     if (mode !== 'clip' && mode !== 'portrait') return { ok: false, error: 'invalid' };
-    return wan.inspect(mode);
+    const result = await wan.inspect(mode);
+    if (result.ok && result.value.engine === 'ready' && !result.value.missing.length)
+      wanDownloads.modelsReady(mode);
+    return result;
   });
   handle(CHANNELS.wanInstall, (event, mode: unknown, files: unknown) => {
     const owner = getMainWindow();
@@ -469,7 +472,7 @@ export function registerIpc(
   });
   handle(CHANNELS.wanDownload, (event) => {
     assertTrustedMainFrame(event, getMainWindow());
-    return wanDownloads.status();
+    return wanDownloads.rendererStatus();
   });
   handle(CHANNELS.wanCancelDownload, (event) => {
     assertTrustedMainFrame(event, getMainWindow());

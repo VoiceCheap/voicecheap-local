@@ -168,6 +168,12 @@ export function WanVideo() {
   const installing = download.state === 'downloading' || download.state === 'choosing';
   const busy = recovering || installing || action || !!job || saving;
   const ready = status?.engine === 'ready' && !status.missing.length;
+  const downloadForMode = !download.mode || download.mode === mode;
+  const visibleError =
+    error ??
+    (downloadForMode && download.state === 'error' && status?.engine === 'ready' && !ready
+      ? (download.error ?? 'downloadFailed')
+      : undefined);
   const canSubmit =
     ready && !busy && (portrait ? !!image && !!audio && consent : !!prompt.trim() || !!image);
   const warnAboutMemory =
@@ -232,7 +238,6 @@ export function WanVideo() {
       .then((state) => {
         if (!live || state.state === 'idle') return;
         setDownload(state);
-        if (state.state === 'error') setError(state.error ?? 'downloadFailed');
       })
       .catch(() => {
         if (live) setError('downloadFailed');
@@ -255,7 +260,7 @@ export function WanVideo() {
           timer = window.setTimeout(poll, 700);
         else if (state.state === 'done') {
           setProbe((i) => i + 1);
-        } else if (state.state === 'error') setError(state.error ?? 'downloadFailed');
+        }
       } catch {
         if (live) {
           setError('downloadFailed');
@@ -626,7 +631,7 @@ export function WanVideo() {
               )}
             </>
           ) : null}
-          {error && <DisplayError code={error} />}
+          {visibleError && <DisplayError code={visibleError} />}
           <div className="space-y-2 rounded-xl border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium">
@@ -683,7 +688,7 @@ export function WanVideo() {
               status?.engine === 'ready' &&
               status.missing.length > 0 && (
                 <>
-                  {download.state === 'done' && (
+                  {downloadForMode && download.state === 'done' && (
                     <p className="text-xs">{t('wanVideo.refreshModels')}</p>
                   )}
                   {confirm ? (

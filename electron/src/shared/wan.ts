@@ -55,6 +55,7 @@ export interface WanStatus {
   downloadBytes: number;
 }
 export interface WanDownload {
+  mode?: WanMode;
   state: 'idle' | 'choosing' | 'downloading' | 'done' | 'error';
   received: number;
   total: number;

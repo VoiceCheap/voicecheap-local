@@ -126,8 +126,25 @@ it('warns even on a 48 GB Mac and resets the duration for a first portrait', asy
 });
 
 it('restores a download failure that happened while away', async () => {
-  await mount({}, null, { state: 'error', received: 0, total: 8, error: 'disk' });
+  const wan = await mount({ missing: ['test'], downloadBytes: 8 }, null, {
+    state: 'error',
+    mode: 'clip',
+    received: 0,
+    total: 8,
+    error: 'disk',
+  });
   expect(screen.getByRole('alert')).toHaveTextContent('wanVideo.disk');
+  await click('wanVideo.portrait');
+  expect(screen.queryByRole('alert')).toBeNull();
+  await click('wanVideo.clip');
+  wan.inspect.mockResolvedValue({ ok: true, value: ready });
+  await click('common.refresh');
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('does not restore a stale disk error on a ready installation', async () => {
+  await mount({}, null, { state: 'error', mode: 'clip', received: 0, total: 8, error: 'disk' });
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('defaults to a text clip and rejects a blank prompt without an image', async () => {

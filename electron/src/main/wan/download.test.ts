@@ -275,6 +275,19 @@ it.each(['EACCES', 'EPERM', 'EROFS'])(
   },
 );
 
+it('clears a past error only when its own models are ready', async () => {
+  capacity.mockResolvedValueOnce({ bavail: 0n, bsize: 1n });
+  await run();
+  downloader.modelsReady('portrait');
+  expect(downloader.rendererStatus()).toMatchObject({
+    mode: 'clip',
+    state: 'error',
+    error: 'disk',
+  });
+  downloader.modelsReady('clip');
+  expect(downloader.status()).toEqual(idle);
+});
+
 it('checks hard-link support before fetching and leaves no probe behind', async () => {
   vi.mocked(link).mockRejectedValueOnce(
     Object.assign(new Error('unsupported'), { code: 'ENOTSUP' }),

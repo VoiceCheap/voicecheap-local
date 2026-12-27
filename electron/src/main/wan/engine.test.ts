@@ -294,6 +294,62 @@ describe('local Wan workflows', () => {
     expect(network.mock.calls.at(-1)?.[0]).toContain('/history/' + id);
     expect(service.posted).toEqual(['prompt']);
   });
+  it('recovers completed legacy work by output prefix after a lost acknowledgement', async () => {
+    const { engine, service, network } = fixture({ version: '0.3.70' });
+    service.loseAck = true;
+    const r = await engine.start(clip);
+    if (!r.ok) throw Error(r.error);
+    const prefix = String(service.flow![outputNode].inputs.filename_prefix).split('/')[1];
+    const row = (name: string) => ({
+      status: { status_str: 'success' },
+      outputs: {
+        [outputNode]: {
+          images: [
+            { type: 'output', subfolder: 'VoiceCheapStudio', filename: name + '_00001_.mp4' },
+          ],
+        },
+      },
+    });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+    try {
+      network
+        .mockResolvedValueOnce(new Response('{}'))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ queue_running: [], queue_pending: [] })),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              '54fefaa4-dda3-4f82-ac79-0bf47a4c6240': row('other'),
+              [id]: row(prefix),
+            }),
+          ),
+        );
+      expect(await engine.poll(r.value)).toEqual({ ok: true, value: 'done' });
+      expect(network.mock.calls.at(-1)?.[0]).toContain('/history?max_items=32');
+      expect(await engine.video(r.value)).toEqual({ ok: true, value: outputBytes });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+  it('does not release an acknowledged legacy job after two hours while it is still queued', async () => {
+    const { engine, service, network } = fixture({ version: '0.3.70' });
+    await engine.start(clip);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3 * 60 * 60 * 1000);
+    try {
+      network
+        .mockResolvedValueOnce(new Response('{}'))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ queue_running: [], queue_pending: [[1, id, {}]] })),
+        );
+      expect(await engine.poll(id)).toEqual({ ok: true, value: 'queued' });
+      expect(await engine.start(clip)).toMatchObject({ error: 'busy' });
+      service.history = true;
+      expect(await engine.poll(id)).toEqual({ ok: true, value: 'done' });
+    } finally {
+      clock.mockRestore();
+    }
+  });
   it('releases the slot after a short grace period for an absent legacy prompt', async () => {
     const { engine, service, network } = fixture({ version: '0.3.70' });
     service.loseAck = true;
@@ -305,7 +361,8 @@ describe('local Wan workflows', () => {
         .mockResolvedValueOnce(new Response('{}'))
         .mockResolvedValueOnce(
           new Response(JSON.stringify({ queue_running: [], queue_pending: [] })),
-        );
+        )
+        .mockResolvedValueOnce(new Response('{}'));
       expect(await engine.poll(r.value)).toMatchObject({ error: 'unknownJob' });
       expect(await engine.current()).toBeNull();
     } finally {
